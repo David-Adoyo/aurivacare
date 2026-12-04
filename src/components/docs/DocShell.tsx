@@ -38,7 +38,8 @@ export function DocPage({ back, children, title, b, note }: { back: { href: stri
 export function DocSheet({ b, docLabel, reference, children }: { b: Business; docLabel?: string; reference?: string; children: React.ReactNode }) {
   const c = companyLines(b);
   return (
-    <article className="doc-print doc-sheet relative mx-auto flex min-h-[297mm] w-full max-w-[210mm] flex-col overflow-hidden bg-white text-[10.5pt] leading-[1.55] text-ink shadow-[var(--shadow-lift)]">
+    <article className="doc-print doc-sheet relative isolate mx-auto flex min-h-[297mm] w-full max-w-[210mm] flex-col overflow-hidden bg-white text-[10.5pt] leading-[1.55] text-ink shadow-[var(--shadow-lift)]">
+      <Mark className="doc-watermark pointer-events-none absolute left-1/2 top-[54%] -z-10 h-[125mm] w-[125mm] -translate-x-1/2 -translate-y-1/2 opacity-[0.045]" />
       <div className="h-[6px] bg-navy" aria-hidden>
         <div className="h-full w-[34%] bg-lime" />
       </div>
