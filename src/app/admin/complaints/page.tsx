@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { desc } from "drizzle-orm";
+import { getDb, schema } from "@/server/db";
+import { guard } from "@/server/auth/guard";
+import { can } from "@/server/auth/permissions";
+import { Forbidden } from "@/components/app/Forbidden";
+import { Card, PageHead, Status } from "@/components/app/ui";
+import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
+import { Select, Textarea } from "@/components/app/fields";
+import { adminComplaint } from "@/server/actions/admin";
+import { formatDate, humanise } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Complaints · Admin", robots: { index: false } };
+
+export default async function AdminComplaints() {
+  const u = await guard("complaints");
+  if (!u) return <Forbidden />;
+  const db = await getDb();
+  const rows = await db.select().from(schema.complaints).orderBy(desc(schema.complaints.createdAt));
+  const write = can(u.roles, "complaints", "write");
+  return (
+    <>
+      <PageHead eyebrow="Customers" title="Complaints and incidents" />
+      <div className="grid gap-4">
+        {rows.length === 0 && <Card><p className="text-sm text-ink-soft">No complaints.</p></Card>}
+        {rows.map((c) => (
+          <Card key={c.id}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold">{humanise(c.kind)} · {formatDate(c.createdAt, true)}</p>
+              <Status s={c.status === "resolved" ? "completed" : c.status === "open" ? "pending" : "under_review"} label={humanise(c.status)} />
+            </div>
+            <p className="mt-2 text-sm">{c.body}</p>
+            {c.resolution && <p className="mt-2 text-sm text-ink-soft">Resolution: {c.resolution}</p>}
+            {write && c.status !== "resolved" && (
+              <ActionForm action={adminComplaint} className="mt-4 grid gap-3 sm:grid-cols-[200px_1fr_auto] sm:items-end">
+                <input type="hidden" name="id" value={c.id} />
+                <Select name="status" label="Status" required defaultValue={c.status} options={[{ value: "open", label: "Open" }, { value: "investigating", label: "Investigating" }, { value: "resolved", label: "Resolved" }]} />
+                <Textarea name="resolution" label="Resolution / notes" rows={1} defaultValue={c.resolution ?? undefined} />
+                <SubmitButton className="btn btn-ink !min-h-11 text-sm">Save</SubmitButton>
+              </ActionForm>
+            )}
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}

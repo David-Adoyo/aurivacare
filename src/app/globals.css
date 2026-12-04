@@ -24,6 +24,8 @@
   --color-warning: #8a5a00;
   --color-danger: #a3261f;
   --color-info: #1d4f7a;
+  --color-success-soft: #e3f1e8;
+  --color-danger-soft: #f9e5e3;
 
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;

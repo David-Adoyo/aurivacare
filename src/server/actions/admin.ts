@@ -1,0 +1,406 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { and, eq } from "drizzle-orm";
+import { getDb, schema } from "../db";
+import { audit } from "../audit";
+import { hashPassword } from "../crypto";
+import { requireStaff, grantRole } from "../auth/session";
+import { isStaffRole, STAFF_ROLES, type Role } from "../auth/permissions";
+import { DomainError, priceBooking, reconcilePayment, sendQuote, setQuoteRequestStatus, transitionBooking } from "../services/commerce";
+import { awardOpportunity, publishOpportunity, reportIssue, reviewDocument, setOpportunityStatus, setPartnerStatus, setPayoutStatus, signOff } from "../services/partners";
+import { createShift, hire, moveApplication, saveVacancy, scheduleInterview, scoreInterview } from "../services/recruitment";
+import { BOOKING_STATUSES, type ApplicationStage, type BookingStatus } from "@/lib/states";
+import { kesToCents } from "@/lib/format";
+import type { ActionState } from "@/lib/action";
+import { fail, str } from "./util";
+
+const ok = (message: string, path?: string): ActionState => {
+  if (path) revalidatePath(path);
+  return { ok: true, message };
+};
+const cents = (fd: FormData, k: string) => (str(fd, k) ? kesToCents(str(fd, k)) : null);
+
+/* Bookings */
+export async function adminPriceBooking(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("bookings", "write");
+  try {
+    const price = cents(fd, "price");
+    if (!price) return { ok: false, errors: { price: "Enter the price in KES." } };
+    await priceBooking(u, str(fd, "id"), price, cents(fd, "deposit"));
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Price sent to the customer.", `/admin/bookings/${str(fd, "id")}`);
+}
+
+export async function adminMoveBooking(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("bookings", "write");
+  const to = str(fd, "to") as BookingStatus;
+  if (!BOOKING_STATUSES.includes(to)) return { ok: false, message: "Unknown status." };
+  try {
+    await transitionBooking(u, str(fd, "id"), to, str(fd, "note") || undefined);
+  } catch (e) {
+    return fail(e);
+  }
+  return ok(`Moved to ${to.replace("_", " ")}.`, `/admin/bookings/${str(fd, "id")}`);
+}
+
+/** Support sees masked contact data; revealing it is a logged action. */
+export async function revealContact(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("customer_contact", "reveal");
+  const db = await getDb();
+  const [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, str(fd, "id")));
+  if (!b) return { ok: false, message: "Not found." };
+  await audit(u, "reveal_contact", "booking", b.id, { reason: str(fd, "reason") || null });
+  return { ok: true, message: `${b.contactName} · ${b.contactPhone}${b.contactEmail ? ` · ${b.contactEmail}` : ""} · ${b.address}` };
+}
+
+/* Quotes */
+export async function adminSendQuote(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("quotes", "write");
+  const amount = cents(fd, "amount");
+  if (!amount) return { ok: false, errors: { amount: "Enter the amount in KES." } };
+  if (str(fd, "scope").length < 5) return { ok: false, errors: { scope: "Describe the scope." } };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str(fd, "validUntil"))) return { ok: false, errors: { validUntil: "Choose a date." } };
+  try {
+    await sendQuote(u, str(fd, "id"), { amountCents: amount, depositCents: cents(fd, "deposit"), scope: str(fd, "scope"), exclusions: str(fd, "exclusions") || undefined, validUntil: str(fd, "validUntil") });
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Quote sent to the customer.", `/admin/quotes/${str(fd, "id")}`);
+}
+
+export async function adminQuoteStatus(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("quotes", "write");
+  const to = str(fd, "to");
+  if (!["under_review", "cancelled"].includes(to)) return { ok: false, message: "Not allowed." };
+  try {
+    await setQuoteRequestStatus(u, str(fd, "id"), to);
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Updated.", `/admin/quotes/${str(fd, "id")}`);
+}
+
+/* Opportunities */
+export async function adminPublishOpportunity(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("opportunities", "write");
+  const errors: Record<string, string> = {};
+  for (const [k, m] of [["serviceSlug", "Choose a service."], ["area", "Enter the area."], ["clientType", "Describe the client type."], ["summary", "Write an anonymised brief."], ["deadline", "Set a quote deadline."]] as const)
+    if (!str(fd, k)) errors[k] = m;
+  if (Object.keys(errors).length) return { ok: false, errors };
+  let id: string;
+  try {
+    const o = await publishOpportunity(u, {
+      quoteRequestId: str(fd, "quoteRequestId") || undefined,
+      bookingId: str(fd, "bookingId") || undefined,
+      serviceSlug: str(fd, "serviceSlug"),
+      area: str(fd, "area"),
+      clientType: str(fd, "clientType"),
+      size: str(fd, "size") || undefined,
+      budgetCents: cents(fd, "budget"),
+      budgetShared: fd.get("budgetShared") === "on",
+      deadline: str(fd, "deadline"),
+      startDate: str(fd, "startDate") || undefined,
+      requiredBadges: fd.getAll("requiredBadges").map(String),
+      summary: str(fd, "summary"),
+    });
+    id = o.id;
+  } catch (e) {
+    return fail(e);
+  }
+  redirect(`/admin/opportunities/${id}`);
+}
+
+export async function adminOpportunityStatus(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("opportunities", "write");
+  try {
+    await setOpportunityStatus(u, str(fd, "id"), str(fd, "to"));
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Updated.", `/admin/opportunities/${str(fd, "id")}`);
+}
+
+export async function adminAward(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("opportunities", "approve");
+  try {
+    await awardOpportunity(u, str(fd, "id"), str(fd, "quotationId"));
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Awarded. The partner now sees client details in their work order.", `/admin/opportunities/${str(fd, "id")}`);
+}
+
+/* Work orders */
+export async function adminSignOff(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("work_orders", "write");
+  try {
+    await signOff(u, str(fd, "id"));
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Signed off. A payout entry is ready for finance.", `/admin/work-orders/${str(fd, "id")}`);
+}
+export async function adminIssue(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("work_orders", "write");
+  if (str(fd, "issue").length < 5) return { ok: false, errors: { issue: "Describe the issue." } };
+  try {
+    await reportIssue(u, str(fd, "id"), str(fd, "issue"));
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Issue recorded and the partner notified.", `/admin/work-orders/${str(fd, "id")}`);
+}
+
+/* Partners */
+export async function adminReviewDoc(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("partners", "approve");
+  const d = str(fd, "decision") as "approved" | "rejected" | "more_info";
+  if (!["approved", "rejected", "more_info"].includes(d)) return { ok: false, message: "Choose a decision." };
+  try {
+    await reviewDocument(u, str(fd, "docId"), d, str(fd, "note") || undefined);
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Document reviewed.", `/admin/partners/${str(fd, "partnerId")}`);
+}
+export async function adminPartnerStatus(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("partners", "approve");
+  const to = str(fd, "to") as "under_review" | "verified" | "rejected" | "suspended";
+  try {
+    await setPartnerStatus(u, str(fd, "id"), to, str(fd, "note") || undefined);
+  } catch (e) {
+    return fail(e);
+  }
+  return ok(`Partner ${to.replace("_", " ")}.`, `/admin/partners/${str(fd, "id")}`);
+}
+export async function adminRevokeBadge(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("partners", "approve");
+  const db = await getDb();
+  await db.update(schema.partnerBadges).set({ revokedAt: new Date() }).where(eq(schema.partnerBadges.id, str(fd, "badgeId")));
+  await audit(u, "revoke_badge", "partner", str(fd, "partnerId"), { badgeId: str(fd, "badgeId") });
+  return ok("Badge revoked.", `/admin/partners/${str(fd, "partnerId")}`);
+}
+
+/* Finance */
+export async function adminReconcile(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireStaff("payments", "write");
+  const p = await reconcilePayment(str(fd, "id"));
+  return ok(`Status: ${p?.status ?? "unknown"}.`, "/admin/payments");
+}
+export async function adminPayout(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("payouts", "approve");
+  try {
+    await setPayoutStatus(u, str(fd, "id"), str(fd, "to") as "approved" | "paid");
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Payout updated.", "/admin/payouts");
+}
+export async function adminRefund(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("payments", "approve");
+  const amount = cents(fd, "amount");
+  if (!amount || str(fd, "reason").length < 3) return { ok: false, message: "Enter an amount and a reason." };
+  const db = await getDb();
+  const [p] = await db.select().from(schema.payments).where(eq(schema.payments.id, str(fd, "id")));
+  if (!p || p.status !== "paid" || amount > p.amountCents) return { ok: false, message: "Refunds must be for a paid payment and no more than its amount." };
+  await db.insert(schema.refunds).values({ paymentId: p.id, amountCents: amount, reason: str(fd, "reason"), byUserId: u.id });
+  await audit(u, "refund_requested", "payment", p.id, { amount });
+  return ok("Refund recorded for processing through M-Pesa B2C or manually.", "/admin/payments");
+}
+
+/* Recruitment */
+export async function adminMoveApplication(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("recruitment", "write");
+  try {
+    if (str(fd, "to") === "hire") await hire(u, str(fd, "id"), str(fd, "startDate") || undefined);
+    else await moveApplication(u, str(fd, "id"), str(fd, "to") as ApplicationStage, str(fd, "note") || undefined);
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Application updated.", `/admin/recruitment/${str(fd, "id")}`);
+}
+export async function adminInterview(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("recruitment", "write");
+  if (!str(fd, "scheduledAt")) return { ok: false, errors: { scheduledAt: "Choose a date and time." } };
+  try {
+    await scheduleInterview(u, str(fd, "id"), { scheduledAt: str(fd, "scheduledAt"), mode: str(fd, "mode") || "in_person", location: str(fd, "location") || undefined });
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Interview invitation sent.", `/admin/recruitment/${str(fd, "id")}`);
+}
+export async function adminScore(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("recruitment", "write");
+  const card: Record<string, number> = {};
+  for (const k of ["reliability", "attention_to_detail", "communication", "practical_skill"]) {
+    const n = Number(str(fd, k));
+    if (n >= 1 && n <= 5) card[k] = n;
+  }
+  await scoreInterview(u, str(fd, "interviewId"), card, str(fd, "notes") || undefined);
+  return ok("Scorecard saved.", `/admin/recruitment/${str(fd, "id")}`);
+}
+export async function adminSaveVacancy(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("vacancies", "write");
+  const title = str(fd, "title");
+  const errors: Record<string, string> = {};
+  if (title.length < 4) errors.title = "Enter a job title.";
+  if (str(fd, "summary").length < 20) errors.summary = "Write a short summary (20+ characters).";
+  if (!str(fd, "responsibilities")) errors.responsibilities = "List responsibilities.";
+  if (!str(fd, "requirements")) errors.requirements = "List requirements.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const slug = str(fd, "slug") || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  try {
+    await saveVacancy(u, str(fd, "id") || null, {
+      slug,
+      title,
+      employmentType: ["FULL_TIME", "PART_TIME", "TEMPORARY"].includes(str(fd, "employmentType")) ? str(fd, "employmentType") : "FULL_TIME",
+      areas: fd.getAll("areas").map(String),
+      summary: str(fd, "summary"),
+      responsibilities: str(fd, "responsibilities"),
+      requirements: str(fd, "requirements"),
+      requiresReferences: fd.get("requiresReferences") === "on",
+      payText: str(fd, "payText") || null,
+      status: ["draft", "open", "closed"].includes(str(fd, "status")) ? str(fd, "status") : "draft",
+      closesAt: str(fd, "closesAt") || null,
+    });
+  } catch (e) {
+    if (String(e).includes("unique")) return { ok: false, errors: { slug: "That URL is already used by another vacancy." } };
+    return fail(e);
+  }
+  revalidatePath("/careers/vacancies");
+  return ok("Vacancy saved.", "/admin/vacancies");
+}
+export async function adminSaveModule(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("training", "write");
+  if (str(fd, "title").length < 3 || str(fd, "body").length < 20) return { ok: false, message: "Add a title and module content." };
+  const db = await getDb();
+  await db.insert(schema.trainingModules).values({ title: str(fd, "title"), summary: str(fd, "summary") || str(fd, "title"), body: str(fd, "body"), position: Number(str(fd, "position")) || 99 });
+  await audit(u, "create", "training_module", null);
+  return ok("Module added.", "/admin/training");
+}
+export async function adminShift(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("recruitment", "write");
+  try {
+    await createShift(u, { employeeId: str(fd, "employeeId"), date: str(fd, "date"), start: str(fd, "start"), end: str(fd, "end"), area: str(fd, "area") });
+  } catch (e) {
+    return fail(e);
+  }
+  return ok("Shift created.", "/admin/recruitment");
+}
+
+/* Customers */
+export async function adminReview(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("reviews", "write");
+  const to = str(fd, "to");
+  if (!["published", "hidden"].includes(to)) return { ok: false };
+  const db = await getDb();
+  await db.update(schema.reviews).set({ status: to }).where(eq(schema.reviews.id, str(fd, "id")));
+  await audit(u, "moderate", "review", str(fd, "id"), { to });
+  return ok("Review updated.", "/admin/reviews");
+}
+export async function adminComplaint(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("complaints", "write");
+  const db = await getDb();
+  await db.update(schema.complaints).set({ status: str(fd, "status") || "investigating", resolution: str(fd, "resolution") || null }).where(eq(schema.complaints.id, str(fd, "id")));
+  await audit(u, "update", "complaint", str(fd, "id"), { status: str(fd, "status") });
+  return ok("Complaint updated.", "/admin/complaints");
+}
+export async function adminMessage(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("support", "write");
+  const db = await getDb();
+  await db.update(schema.contactMessages).set({ status: str(fd, "status"), assignedTo: u.id }).where(eq(schema.contactMessages.id, str(fd, "id")));
+  return ok("Updated.", "/admin/support");
+}
+
+/* System */
+export async function adminServiceSetting(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("settings", "write");
+  const db = await getDb();
+  const v = { bookable: fd.get("bookable") === "on", baseCents: cents(fd, "base"), perBedroomCents: cents(fd, "perBedroom"), perBathroomCents: cents(fd, "perBathroom"), perSqmCents: cents(fd, "perSqm"), updatedAt: new Date() };
+  await db.insert(schema.serviceSettings).values({ slug: str(fd, "slug"), ...v }).onConflictDoUpdate({ target: schema.serviceSettings.slug, set: v });
+  await audit(u, "update", "service_setting", str(fd, "slug"), v);
+  return ok("Rate card saved.", "/admin/settings");
+}
+export async function adminArea(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("settings", "write");
+  const db = await getDb();
+  if (str(fd, "toggle")) {
+    const [a] = await db.select().from(schema.serviceAreas).where(eq(schema.serviceAreas.id, str(fd, "toggle")));
+    if (a) await db.update(schema.serviceAreas).set({ active: !a.active }).where(eq(schema.serviceAreas.id, a.id));
+  } else {
+    if (str(fd, "name").length < 2) return { ok: false, errors: { name: "Enter an area name." } };
+    await db.insert(schema.serviceAreas).values({ name: str(fd, "name") }).onConflictDoNothing();
+  }
+  await audit(u, "update", "service_area", null);
+  return ok("Coverage updated.", "/admin/settings");
+}
+export async function adminSeo(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("seo", "write");
+  const path = str(fd, "path");
+  if (!path.startsWith("/")) return { ok: false, errors: { path: "Paths start with /." } };
+  const db = await getDb();
+  const v = { title: str(fd, "title") || null, description: str(fd, "description") || null, noindex: fd.get("noindex") === "on", updatedAt: new Date() };
+  await db.insert(schema.seoMetadata).values({ path, ...v }).onConflictDoUpdate({ target: schema.seoMetadata.path, set: v });
+  await audit(u, "update", "seo", path);
+  return ok("SEO override saved.", "/admin/seo");
+}
+export async function adminRedirect(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("seo", "write");
+  const db = await getDb();
+  if (str(fd, "delete")) {
+    await db.delete(schema.redirects).where(eq(schema.redirects.from, str(fd, "delete")));
+    return ok("Redirect removed.", "/admin/seo");
+  }
+  const from = str(fd, "from");
+  const to = str(fd, "to");
+  if (!from.startsWith("/") || !(to.startsWith("/") || to.startsWith("https://"))) return { ok: false, message: "Use paths starting with / (or a full https:// URL as the target)." };
+  if (from === to) return { ok: false, message: "A redirect cannot point to itself." };
+  await db.insert(schema.redirects).values({ from, to, code: str(fd, "code") === "302" ? 302 : 301 }).onConflictDoUpdate({ target: schema.redirects.from, set: { to } });
+  await audit(u, "create", "redirect", from, { to });
+  return ok("Redirect saved.", "/admin/seo");
+}
+export async function adminFlag(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("flags", "write");
+  const db = await getDb();
+  const [f] = await db.select().from(schema.featureFlags).where(eq(schema.featureFlags.key, str(fd, "key")));
+  if (!f) return { ok: false };
+  await db.update(schema.featureFlags).set({ enabled: !f.enabled }).where(eq(schema.featureFlags.key, f.key));
+  await audit(u, "toggle", "feature_flag", f.key, { enabled: !f.enabled });
+  return ok(`${f.key} ${f.enabled ? "disabled" : "enabled"}.`, "/admin/flags");
+}
+export async function adminCreateStaff(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("users", "write");
+  const email = str(fd, "email").toLowerCase();
+  const role = str(fd, "role") as Role;
+  const pw = str(fd, "password");
+  const errors: Record<string, string> = {};
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a work email.";
+  if (!isStaffRole(role)) errors.role = "Choose a role.";
+  if (pw.length < 12) errors.password = "Use at least 12 characters.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const db = await getDb();
+  let [existing] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  if (!existing) [existing] = await db.insert(schema.users).values({ email, name: str(fd, "name") || null, passwordHash: hashPassword(pw) }).returning();
+  else await db.update(schema.users).set({ passwordHash: hashPassword(pw) }).where(eq(schema.users.id, existing.id));
+  await grantRole(existing.id, role, u.id);
+  await audit(u, "grant_role", "user", existing.id, { role });
+  return ok(`${email} now has the ${role.replace("_", " ")} role. They sign in with the password and a second-step code.`, "/admin/users");
+}
+export async function adminRevokeRole(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("users", "write");
+  const userId = str(fd, "userId");
+  const role = str(fd, "role");
+  if (userId === u.id && role === "super_admin") return { ok: false, message: "You cannot remove your own super admin role." };
+  if (!STAFF_ROLES.includes(role as (typeof STAFF_ROLES)[number])) return { ok: false };
+  const db = await getDb();
+  await db.delete(schema.userRoles).where(and(eq(schema.userRoles.userId, userId), eq(schema.userRoles.role, role)));
+  await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId)); // force re-login
+  await audit(u, "revoke_role", "user", userId, { role });
+  return ok("Role removed and sessions ended.", "/admin/users");
+}
+
+void DomainError;

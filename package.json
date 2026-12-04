@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "create-admin": "tsx --conditions=react-server scripts/create-admin.mts",
+    "test": "PGLITE_DIR=memory vitest run",
+    "docs:permissions": "tsx scripts/permissions-doc.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
@@ -27,6 +30,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

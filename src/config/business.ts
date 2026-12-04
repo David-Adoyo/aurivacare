@@ -8,6 +8,8 @@
  * A production build (APP_ENV=production) fails if any REQUIRED token is unset.
  */
 
+import { findService } from "./services";
+
 export type TokenKey =
   | "LEGAL_ENTITY"
   | "KRA_PIN"
@@ -121,7 +123,15 @@ export function serviceAreas(): string[] {
   return Array.isArray(v) ? v : [];
 }
 
+/**
+ * Instant booking is allowed only for services in {{LAUNCH_SERVICES}}. In
+ * previews (token unset, not production) every non-quote-only service is
+ * bookable so the booking flow can be reviewed end to end.
+ */
 export function isBookable(serviceSlug: string): boolean {
   const v = business.LAUNCH_SERVICES;
-  return Array.isArray(v) && v.includes(serviceSlug);
+  const svc = findService(serviceSlug)?.service;
+  if (!svc || svc.quoteOnly || svc.regulated) return false;
+  if (Array.isArray(v) && v.length) return v.includes(serviceSlug);
+  return !isProduction;
 }

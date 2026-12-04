@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { getDb, schema } from "../db";
@@ -31,6 +32,8 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const raw = jar.get(COOKIE)?.value;
   if (!raw) return null;
+  // Session checks compare against the current time: always request-time, never prerendered.
+  await connection();
   const db = await getDb();
   const [row] = await db
     .select({ s: schema.sessions, u: schema.users })

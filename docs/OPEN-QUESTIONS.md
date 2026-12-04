@@ -8,22 +8,27 @@ All of these render as visible `{{TOKEN}}` pills until set. A build with `APP_EN
 - [ ] `PHONE`, `WHATSAPP`, `SUPPORT_EMAIL`, `SUPPORT_HOURS`
 - [ ] `OFFICE_ADDRESS`: only if real and public
 - [ ] `SERVICE_AREAS`: turns on the live out-of-area check in the booking panel
-- [ ] `LAUNCH_SERVICES`: until set, **every** service routes to `/quote`, not `/book`
+- [ ] `LAUNCH_SERVICES`: in production only these services book instantly; everything else goes to `/quote`. In preview every non-specialist service is bookable so the flow can be tested.
 - [ ] `RATE_CARD`, `CANCELLATION_POLICY`, `DEPOSIT_POLICY`, `SUPPLIES_POLICY`
 - [ ] `RECLEAN_PROMISE` (+ short form): the trust-strip item and `/our-promise` link stay hidden until set
 - [ ] `INSURANCE_COVER`, `COMMISSION_MODEL`, `PAYBILL_OR_TILL`, `CARD_PROVIDER`, `LEAD_TIME_DAYS`, `CONFIRM_SLA`
 
 ## Design decisions to confirm
 - [ ] **Four homepage sections** (masterplan says three). Chosen split: 1 Hero/booking/pathways · 2 Services · 3 Our standard (trust circles + project-quote CTA) · 4 Ecosystem (three audiences, FAQ, closing CTA). The masterplan's §1 and §20 acceptance tests need updating to "four".
-- [ ] **Lime is now the theme colour**; evergreen is retained as the deep surface (hero, customer panel). The footer is lime instead of the masterplan's evergreen.
+- [ ] **Lime #F4F584 is the theme colour**, with midnight navy #101C2C (from the favicon) as its complement. The footer is lime.
 - [ ] Page background is white (reference) rather than ivory #F7F5EF.
-- [ ] Wordmark is a placeholder (tracked capitals + lime dot). A designed logo is needed.
+- [ ] Wordmark uses the favicon's A mark with tracked capitals. A final logo file (SVG) is needed.
 
 ## Imagery
-- [ ] `{{PHOTO_SHOOT}}`: no photography yet. Stock hosts are blocked from the build environment and the Higgsfield account has 0 credits, so every image is a labelled tonal placeholder. Shot briefs are in `src/config/images.ts`; drop files in `public/images/` and set `src`.
+- [ ] `{{PHOTO_SHOOT}}`: the site uses 15 AI-generated images made in Figma ("AUVIRA — Website Photography"). They are placeholders for a real Nairobi shoot with real staff and consent. Shot briefs are in `src/config/images.ts`.
 
 ## Integrations, legal, operations
-- [ ] Out-of-area lead capture is **simulated** in the UI until Phase 3 storage exists.
 - [ ] eTIMS route (direct vs integrator), with the accountant.
 - [ ] ODPC registration, legal review of all policy pages, employment classification for cleaners.
-- [ ] Competitor and keyword research (§18, §13.1) beyond the design reference is still to do.
+- [ ] Competitor and keyword research (§18, §13.1): KEYWORD-MAP.md has intent → page only. No volumes have been gathered yet.
+- [ ] **Legal drafts** at `/legal/*` are structured drafts marked "Awaiting legal review". They need a Kenyan advocate.
+- [ ] **Commission rate** (`COMMISSION_RATE`) and routing model (direct teams vs partners).
+- [ ] **Durable database:** previews run on PGlite in `/tmp` and reset on cold start. Production needs `DATABASE_URL`.
+- [ ] Staff password change and reset UI (today: `npm run create-admin` rotates a password).
+- [ ] Swahili content (flag `swahili` exists, off).
+- [ ] Analytics: none installed. If added, it must be consent-based and listed in the cookie notice.

@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { families, findFamily, serviceHref } from "@/config/services";
+import { serviceCopy } from "@/content/services";
+import { isBookable } from "@/config/business";
+import { Checklist, CtaBand, Faq, JsonLd, NotchCard, PageHero, Section, siteUrl } from "@/components/site/blocks";
+
+export function generateStaticParams() {
+  return families.flatMap((f) => f.services.map((s) => ({ family: f.slug, service: s.slug })));
+}
+
+function lookup(family: string, service: string) {
+  const f = findFamily(family);
+  const s = f?.services.find((x) => x.slug === service);
+  const c = serviceCopy[service];
+  return f && s && c ? { f, s, c } : null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ family: string; service: string }> }): Promise<Metadata> {
+  const { family, service } = await params;
+  const r = lookup(family, service);
+  if (!r) return {};
+  return { title: `${r.s.name} in Nairobi`, description: r.c.lead, alternates: { canonical: serviceHref(r.f.slug, r.s.slug) } };
+}
+
+export default async function ServicePage({ params }: { params: Promise<{ family: string; service: string }> }) {
+  const { family, service } = await params;
+  const r = lookup(family, service);
+  if (!r) notFound();
+  const { f, s, c } = r;
+  const bookable = isBookable(s.slug);
+  const cta = bookable ? { href: `/book?service=${s.slug}`, label: "Book this service" } : { href: `/quote?service=${s.slug}`, label: s.regulated ? "Request a licensed referral" : "Request a quote" };
+  const siblings = f.services.filter((x) => x.slug !== s.slug);
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: s.name,
+          serviceType: s.name,
+          description: c.lead,
+          areaServed: { "@type": "City", name: "Nairobi" },
+          provider: { "@type": "Organization", name: "AUVIRA", url: siteUrl() },
+          url: `${siteUrl()}${serviceHref(f.slug, s.slug)}`,
+        }}
+      />
+      <PageHero
+        eyebrow={f.name}
+        title={s.name}
+        lead={c.lead}
+        image={f.image}
+        crumbs={[{ href: "/services", label: "Services" }, { href: serviceHref(f.slug), label: f.name }, { href: serviceHref(f.slug, s.slug), label: s.name }]}
+        actions={<><Link href={cta.href} className="btn btn-lime">{cta.label}</Link><Link href="/pricing" className="btn btn-ghost">How pricing works</Link></>}
+      />
+      <Section id="included" title="What's included" intro={<><strong className="text-ink">Ideal for:</strong> {c.idealFor}</>}>
+        <Checklist items={c.includes} />
+        {s.regulated && (
+          <p className="mt-6 rounded-[20px] bg-lime-soft p-5 text-sm">
+            This is a regulated service. It is carried out only by providers holding the required licence, after an assessment. AUVIRA arranges the referral and stays your point of contact.
+          </p>
+        )}
+      </Section>
+      <Section id="booking" title={bookable ? "Book in four steps" : "How quoting works"} tone="sage">
+        <ol className="grid gap-4 md:grid-cols-3">
+          {(bookable
+            ? ["Tell us about the space and pick a date.", "We confirm the price and team. Nothing is charged yet.", "Accept, pay by M-Pesa and track the job in your account."]
+            : ["Describe the job, the site and your timings.", "A project lead reviews the scope and may visit the site.", "You receive a written quote to accept online."]
+          ).map((t, i) => (
+            <li key={t} className="rounded-[28px] bg-paper p-6">
+              <span className="display grid size-11 place-items-center rounded-full bg-lime text-[1.3rem]">{i + 1}</span>
+              <p className="mt-4 font-semibold">{t}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      <Section id="faq" title="Questions">
+        <Faq items={c.faqs} id={`faq-${s.slug}`} />
+      </Section>
+      {siblings.length > 0 && (
+        <Section id="related" title={`More ${f.name.toLowerCase()}`} tone="mist">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {siblings.map((x) => <NotchCard key={x.slug} href={serviceHref(f.slug, x.slug)} title={x.name} text={serviceCopy[x.slug]?.lead ?? ""} />)}
+          </div>
+        </Section>
+      )}
+      <CtaBand title={bookable ? "Book in minutes." : "Get a written quote."} text="Price confirmed before you pay. M-Pesa accepted." primary={cta} secondary={{ href: "/contact", label: "Ask a question" }} />
+    </>
+  );
+}

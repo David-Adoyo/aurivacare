@@ -1,0 +1,118 @@
+"use client";
+import Link from "next/link";
+
+import { StepForm, CodeField } from "@/components/app/StepForm";
+import { Checks, Input, Select, Textarea, Toggle } from "@/components/app/fields";
+import { submitBooking } from "@/server/actions/customer";
+import { ADDONS, TIME_WINDOWS, bookingSchema } from "@/lib/schemas";
+import { propertyTypes, kenyaAreas } from "@/config/services";
+import { humanise } from "@/lib/format";
+
+type Opt = { value: string; label: string; group: string };
+
+export function BookingWizard({
+  services,
+  initial,
+  minDate,
+  signedIn,
+}: {
+  services: Opt[];
+  initial: { service?: string; area?: string; property?: string; date?: string; flexible?: boolean; name?: string; phone?: string; email?: string };
+  minDate: string;
+  signedIn: boolean;
+}) {
+  const label = (slug: unknown) => services.find((s) => s.value === slug)?.label ?? "—";
+  return (
+    <StepForm
+      schema={bookingSchema}
+      arrays={["addons"]}
+      action={submitBooking}
+      submitLabel={signedIn ? "Submit booking" : "Confirm my phone and book"}
+      codeStep={(s) => <CodeField state={s} />}
+      steps={[
+        {
+          title: "Service and property",
+          fields: ["serviceSlug", "propertyType", "bedrooms", "bathrooms", "sizeSqm", "area", "address"],
+          render: () => (
+            <>
+              <Select name="serviceSlug" label="Service" required defaultValue={initial.service} options={services.map((s) => ({ value: s.value, label: `${s.label} · ${s.group}` }))} />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Select name="propertyType" label="Property type" required defaultValue={initial.property} options={propertyTypes} />
+                <Input name="sizeSqm" label="Approximate size (m²)" inputMode="numeric" hint="Helps us plan the team. Leave blank if unsure." />
+                <Input name="bedrooms" label="Bedrooms" inputMode="numeric" />
+                <Input name="bathrooms" label="Bathrooms" inputMode="numeric" />
+              </div>
+              <div className="grid gap-5 sm:grid-cols-[1fr_2fr]">
+                <Input name="area" label="Area or estate" required defaultValue={initial.area} list="areas" autoComplete="address-level2" />
+                <Input name="address" label="Address" required placeholder="Building, floor, unit and road" autoComplete="street-address" hint="Shared only with the team assigned to your clean." />
+              </div>
+              <datalist id="areas">{kenyaAreas.map((a) => <option key={a} value={a} />)}</datalist>
+            </>
+          ),
+        },
+        {
+          title: "Date and time",
+          fields: ["frequency", "date", "flexible", "timeWindow"],
+          render: () => (
+            <>
+              <Checks
+                name="frequency"
+                type="radio"
+                label="How often?"
+                required
+                defaultValues={["one_time"]}
+                options={[
+                  { value: "one_time", label: "One-time" },
+                  { value: "weekly", label: "Weekly" },
+                  { value: "fortnightly", label: "Every two weeks" },
+                  { value: "monthly", label: "Monthly" },
+                ]}
+              />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Input name="date" type="date" label="Preferred date" min={minDate} defaultValue={initial.date} required />
+                <Select name="timeWindow" label="Time window" options={[...TIME_WINDOWS]} defaultValue="Any time" />
+              </div>
+              <Toggle name="flexible" defaultChecked={initial.flexible} label="I'm flexible on the date: suggest the best slot" />
+            </>
+          ),
+        },
+        {
+          title: "Extras and access",
+          fields: ["addons", "instructions"],
+          render: () => (
+            <>
+              <Checks name="addons" label="Add-ons" options={[...ADDONS]} hint="We confirm any change to the price before your clean." />
+              <Textarea name="instructions" label="Access and special instructions" placeholder="Gate code, parking, pets, areas to skip, products to avoid…" maxLength={1500} />
+            </>
+          ),
+        },
+        {
+          title: "Contact and review",
+          fields: ["contactName", "contactPhone", "contactEmail", "code"],
+          render: (s) => (
+            <>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Input name="contactName" label="Your name" required defaultValue={initial.name} autoComplete="name" />
+                <Input name="contactPhone" label="Mobile number" required defaultValue={initial.phone} autoComplete="tel" inputMode="tel" placeholder="0712 345 678" hint={signedIn ? undefined : "We text a code to confirm it is you."} />
+                <Input name="contactEmail" type="email" label="Email" defaultValue={initial.email} autoComplete="email" className="sm:col-span-2" hint="For your invoice and receipts." />
+              </div>
+              <div className="rounded-[20px] bg-mist p-5">
+                <p className="label text-ink-soft">Your booking</p>
+                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[140px_1fr]">
+                  <dt className="text-ink-soft">Service</dt><dd className="font-semibold">{label(s.serviceSlug)}</dd>
+                  <dt className="text-ink-soft">Where</dt><dd className="font-semibold">{String(s.area ?? "—")} · {String(s.propertyType ?? "")}</dd>
+                  <dt className="text-ink-soft">When</dt><dd className="font-semibold">{s.date ? String(s.date) : "Flexible"} · {String(s.timeWindow || "Any time")} · {humanise(String(s.frequency ?? "one_time"))}</dd>
+                  {Array.isArray(s.addons) && s.addons.length > 0 && (<><dt className="text-ink-soft">Add-ons</dt><dd className="font-semibold">{s.addons.join(", ")}</dd></>)}
+                  <dt className="text-ink-soft">Price</dt><dd className="font-semibold">Confirmed by our team before anything is charged</dd>
+                </dl>
+              </div>
+              <p className="text-xs text-ink-soft">
+                By submitting you agree to our <Link className="underline" href="/legal/terms">terms</Link> and <Link className="underline" href="/legal/privacy">privacy notice</Link>. You pay only after you accept the confirmed price.
+              </p>
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
