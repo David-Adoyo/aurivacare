@@ -6,7 +6,8 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [ ] `LEGAL_ENTITY`, `KRA_PIN`: registered name and PIN (footer, invoices)
 - [ ] `DOMAIN`: `auvira.co.ke` is assumed, unconfirmed
 - [x] `PHONE`, `WHATSAPP`: +254 786 111 185
-- [ ] `SUPPORT_EMAIL`, `SUPPORT_HOURS`
+- [x] `SUPPORT_HOURS`: Mon–Fri, 9am–5pm
+- [ ] `SUPPORT_EMAIL`
 - [ ] `OFFICE_ADDRESS`: only if real and public
 - [ ] Coverage areas (Admin → Settings): turn on the live out-of-area check in the booking panel
 - [x] `LAUNCH_SERVICES`: regular, deep, move-out, sofa & carpet, Airbnb turnover. Only these book instantly; everything else goes to `/quote`.

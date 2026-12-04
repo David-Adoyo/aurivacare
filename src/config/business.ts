@@ -51,7 +51,7 @@ export const businessDefaults: BusinessValues = {
   PHONE: "+254 786 111 185",
   WHATSAPP: "+254 786 111 185",
   SUPPORT_EMAIL: null,
-  SUPPORT_HOURS: null,
+  SUPPORT_HOURS: "Mon–Fri, 9am–5pm",
   OFFICE_ADDRESS: null, // hidden when empty
   SERVICE_AREAS: null, // e.g. ["Kilimani", "Westlands", ...]
   LAUNCH_SERVICES: ["regular-cleaning", "deep-cleaning", "move-out-cleaning", "sofa-carpet-cleaning", "airbnb-turnover"], // bookable instantly; others → quote
