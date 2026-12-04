@@ -3,7 +3,7 @@
  * Photography") as PLACEHOLDERS. They are AI-generated, must never be
  * presented as real AUVIRA staff, customers or jobs, and are replaced by the
  * commissioned shoot before launch ({{PHOTO_SHOOT}} in OPEN-QUESTIONS.md).
- * Non-production builds tag them "AI placeholder".
+ * They carry no on-page tag; `aiGenerated: true` below tracks which to replace.
  */
 export type ImageSlot = {
   src?: string;

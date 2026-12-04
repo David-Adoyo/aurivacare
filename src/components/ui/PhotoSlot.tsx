@@ -50,11 +50,6 @@ export function PhotoSlot({
           className="object-cover"
           style={{ objectPosition: img.position ?? "center" }}
         />
-        {img.aiGenerated && showLabel && !isProduction && (
-          <span className={`absolute z-10 rounded-full bg-black/35 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80 backdrop-blur ${labelClassName}`}>
-            AI placeholder · replace before launch
-          </span>
-        )}
       </div>
     );
   }
