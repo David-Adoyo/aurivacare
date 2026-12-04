@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { families, serviceHref } from "@/config/services";
-import { tokenString, whatsappHref } from "@/config/business";
+import { getBusiness } from "@/server/business";
 import { T } from "@/components/ui/T";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { ArrowUpRight, WhatsApp } from "@/components/ui/icons";
@@ -54,15 +54,16 @@ const cols: { title: string; links: [string, string][] }[] = [
   },
 ];
 
-export function Footer() {
-  const promiseSet = !!tokenString("RECLEAN_PROMISE");
+export async function Footer() {
+  const b = await getBusiness();
+  const promiseSet = !!b.str("RECLEAN_PROMISE");
   return (
     <footer className="px-[var(--gutter)] pb-[var(--gutter)]">
       <div className="on-dark relative overflow-hidden rounded-[28px] bg-navy text-paper">
         {/* Top band */}
         <div className="flex flex-col items-start justify-between gap-6 border-b border-white/12 px-6 py-10 sm:px-10 md:flex-row md:items-center lg:px-16">
           <p className="display h3 max-w-xl">Need a hand choosing? <span className="text-lime">Talk to us on WhatsApp.</span></p>
-          <a href={whatsappHref("Hello AUVIRA CARE, I need help choosing a service.")} className="btn btn-lime">
+          <a href={b.whatsappHref("Hello AUVIRA CARE, I need help choosing a service.")} className="btn btn-lime">
             <WhatsApp width={18} height={18} /> Talk to us on WhatsApp
           </a>
         </div>
@@ -79,8 +80,8 @@ export function Footer() {
               <div className="flex gap-2"><dt className="font-semibold text-paper">Phone</dt><dd><T k="PHONE" /></dd></div>
               <div className="flex gap-2"><dt className="font-semibold text-paper">Email</dt><dd><T k="SUPPORT_EMAIL" /></dd></div>
               <div className="flex gap-2"><dt className="font-semibold text-paper">Hours</dt><dd><T k="SUPPORT_HOURS" /></dd></div>
-              {tokenString("OFFICE_ADDRESS") && (
-                <div className="flex gap-2"><dt className="font-semibold text-paper">Office</dt><dd>{tokenString("OFFICE_ADDRESS")}</dd></div>
+              {b.str("OFFICE_ADDRESS") && (
+                <div className="flex gap-2"><dt className="font-semibold text-paper">Office</dt><dd>{b.str("OFFICE_ADDRESS")}</dd></div>
               )}
             </dl>
           </div>

@@ -4,6 +4,9 @@ import { legalDocs } from "@/content/legal";
 import { PageHero, Prose } from "@/components/site/blocks";
 import { Blocks } from "@/components/site/BlockRenderer";
 
+// Known params are prerendered; a refresh after an Admin save may render on request.
+export const instant = false;
+
 export function generateStaticParams() {
   return legalDocs.map((d) => ({ doc: d.slug }));
 }

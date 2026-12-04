@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { families, findFamily, serviceHref } from "@/config/services";
 import { serviceCopy } from "@/content/services";
-import { isBookable } from "@/config/business";
+import { getBusiness } from "@/server/business";
 import { Checklist, CtaBand, Faq, JsonLd, NotchCard, PageHero, Section, siteUrl } from "@/components/site/blocks";
+
+// Known params are prerendered; a refresh after an Admin save may render on request.
+export const instant = false;
 
 export function generateStaticParams() {
   return families.flatMap((f) => f.services.map((s) => ({ family: f.slug, service: s.slug })));
@@ -25,11 +28,12 @@ export async function generateMetadata({ params }: { params: Promise<{ family: s
 }
 
 export default async function ServicePage({ params }: { params: Promise<{ family: string; service: string }> }) {
+  const b = await getBusiness();
   const { family, service } = await params;
   const r = lookup(family, service);
   if (!r) notFound();
   const { f, s, c } = r;
-  const bookable = isBookable(s.slug);
+  const bookable = b.isBookable(s.slug);
   const cta = bookable ? { href: `/book?service=${s.slug}`, label: "Book this service" } : { href: `/quote?service=${s.slug}`, label: s.regulated ? "Request a licensed referral" : "Request a quote" };
   const siblings = f.services.filter((x) => x.slug !== s.slug);
   return (

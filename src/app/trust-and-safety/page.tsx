@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CtaBand, PageHero, Section, Checklist, Steps } from "@/components/site/blocks";
-import { tokenString } from "@/config/business";
+import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = {
   title: "Trust and safety",
@@ -8,8 +8,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/trust-and-safety" },
 };
 
-export default function Trust() {
-  const insurance = tokenString("INSURANCE_COVER");
+export default async function Trust() {
+  const b = await getBusiness();
+  const insurance = b.str("INSURANCE_COVER");
   return (
     <>
       <PageHero eyebrow="Trust and safety" title="Who comes into your space matters." lead="These are the checks and rules every AUVIRA CARE job runs on. We describe what we do; we do not publish claims we cannot evidence." crumbs={[{ href: "/trust-and-safety", label: "Trust and safety" }]} image="about" />

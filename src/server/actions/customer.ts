@@ -16,7 +16,7 @@ import {
 import { simulatorDecide } from "../payments/provider";
 import { bookingSchema, contactSchema, formToObject, quoteSchema, ADDONS, REQUIREMENTS } from "@/lib/schemas";
 import { normalisePhone, todayNairobi } from "@/lib/format";
-import { business, isBookable } from "@/config/business";
+import { getBusiness } from "@/server/business";
 import type { ActionState } from "@/lib/action";
 import { fail, str } from "./util";
 
@@ -48,8 +48,9 @@ export async function submitBooking(_: ActionState, fd: FormData): Promise<Actio
   let bookingId: string;
   try {
     const input = bookingSchema.parse(formToObject(fd, ["addons"]));
-    if (!isBookable(input.serviceSlug)) return { ok: false, message: "This service needs a quote. We have kept your details: continue on the quote form.", data: { quote: true } };
-    const lead = typeof business.LEAD_TIME_DAYS === "number" ? business.LEAD_TIME_DAYS : 0;
+    const biz = await getBusiness();
+    if (!biz.isBookable(input.serviceSlug)) return { ok: false, message: "This service needs a quote. We have kept your details: continue on the quote form.", data: { quote: true } };
+    const lead = biz.leadDays();
     if (input.date && input.date < todayNairobi(lead)) return { ok: false, errors: { date: "Choose a later date." } };
     const u = await verifiedUser(fd, input.contactPhone, "customer", input.contactName);
     if ("state" in u) return u.state;

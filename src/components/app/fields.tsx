@@ -5,14 +5,14 @@ import { FieldError, Invalid } from "./ActionForm";
 const base =
   "w-full rounded-[14px] border border-line bg-paper px-4 py-3 text-[0.95rem] text-ink placeholder:text-ink-soft/70 transition-colors hover:border-ink/30 focus:border-navy aria-[invalid=true]:border-danger";
 
-type Common = { name: string; label: string; hint?: string; required?: boolean; className?: string };
+type Common = { name: string; label: string; hint?: string; required?: boolean; className?: string; note?: string };
 
-function Wrap({ name, label, hint, required, className = "", children }: Common & { children: React.ReactNode }) {
+function Wrap({ name, label, hint, required, className = "", note, children }: Common & { children: React.ReactNode }) {
   return (
     <div className={className}>
       <label htmlFor={name} className="mb-1.5 block text-sm font-semibold">
         {label}
-        {required ? <span className="text-danger" aria-hidden> *</span> : <span className="font-normal text-ink-soft"> (optional)</span>}
+        {required ? <span className="text-danger" aria-hidden> *</span> : <span className="font-normal text-ink-soft"> ({note ?? "optional"})</span>}
       </label>
       {children}
       {hint && <p className="mt-1.5 text-xs text-ink-soft">{hint}</p>}
@@ -21,17 +21,17 @@ function Wrap({ name, label, hint, required, className = "", children }: Common 
   );
 }
 
-export function Input({ name, label, hint, required, className, ...rest }: Common & React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ name, label, hint, required, className, note, ...rest }: Common & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <Wrap name={name} label={label} hint={hint} required={required} className={className}>
+    <Wrap name={name} label={label} hint={hint} required={required} className={className} note={note}>
       <Invalid name={name}>{(a) => <input id={name} name={name} required={required} className={base} {...a} {...rest} />}</Invalid>
     </Wrap>
   );
 }
 
-export function Textarea({ name, label, hint, required, className, ...rest }: Common & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ name, label, hint, required, className, note, ...rest }: Common & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
-    <Wrap name={name} label={label} hint={hint} required={required} className={className}>
+    <Wrap name={name} label={label} hint={hint} required={required} className={className} note={note}>
       <Invalid name={name}>{(a) => <textarea id={name} name={name} required={required} rows={4} className={base} {...a} {...rest} />}</Invalid>
     </Wrap>
   );

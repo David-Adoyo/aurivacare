@@ -34,9 +34,12 @@ async function open(): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
+  // Build workers run in parallel, so they never share an on-disk PGlite.
+  const building = process.env.NEXT_PHASE === "phase-production-build";
   const dataDir =
     process.env.PGLITE_DIR ??
-    (process.env.VERCEL ? "/tmp/auvira-pglite" : path.join(process.cwd(), ".data", "pglite"));
+    (building ? "memory" : process.env.VERCEL ? "/tmp/auvira-pglite" : path.join(process.cwd(), ".data", "pglite"));
+  if (dataDir !== "memory") (await import("node:fs")).mkdirSync(dataDir, { recursive: true });
   const client = dataDir === "memory" ? new PGlite() : new PGlite(dataDir);
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS });

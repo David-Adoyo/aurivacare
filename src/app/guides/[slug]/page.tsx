@@ -6,6 +6,9 @@ import { CtaBand, JsonLd, PageHero, Prose, siteUrl } from "@/components/site/blo
 import { Blocks } from "@/components/site/BlockRenderer";
 import { findFamily, serviceHref } from "@/config/services";
 
+// Known params are prerendered; a refresh after an Admin save may render on request.
+export const instant = false;
+
 export function generateStaticParams() {
   return guides.map((g) => ({ slug: g.slug }));
 }

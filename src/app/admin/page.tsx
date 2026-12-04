@@ -6,6 +6,8 @@ import { requireStaff } from "@/server/auth/session";
 import { can } from "@/server/auth/permissions";
 import { PageHead } from "@/components/app/ui";
 import { dbKind } from "@/server/db";
+import { missingRequired } from "@/config/business";
+import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -26,6 +28,7 @@ export default async function AdminHome() {
     { href: "/admin/support", label: "New messages", value: await n(db.select({ n: count() }).from(schema.contactMessages).where(eq(schema.contactMessages.status, "new"))), hint: "Contact form", show: can(u.roles, "support") },
   ];
   const shown = tiles.filter((t) => t.show);
+  const missing = can(u.roles, "settings") ? missingRequired((await getBusiness()).values).length : 0;
   return (
     <>
       <PageHead eyebrow="Dashboard" title="Today's queue">
@@ -35,6 +38,11 @@ export default async function AdminHome() {
         <p className="mb-6 rounded-[14px] border border-dashed border-navy/40 bg-sky/20 px-4 py-3 text-sm">
           <span className="font-semibold">Preview:</span> database is {dbKind() === "pglite" ? "embedded PGlite with demo data" : "PostgreSQL"}; payments run through the M-Pesa simulator until Daraja credentials are set.
         </p>
+      )}
+      {missing > 0 && (
+        <Link href="/admin/settings" className="mb-6 block rounded-[14px] border border-dashed border-danger/50 bg-danger/5 px-4 py-3 text-sm hover:bg-danger/10">
+          <span className="font-semibold">{missing} business detail{missing === 1 ? "" : "s"} still needed before launch.</span> Add them in Settings →
+        </Link>
       )}
       {shown.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

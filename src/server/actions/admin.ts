@@ -1,11 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit } from "../audit";
-import { hashPassword } from "../crypto";
+import { hashPassword, verifyPassword } from "../crypto";
 import { requireStaff, grantRole } from "../auth/session";
 import { isStaffRole, STAFF_ROLES, type Role } from "../auth/permissions";
 import { DomainError, priceBooking, reconcilePayment, sendQuote, setQuoteRequestStatus, transitionBooking } from "../services/commerce";
@@ -15,6 +15,9 @@ import { BOOKING_STATUSES, type ApplicationStage, type BookingStatus } from "@/l
 import { kesToCents } from "@/lib/format";
 import type { ActionState } from "@/lib/action";
 import { fail, str } from "./util";
+import { BUSINESS_TAG } from "../business";
+import { BUSINESS_FIELDS, type TokenValue } from "@/config/business";
+import { findService } from "@/config/services";
 
 const ok = (message: string, path?: string): ActionState => {
   if (path) revalidatePath(path);
@@ -325,6 +328,55 @@ export async function adminServiceSetting(_: ActionState, fd: FormData): Promise
   await audit(u, "update", "service_setting", str(fd, "slug"), v);
   return ok("Rate card saved.", "/admin/settings");
 }
+/** Any staff member changes their own password. */
+export async function adminChangePassword(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff();
+  const current = String(fd.get("current") ?? ""), next = String(fd.get("next") ?? ""), confirm = String(fd.get("confirm") ?? "");
+  const db = await getDb();
+  const [row] = await db.select({ hash: schema.users.passwordHash }).from(schema.users).where(eq(schema.users.id, u.id));
+  if (!verifyPassword(current, row?.hash ?? null)) return { ok: false, errors: { current: "That is not your current password." } };
+  if (next.length < 12) return { ok: false, errors: { next: "Use at least 12 characters." } };
+  if (next === current) return { ok: false, errors: { next: "Choose a password you have not used here." } };
+  if (next !== confirm) return { ok: false, errors: { confirm: "The two new passwords do not match." } };
+  await db.update(schema.users).set({ passwordHash: hashPassword(next), failedLogins: 0 }).where(eq(schema.users.id, u.id));
+  await audit(u, "update", "user_password", u.id);
+  return { ok: true, message: "Password changed. Use the new one next time you sign in." };
+}
+
+/** Business details (Admin → Settings). Saved values override the code defaults site-wide. */
+export async function adminBusiness(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("settings", "write");
+  const errors: Record<string, string> = {};
+  const values: [string, TokenValue][] = [];
+  for (const f of BUSINESS_FIELDS.flatMap((g) => g.fields)) {
+    const raw = str(fd, f.key);
+    let v: TokenValue = raw ? raw.slice(0, f.kind === "textarea" ? 2000 : 200) : null;
+    if (f.kind === "services") {
+      v = fd.getAll(f.key).map(String).filter((slug) => {
+        const s = findService(slug)?.service;
+        return !!s && !s.quoteOnly && !s.regulated;
+      });
+    } else if (f.kind === "number" && raw) {
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 0 || n > 60) errors[f.key] = "Enter a whole number of days (0–60).";
+      else v = n;
+    } else if ((f.key === "PHONE" || f.key === "WHATSAPP") && raw && !/^\+?[\d\s()-]{9,20}$/.test(raw)) {
+      errors[f.key] = "Enter the number with its country code, e.g. +254 712 345 678.";
+    } else if (f.key === "SUPPORT_EMAIL" && raw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+      errors[f.key] = "Enter a valid email address.";
+    }
+    values.push([f.key, v]);
+  }
+  if (Object.keys(errors).length) return { ok: false, errors, message: "Check the highlighted fields." };
+  const db = await getDb();
+  for (const [key, value] of values) {
+    const row = { value, updatedBy: u.id, updatedAt: new Date() };
+    await db.insert(schema.businessSettings).values({ key, ...row }).onConflictDoUpdate({ target: schema.businessSettings.key, set: row });
+  }
+  await audit(u, "update", "business_settings", null, Object.fromEntries(values));
+  updateTag(BUSINESS_TAG);
+  return ok("Business details saved. The website is updated.", "/admin/settings");
+}
 export async function adminArea(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff("settings", "write");
   const db = await getDb();
@@ -336,6 +388,7 @@ export async function adminArea(_: ActionState, fd: FormData): Promise<ActionSta
     await db.insert(schema.serviceAreas).values({ name: str(fd, "name") }).onConflictDoNothing();
   }
   await audit(u, "update", "service_area", null);
+  updateTag(BUSINESS_TAG);
   return ok("Coverage updated.", "/admin/settings");
 }
 export async function adminSeo(_: ActionState, fd: FormData): Promise<ActionState> {

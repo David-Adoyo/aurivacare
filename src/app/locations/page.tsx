@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaBand, PageHero, Section } from "@/components/site/blocks";
-import { serviceAreas } from "@/config/business";
+import { getBusiness } from "@/server/business";
 import { T } from "@/components/ui/T";
 
 export const metadata: Metadata = { title: "Locations", description: "Where AUVIRA CARE cleans in Nairobi.", alternates: { canonical: "/locations" } };
 
-export default function Locations() {
-  const areas = serviceAreas();
+export default async function Locations() {
+  const b = await getBusiness();
+  const areas = b.areas();
   return (
     <>
       <PageHero eyebrow="Locations" title="Cleaning across Nairobi." lead="We are starting in Nairobi and growing area by area. Check your estate below or enter it when you book." crumbs={[{ href: "/locations", label: "Locations" }]} tone="mist" />

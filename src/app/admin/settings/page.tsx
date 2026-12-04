@@ -6,12 +6,13 @@ import { can } from "@/server/auth/permissions";
 import { Forbidden } from "@/components/app/Forbidden";
 import { Card, CardTitle, PageHead, Pill } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
-import { Input } from "@/components/app/fields";
-import { adminArea, adminServiceSetting } from "@/server/actions/admin";
+import { Checks, Input, Textarea } from "@/components/app/fields";
+import { adminArea, adminBusiness, adminServiceSetting } from "@/server/actions/admin";
 import { families } from "@/config/services";
-import { isBookable } from "@/config/business";
+import { BUSINESS_FIELDS, missingRequired, REQUIRED_TOKENS } from "@/config/business";
+import { getBusiness } from "@/server/business";
 
-export const metadata: Metadata = { title: "Services & areas · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Settings · Admin", robots: { index: false } };
 
 const kes = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
 
@@ -21,14 +22,52 @@ export default async function AdminSettings() {
   const db = await getDb();
   const [settings, areas] = await Promise.all([db.select().from(schema.serviceSettings), db.select().from(schema.serviceAreas).orderBy(asc(schema.serviceAreas.name))]);
   const write = can(u.roles, "settings", "write");
+  const b = await getBusiness();
+  const isBookable = b.isBookable;
+  const missing = missingRequired(b.values);
+  const labelOf = new Map(BUSINESS_FIELDS.flatMap((g) => g.fields.map((f) => [f.key, f.label] as const)));
+  const launchOptions = families.flatMap((f) => f.services.filter((s) => !s.quoteOnly && !s.regulated).map((s) => ({ value: s.slug, label: s.name })));
+  const current = (k: (typeof BUSINESS_FIELDS)[number]["fields"][number]["key"]) => {
+    const v = b.values[k];
+    return v == null ? "" : Array.isArray(v) ? "" : String(v);
+  };
   return (
     <>
-      <PageHead eyebrow="System" title="Services, rate card and coverage">
-        The rate card produces indicative prices that operations confirms. Leave a service blank to keep it &ldquo;price on quote&rdquo;. Instant booking is governed by {"{{LAUNCH_SERVICES}}"}.
+      <PageHead eyebrow="System" title="Settings">
+        Your business details, instant booking, prices and coverage. Saving updates the public website straight away.
       </PageHead>
+      {missing.length > 0 ? (
+        <div role="status" className="mb-6 rounded-[14px] border border-dashed border-danger/50 bg-danger/5 px-4 py-3 text-sm">
+          <p className="font-semibold">Still needed before launch ({missing.length})</p>
+          <p className="mt-1 text-ink-soft">{missing.map((k) => (k === "SERVICE_AREAS" ? "Coverage areas" : labelOf.get(k) ?? k)).join(" · ")}</p>
+        </div>
+      ) : (
+        <p role="status" className="mb-6 rounded-[14px] bg-lime-soft px-4 py-3 text-sm font-semibold">All the details needed for launch are set.</p>
+      )}
+      <Card className="mb-6">
+        <CardTitle>Business details</CardTitle>
+        <ActionForm action={adminBusiness} className="grid gap-8">
+          {BUSINESS_FIELDS.map((g) => (
+            <fieldset key={g.group} disabled={!write} className="grid gap-4 sm:grid-cols-2">
+              <legend className="label mb-3 text-ink-soft">{g.group}</legend>
+              {g.fields.map((f) => {
+                const hint = f.hint;
+                const note = REQUIRED_TOKENS.includes(f.key) ? "needed for launch" : undefined;
+                if (f.kind === "services")
+                  return <Checks key={f.key} name={f.key} label={f.label} hint={hint} options={launchOptions} defaultValues={Array.isArray(b.values.LAUNCH_SERVICES) ? b.values.LAUNCH_SERVICES : []} className="sm:col-span-2" />;
+                if (f.kind === "textarea")
+                  return <Textarea key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} className="sm:col-span-2" />;
+                return <Input key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} type={f.kind === "number" ? "number" : f.key === "SUPPORT_EMAIL" ? "email" : "text"} min={f.kind === "number" ? 0 : undefined} max={f.kind === "number" ? 60 : undefined} />;
+              })}
+            </fieldset>
+          ))}
+          {write && <SubmitButton className="btn btn-lime w-fit">Save business details</SubmitButton>}
+        </ActionForm>
+      </Card>
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
           <CardTitle>Rate card (KES)</CardTitle>
+          <p className="-mt-2 mb-4 text-sm text-ink-soft">Indicative prices that operations confirms. Leave a service blank to keep it &ldquo;price on quote&rdquo;.</p>
           <div className="grid gap-5">
             {families.map((f) => (
               <div key={f.slug}>
@@ -80,7 +119,7 @@ export default async function AdminSettings() {
               <SubmitButton className="btn btn-ghost">Add</SubmitButton>
             </ActionForm>
           )}
-          <p className="mt-4 text-xs text-ink-soft">The public site&apos;s coverage check reads {"{{SERVICE_AREAS}}"}; this list drives operations and partner matching.</p>
+          <p className="mt-4 text-xs text-ink-soft">Active areas power the website&apos;s coverage check, the locations pages, operations and partner matching. Tap an area to switch it off or on.</p>
         </Card>
       </div>
     </>

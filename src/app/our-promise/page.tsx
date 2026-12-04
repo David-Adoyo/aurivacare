@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { tokenString } from "@/config/business";
+import { getBusiness } from "@/server/business";
 import { CtaBand, PageHero, Section } from "@/components/site/blocks";
 
 export const metadata: Metadata = { title: "Our promise", alternates: { canonical: "/our-promise" } };
 
 /** Hidden (404) until {{RECLEAN_PROMISE}} is confirmed by the business. */
-export default function OurPromise() {
-  const promise = tokenString("RECLEAN_PROMISE");
+export default async function OurPromise() {
+  const b = await getBusiness();
+  const promise = b.str("RECLEAN_PROMISE");
   if (!promise) notFound();
   return (
     <>

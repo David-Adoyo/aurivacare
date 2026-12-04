@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CtaBand, Faq, PageHero, Section, Checklist } from "@/components/site/blocks";
 import { T } from "@/components/ui/T";
-import { tokenString } from "@/config/business";
+import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -9,8 +9,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 
-export default function Pricing() {
-  const rateCard = tokenString("RATE_CARD");
+export default async function Pricing() {
+  const b = await getBusiness();
+  const rateCard = b.str("RATE_CARD");
   return (
     <>
       <PageHero eyebrow="Pricing" title="A clear price, confirmed before you pay." lead="We price by the space and the work, not by guesswork. You see and accept the price before any money moves." crumbs={[{ href: "/pricing", label: "Pricing" }]} />
@@ -34,7 +35,7 @@ export default function Pricing() {
             ["How do I pay?", "By M-Pesa. Accept the price in your account and approve the prompt on your phone. Card payments are not available yet."],
             ["Is there a deposit?", "Some bookings and projects need a deposit to secure the date. If so, it is shown with your confirmed price before you accept."],
             ["Do you issue invoices?", "Yes. Every accepted booking gets an invoice in your account. Businesses can add a KRA PIN for eTIMS invoicing."],
-            ["What is your cancellation policy?", tokenString("CANCELLATION_POLICY") ?? "Our cancellation policy is set out in our terms and shown before you book."],
+            ["What is your cancellation policy?", b.str("CANCELLATION_POLICY") ?? "Our cancellation policy is set out in our terms and shown before you book."],
           ]}
         />
       </Section>

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaBand, Faq, PageHero, Section } from "@/components/site/blocks";
-import { tokenString } from "@/config/business";
+import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = { title: "Help centre", description: "Answers about booking, payments, cancellations, quotes, partners and careers at AUVIRA CARE.", alternates: { canonical: "/help" } };
 
-const p = (k: Parameters<typeof tokenString>[0], fallback: string) => tokenString(k) ?? fallback;
-
-export default function Help() {
+export default async function Help() {
+  const b = await getBusiness();
+  const p = (k: Parameters<typeof b.str>[0], fallback: string) => b.str(k) ?? fallback;
   const groups: { id: string; title: string; items: [string, string][] }[] = [
     { id: "booking", title: "Booking", items: [["How do I book?", "Use Book a clean, choose your service, describe the space, pick a date and confirm your phone number. We confirm the price before you pay."], ["Can I book for someone else?", "Yes. Enter the address and access instructions for the property and your own phone number for updates."], ["How do I reschedule or cancel?", "Open the booking in your account. " + p("CANCELLATION_POLICY", "Our cancellation policy is shown before you confirm.")]] },
     { id: "payments", title: "Payments and invoices", items: [["How do I pay?", "By M-Pesa from your invoice page. Approve the prompt on your phone with your PIN."], ["My M-Pesa payment did not show.", "Wait a minute and press 'check now' on the invoice. If money left your account but the invoice is unpaid, contact us with the M-Pesa message."], ["Can I get an eTIMS invoice?", "Yes. Add your KRA PIN when you request a quote, or contact us to add it to an existing invoice."]] },

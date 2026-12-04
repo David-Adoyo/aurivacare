@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { families, popular, serviceHref } from "@/config/services";
-import { tokenString, whatsappHref } from "@/config/business";
+import { getBusiness } from "@/server/business";
+import { isProduction } from "@/config/business";
 import { BookingPanel } from "@/components/home/BookingPanel";
 import { StandardsCircles } from "@/components/home/StandardsCircles";
 import { Notch } from "@/components/ui/Notch";
@@ -36,13 +37,14 @@ function Intro({ id, title, children }: { id: string; title: React.ReactNode; ch
 
 /* ───────────────────────── 1 · Hero, booking and pathways ───────────────────────── */
 
-function Hero() {
+async function Hero() {
+  const b = await getBusiness();
   const pathways = [
     { href: "/business", title: "For Property & Business Managers", line: "Scheduled and multi-site cleaning with one invoice." },
     { href: "/partners", title: "For Cleaning Companies", line: "Access vetted contract opportunities." },
     { href: "/careers", title: "For Cleaning Professionals", line: "Apply to join the AUVIRA CARE team." },
   ];
-  const promise = tokenString("RECLEAN_PROMISE_SHORT");
+  const promise = b.str("RECLEAN_PROMISE_SHORT");
   const trust = [
     { icon: <Shield width={18} height={18} />, label: "Vetted, ID-verified cleaners", href: "/trust-and-safety" },
     { icon: <Wallet width={18} height={18} />, label: "Pay securely with M-Pesa" },
@@ -77,7 +79,7 @@ function Hero() {
           </div>
 
           <div className="lg:col-span-5 lg:col-start-8 lg:self-center">
-            <BookingPanel />
+            <BookingPanel bookable={b.bookableSlugs()} areas={b.areas()} leadDays={b.leadDays()} preview={!isProduction} />
           </div>
         </div>
 
@@ -314,8 +316,9 @@ const audiences = [
   },
 ];
 
-function Ecosystem() {
-  const promiseSet = !!tokenString("RECLEAN_PROMISE");
+async function Ecosystem() {
+  const b = await getBusiness();
+  const promiseSet = !!b.str("RECLEAN_PROMISE");
   const faqs: { q: string; a: React.ReactNode }[] = [
     {
       q: "Which areas do you cover?",
@@ -422,7 +425,7 @@ function Ecosystem() {
                 <Link href="/book" className="btn btn-ink h-14 !px-7">
                   Book a Clean <ArrowRight width={18} height={18} />
                 </Link>
-                <a href={whatsappHref("Hello AUVIRA CARE, I'd like to book a clean.")} className="btn btn-ghost h-14 !px-7 hover:!bg-ink/5">
+                <a href={b.whatsappHref("Hello AUVIRA CARE, I'd like to book a clean.")} className="btn btn-ghost h-14 !px-7 hover:!bg-ink/5">
                   <WhatsApp width={18} height={18} /> Talk to us on WhatsApp
                 </a>
               </div>

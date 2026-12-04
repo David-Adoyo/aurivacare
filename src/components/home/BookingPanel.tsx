@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useId, useMemo, useRef, useState } from "react";
 import { families, kenyaAreas, popular, propertyTypes } from "@/config/services";
-import { business, isBookable, isProduction, serviceAreas } from "@/config/business";
 import { ArrowRight, Calendar, Home, Pin, Search } from "@/components/ui/icons";
 
 type Option = { value: string; label: string; group?: string; quoteOnly?: boolean };
@@ -36,7 +35,7 @@ function matchAreas(q: string): Option[] {
   return list.slice(0, 7).map((a) => ({ value: a, label: a }));
 }
 
-export function BookingPanel() {
+export function BookingPanel({ bookable, areas, leadDays, preview }: { bookable: string[]; areas: string[]; leadDays: number; preview: boolean }) {
   const [service, setService] = useState<Option | null>(null);
   const [serviceText, setServiceText] = useState("");
   const [area, setArea] = useState("");
@@ -49,19 +48,19 @@ export function BookingPanel() {
   // (never during prerender). The server re-validates in Phase 3.
   const ensureMinDate = () => {
     if (minDate) return;
-    const lead = typeof business.LEAD_TIME_DAYS === "number" ? business.LEAD_TIME_DAYS : 0;
+    const lead = leadDays;
     const d = new Date();
     d.setDate(d.getDate() + lead);
     const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
     setMinDate(local.toISOString().slice(0, 10));
   };
 
-  const covered = serviceAreas();
+  const covered = areas;
   const coverageKnown = covered.length > 0;
   const outOfArea =
     coverageKnown && areaPicked && area.trim() !== "" && !covered.some((a) => a.toLowerCase() === area.trim().toLowerCase());
 
-  const action = service && !service.quoteOnly && isBookable(service.value) ? "/book" : "/quote";
+  const action = service && !service.quoteOnly && bookable.includes(service.value) ? "/book" : "/quote";
 
   return (
     <form
@@ -172,7 +171,7 @@ export function BookingPanel() {
             </p>
             {notify === "saved" ? (
               <p className="mt-2 text-sm">
-                Thanks. {!isProduction && <em className="opacity-70">(Preview only: out-of-area leads are stored from Phase 3.)</em>}
+                Thanks. {preview && <em className="opacity-70">(Preview only: out-of-area leads are stored from Phase 3.)</em>}
               </p>
             ) : (
               <div className="mt-2 flex gap-2">
@@ -192,7 +191,7 @@ export function BookingPanel() {
             )}
           </div>
         )}
-        {!coverageKnown && !isProduction && area && (
+        {!coverageKnown && preview && area && (
           <p className="mt-2 text-[0.75rem] text-ink-soft">
             Coverage check is off until <code className="rounded bg-mist px-1">{"{{SERVICE_AREAS}}"}</code> is set.
           </p>

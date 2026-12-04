@@ -128,6 +128,14 @@ export const serviceSettings = pgTable("service_settings", {
   updatedAt: updatedAt(),
 });
 
+/** Business details edited in Admin → Settings (key = TokenKey). */
+export const businessSettings = pgTable("business_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value"),
+  updatedBy: text("updated_by"),
+  updatedAt: updatedAt(),
+});
+
 export const serviceAreas = pgTable("service_areas", {
   id: id(),
   name: text("name").notNull().unique(),

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaBand, PageHero, Section, NotchCard } from "@/components/site/blocks";
 import { families, serviceHref } from "@/config/services";
-import { serviceAreas } from "@/config/business";
+import { getBusiness } from "@/server/business";
 import { T } from "@/components/ui/T";
 
 export const metadata: Metadata = {
@@ -11,8 +11,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/locations/nairobi" },
 };
 
-export default function Nairobi() {
-  const areas = serviceAreas();
+export default async function Nairobi() {
+  const b = await getBusiness();
+  const areas = b.areas();
   return (
     <>
       <PageHero eyebrow="Nairobi" title="Cleaning and property care in Nairobi." lead="From apartments in Kilimani to offices in Upper Hill and sites on Mombasa Road, AUVIRA CARE brings vetted teams and one standard to every space." crumbs={[{ href: "/locations", label: "Locations" }, { href: "/locations/nairobi", label: "Nairobi" }]} image="hero" actions={<Link href="/book" className="btn btn-lime">Book in Nairobi</Link>} />

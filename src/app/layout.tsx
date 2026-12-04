@@ -5,7 +5,8 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { StickyBar } from "@/components/layout/StickyBar";
 import { RevealObserver } from "@/components/ui/Reveal";
-import { phoneHref, tokenString, whatsappHref } from "@/config/business";
+import { businessDefaults } from "@/config/business";
+import { getBusiness } from "@/server/business";
 
 const interTight = Inter_Tight({
   variable: "--font-inter-tight",
@@ -21,7 +22,7 @@ const manrope = Manrope({
   display: "swap",
 });
 
-const domain = tokenString("DOMAIN") ?? "auvira.co.ke";
+const domain = String(businessDefaults.DOMAIN ?? "auvira.co.ke");
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${domain}`),
@@ -59,14 +60,15 @@ const orgJsonLd = {
   slogan: "Professional cleaning. Trusted people. Better spaces.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const b = await getBusiness();
   return (
     <html lang="en-GB" className={`${interTight.variable} ${manrope.variable} antialiased`}>
       <body className="min-h-screen">
-        <Header whatsapp={whatsappHref()} phone={phoneHref()} />
+        <Header whatsapp={b.whatsappHref()} phone={b.phoneHref()} />
         <main id="main">{children}</main>
         <Footer />
-        <StickyBar whatsapp={whatsappHref()} />
+        <StickyBar whatsapp={b.whatsappHref()} />
         <RevealObserver />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
       </body>

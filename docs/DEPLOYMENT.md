@@ -14,7 +14,7 @@
 ## Environment variables
 | Variable | Needed for | Notes |
 |---|---|---|
-| `APP_ENV` | production | `production` turns on indexing, hides demo accounts and sandbox codes, and **fails the build** while required business tokens are unset |
+| `APP_ENV` | production | `production` turns on indexing and hides demo accounts and sandbox codes. Missing business details are hidden on the site and listed in Admin |
 | `AUTH_SECRET` | always in production | ≥32 random characters (`openssl rand -base64 48`). It signs OTPs, file URLs and the M-Pesa callback path |
 | `DATABASE_URL` | production | Postgres connection string (Supabase "transaction pooler" URL or Neon). Migrations run automatically on first connection |
 | `PUBLIC_BASE_URL` | production | e.g. `https://auvira.co.ke`. Used for the callback URL, canonical links and the sitemap |
@@ -26,7 +26,7 @@
 | `ETIMS_API_KEY` | eTIMS API | Until set, finance exports a CSV from Admin → Invoices |
 | `VAT_REGISTERED` | tax | `true` adds 16% VAT to invoices |
 | `COMMISSION_RATE` | payouts | e.g. `0.15` |
-| `LAUNCH_SERVICES`, `RECLEAN_PROMISE`, and the other `{{TOKENS}}` | content | See `src/config/business.ts` and OPEN-QUESTIONS.md |
+| Business details (phone, policies, launch services…) | content | Not env vars: edited in Admin → Settings and stored in `business_settings` |
 
 ## Daraja go-live checklist
 1. Create the app on the Safaricom developer portal and test in sandbox (`MPESA_ENV=sandbox`).
@@ -36,4 +36,4 @@
 
 ## First production run
 1. Create the first super admin. With `SEED_DEMO` unset and `APP_ENV=production`, nothing is seeded. Run `DATABASE_URL=… AUTH_SECRET=… npm run create-admin -- you@domain "Your Name"` from a trusted machine. It prints a random password (re-run to rotate); MFA codes go to that email (Resend must be configured).
-2. Set the service areas, launch services and rate card in Admin → Settings.
+2. Sign in at `/login?as=staff`, change the password (Admin → Change password), then fill in Admin → Settings: business details, instant-booking services, rate card and coverage areas.

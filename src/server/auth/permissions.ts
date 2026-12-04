@@ -163,9 +163,10 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin/reviews", label: "Reviews", resource: "reviews", group: "Customers" },
   { href: "/admin/complaints", label: "Complaints", resource: "complaints", group: "Customers" },
   { href: "/admin/support", label: "Support inbox", resource: "support", group: "Customers" },
-  { href: "/admin/settings", label: "Services & areas", resource: "settings", group: "System" },
+  { href: "/admin/settings", label: "Settings", resource: "settings", group: "System" },
   { href: "/admin/seo", label: "SEO manager", resource: "seo", group: "System" },
   { href: "/admin/flags", label: "Feature flags", resource: "flags", group: "System" },
   { href: "/admin/users", label: "Users & roles", resource: "users", group: "System" },
   { href: "/admin/audit", label: "Audit log", resource: "audit", group: "System" },
+  { href: "/admin/password", label: "Change password", resource: "dashboard", group: "Account" },
 ];

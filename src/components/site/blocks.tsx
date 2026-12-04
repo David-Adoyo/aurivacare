@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
 import { Notch } from "@/components/ui/Notch";
 import { ArrowRight, ArrowUpRight, Plus } from "@/components/ui/icons";
-import { business } from "@/config/business";
+import { businessDefaults } from "@/config/business";
 
 export const inner = "mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-[clamp(32px,6vw,112px)]";
 
@@ -10,7 +10,7 @@ export function JsonLd({ data }: { data: object }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
-export const siteUrl = () => process.env.PUBLIC_BASE_URL ?? `https://${business.DOMAIN}`;
+export const siteUrl = () => process.env.PUBLIC_BASE_URL ?? `https://${businessDefaults.DOMAIN}`;
 
 export function Breadcrumbs({ items }: { items: { href: string; label: string }[] }) {
   const all = [{ href: "/", label: "Home" }, ...items];

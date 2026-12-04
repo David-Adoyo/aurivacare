@@ -1,14 +1,16 @@
 /**
- * Single source of truth for business facts (Masterplan §2).
+ * Business facts (Masterplan §2).
  *
- * Every value is `null` until the business confirms it. Unset values render
- * as visible {{TOKEN}} pills in non-production builds (see <T />) and are
- * hidden or replaced by safe fallbacks where the masterplan says so.
+ * The values below are the *defaults*. Staff edit the live values in
+ * Admin → Settings → Business details; they are stored in the
+ * `business_settings` table and read through `getBusiness()`
+ * (src/server/business.ts). A value saved in Admin overrides the default here.
  *
- * A production build (APP_ENV=production) fails if any REQUIRED token is unset.
+ * Unset values render as visible {{TOKEN}} pills in non-production builds
+ * (see <T />) and are hidden or replaced by safe fallbacks in production.
  */
 
-import { findService } from "./services";
+import { families, findService } from "./services";
 
 export type TokenKey =
   | "LEGAL_ENTITY"
@@ -35,9 +37,10 @@ export type TokenKey =
   | "LEAD_TIME_DAYS"
   | "CONFIRM_SLA";
 
-type TokenValue = string | number | string[] | null;
+export type TokenValue = string | number | string[] | null;
+export type BusinessValues = Record<TokenKey, TokenValue>;
 
-export const business: Record<TokenKey, TokenValue> = {
+export const businessDefaults: BusinessValues = {
   LEGAL_ENTITY: null,
   KRA_PIN: null,
   DOMAIN: "auvira.co.ke", // assumed, unconfirmed (OPEN-QUESTIONS.md)
@@ -80,58 +83,103 @@ export const REQUIRED_TOKENS: TokenKey[] = [
 
 export const isProduction = process.env.APP_ENV === "production";
 
-if (isProduction) {
-  const missing = REQUIRED_TOKENS.filter((k) => isUnset(business[k]));
-  if (missing.length) {
-    throw new Error(
-      `AUVIRA CARE production build blocked. Unresolved tokens: ${missing
-        .map((k) => `{{${k}}}`)
-        .join(", ")}. Set them in src/config/business.ts.`,
-    );
-  }
-}
-
 export function isUnset(v: TokenValue | undefined): boolean {
   return v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 }
 
-export function token(key: TokenKey): TokenValue {
-  return business[key];
+export function missingRequired(v: BusinessValues): TokenKey[] {
+  return REQUIRED_TOKENS.filter((k) => isUnset(v[k]));
 }
 
-export function tokenString(key: TokenKey): string | null {
-  const v = business[key];
-  if (isUnset(v)) return null;
-  return Array.isArray(v) ? v.join(", ") : String(v);
-}
+type FieldKind = "text" | "textarea" | "number" | "services";
+export type BusinessField = { key: TokenKey; label: string; kind: FieldKind; hint?: string; placeholder?: string };
 
-/** wa.me link if the WhatsApp number is set, otherwise the contact page. */
-export function whatsappHref(text?: string): string {
-  const n = tokenString("WHATSAPP");
-  if (!n) return "/contact";
-  const digits = n.replace(/\D/g, "");
-  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
-}
+/** What staff can edit in Admin → Settings, grouped as shown there. */
+export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
+  {
+    group: "Company",
+    fields: [
+      { key: "LEGAL_ENTITY", label: "Registered company name", kind: "text", hint: "Shown on invoices and job adverts." },
+      { key: "KRA_PIN", label: "KRA PIN", kind: "text", placeholder: "P0XXXXXXXXX" },
+      { key: "OFFICE_ADDRESS", label: "Office address", kind: "text", hint: "Optional. Hidden from the site when empty." },
+    ],
+  },
+  {
+    group: "Contact",
+    fields: [
+      { key: "PHONE", label: "Phone", kind: "text", placeholder: "+254 7XX XXX XXX" },
+      { key: "WHATSAPP", label: "WhatsApp number", kind: "text", placeholder: "+254 7XX XXX XXX", hint: "Every WhatsApp button on the site opens a chat with this number." },
+      { key: "SUPPORT_EMAIL", label: "Support email", kind: "text", placeholder: "hello@yourdomain.co.ke" },
+      { key: "SUPPORT_HOURS", label: "Support hours", kind: "text", placeholder: "Mon–Sat, 7am–7pm" },
+    ],
+  },
+  {
+    group: "Booking",
+    fields: [
+      { key: "LAUNCH_SERVICES", label: "Instant booking", kind: "services", hint: "Ticked services can be booked and paid online. Everything else goes to the quote form." },
+      { key: "LEAD_TIME_DAYS", label: "Minimum notice (days)", kind: "number", hint: "How many days ahead the earliest booking date is." },
+      { key: "CONFIRM_SLA", label: "Confirmation promise", kind: "text", placeholder: "We confirm within 2 working hours" },
+      { key: "PAYBILL_OR_TILL", label: "M-Pesa till or paybill", kind: "text", hint: "Shown to customers. Live payments also need the Daraja keys on Vercel." },
+    ],
+  },
+  {
+    group: "Policies and promises",
+    fields: [
+      { key: "CANCELLATION_POLICY", label: "Cancellation policy", kind: "textarea" },
+      { key: "DEPOSIT_POLICY", label: "Deposit policy", kind: "textarea" },
+      { key: "SUPPLIES_POLICY", label: "Supplies policy", kind: "textarea", hint: "Who brings the cleaning products and equipment." },
+      { key: "RECLEAN_PROMISE", label: "Re-clean promise", kind: "textarea", hint: "Optional. The /our-promise page and its links stay hidden until this is set." },
+      { key: "RECLEAN_PROMISE_SHORT", label: "Re-clean promise (short)", kind: "text", hint: "One line for the homepage trust strip." },
+      { key: "INSURANCE_COVER", label: "Insurance cover", kind: "textarea", hint: "Optional. Insurance claims stay off the site until this is set." },
+      { key: "RATE_CARD", label: "Pricing note", kind: "textarea", hint: "Optional text for the pricing page. Per-service prices are set in the rate card below." },
+      { key: "COMMISSION_MODEL", label: "Partner commission", kind: "text", hint: "Internal. How partner payouts are calculated." },
+    ],
+  },
+];
+export const EDITABLE_KEYS = new Set<TokenKey>(BUSINESS_FIELDS.flatMap((g) => g.fields.map((f) => f.key)));
 
-export function phoneHref(): string {
-  const n = tokenString("PHONE");
-  return n ? `tel:${n.replace(/\s/g, "")}` : "/contact";
+/** Helpers over one snapshot of the business values. */
+export function makeBusiness(v: BusinessValues) {
+  const str = (key: TokenKey): string | null => {
+    const x = v[key];
+    if (isUnset(x)) return null;
+    return Array.isArray(x) ? x.join(", ") : String(x);
+  };
+  const isBookable = (serviceSlug: string): boolean => {
+    const launch = v.LAUNCH_SERVICES;
+    const svc = findService(serviceSlug)?.service;
+    if (!svc || svc.quoteOnly || svc.regulated) return false;
+    if (Array.isArray(launch) && launch.length) return launch.includes(serviceSlug);
+    // Preview only: with no launch list, every bookable service is open for testing.
+    return !isProduction;
+  };
+  return {
+    values: v,
+    str,
+    /** wa.me link if the WhatsApp number is set, otherwise the contact page. */
+    whatsappHref(text?: string): string {
+      const n = str("WHATSAPP");
+      if (!n) return "/contact";
+      return `https://wa.me/${n.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+    },
+    phoneHref(): string {
+      const n = str("PHONE");
+      return n ? `tel:${n.replace(/\s/g, "")}` : "/contact";
+    },
+    areas(): string[] {
+      return Array.isArray(v.SERVICE_AREAS) ? v.SERVICE_AREAS : [];
+    },
+    leadDays(): number {
+      const n = Number(v.LEAD_TIME_DAYS);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    },
+    isBookable,
+    bookableSlugs(): string[] {
+      return families.flatMap((f) => f.services.filter((s) => isBookable(s.slug)).map((s) => s.slug));
+    },
+    launchListSet(): boolean {
+      return Array.isArray(v.LAUNCH_SERVICES) && v.LAUNCH_SERVICES.length > 0;
+    },
+  };
 }
-
-export function serviceAreas(): string[] {
-  const v = business.SERVICE_AREAS;
-  return Array.isArray(v) ? v : [];
-}
-
-/**
- * Instant booking is allowed only for services in {{LAUNCH_SERVICES}}. In
- * previews (token unset, not production) every non-quote-only service is
- * bookable so the booking flow can be reviewed end to end.
- */
-export function isBookable(serviceSlug: string): boolean {
-  const v = business.LAUNCH_SERVICES;
-  const svc = findService(serviceSlug)?.service;
-  if (!svc || svc.quoteOnly || svc.regulated) return false;
-  if (Array.isArray(v) && v.length) return v.includes(serviceSlug);
-  return !isProduction;
-}
+export type Business = ReturnType<typeof makeBusiness>;
