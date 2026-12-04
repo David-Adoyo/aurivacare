@@ -1,0 +1,70 @@
+import "server-only";
+import path from "node:path";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import * as schema from "./schema";
+
+/**
+ * Database access.
+ * - DATABASE_URL set → PostgreSQL (Supabase in production) via postgres-js.
+ * - Otherwise → embedded PGlite (local dev and preview). On serverless hosts
+ *   PGlite lives in /tmp and is ephemeral: fine for previews, never for production.
+ */
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+type GlobalDb = { db?: Db; ready?: Promise<Db>; kind?: "postgres" | "pglite" };
+const g = globalThis as unknown as { __auvira?: GlobalDb };
+g.__auvira ??= {};
+
+const MIGRATIONS = path.join(process.cwd(), "drizzle");
+
+async function open(): Promise<Db> {
+  if (process.env.DATABASE_URL) {
+    const { default: postgres } = await import("postgres");
+    const { drizzle } = await import("drizzle-orm/postgres-js");
+    const { migrate } = await import("drizzle-orm/postgres-js/migrator");
+    const client = postgres(process.env.DATABASE_URL, { max: 5, prepare: false });
+    const db = drizzle(client, { schema });
+    if (process.env.RUN_MIGRATIONS !== "false") await migrate(db, { migrationsFolder: MIGRATIONS });
+    g.__auvira!.kind = "postgres";
+    return db as unknown as Db;
+  }
+  if (process.env.APP_ENV === "production") {
+    throw new Error("DATABASE_URL is required in production. PGlite is for local and preview only.");
+  }
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { drizzle } = await import("drizzle-orm/pglite");
+  const { migrate } = await import("drizzle-orm/pglite/migrator");
+  const dataDir =
+    process.env.PGLITE_DIR ??
+    (process.env.VERCEL ? "/tmp/auvira-pglite" : path.join(process.cwd(), ".data", "pglite"));
+  const client = dataDir === "memory" ? new PGlite() : new PGlite(dataDir);
+  const db = drizzle(client, { schema });
+  await migrate(db, { migrationsFolder: MIGRATIONS });
+  g.__auvira!.kind = "pglite";
+  return db as unknown as Db;
+}
+
+/** Returns a ready database (migrated and, outside production, demo-seeded). */
+export function getDb(): Promise<Db> {
+  if (!g.__auvira!.ready) {
+    g.__auvira!.ready = (async () => {
+      const db = await open();
+      if (process.env.APP_ENV !== "production" && process.env.SEED_DEMO !== "false") {
+        const { seedIfEmpty } = await import("./seed");
+        await seedIfEmpty(db);
+      }
+      g.__auvira!.db = db;
+      return db;
+    })().catch((e) => {
+      g.__auvira!.ready = undefined;
+      throw e;
+    });
+  }
+  return g.__auvira!.ready;
+}
+
+export function dbKind() {
+  return g.__auvira!.kind ?? (process.env.DATABASE_URL ? "postgres" : "pglite");
+}
+
+export { schema };

@@ -52,10 +52,10 @@ function Hero() {
 
   return (
     <section aria-labelledby="hero-title" className="px-[var(--gutter)] pt-[var(--gutter)]">
-      <div className="on-dark relative isolate overflow-hidden rounded-[28px] lg:rounded-br-none bg-evergreen text-paper lg:min-h-[max(680px,calc(100svh-2*var(--gutter)))]">
+      <div className="on-dark relative isolate overflow-hidden rounded-[28px] lg:rounded-br-none bg-navy text-paper lg:min-h-[max(680px,calc(100svh-2*var(--gutter)))]">
         <PhotoSlot slot="hero" priority sizes="100vw" labelClassName="right-6 top-24 hidden lg:block" />
         {/* legibility scrim for real photography */}
-        <div aria-hidden className="absolute inset-0 -z-0 bg-[linear-gradient(90deg,rgb(11_39_34/0.72)_0%,rgb(11_39_34/0.35)_45%,transparent_75%)]" />
+        <div aria-hidden className="absolute inset-0 -z-0 bg-[linear-gradient(90deg,rgb(10_18_30/0.72)_0%,rgb(10_18_30/0.35)_45%,transparent_75%)]" />
 
         <div className="relative grid gap-8 px-4 pb-4 pt-[96px] sm:px-8 lg:min-h-[inherit] lg:grid-cols-12 lg:gap-6 lg:px-[clamp(32px,4vw,64px)] lg:pb-[120px] lg:pt-[104px]">
           <div className="px-1 lg:col-span-6 lg:self-center">
@@ -366,7 +366,7 @@ function Ecosystem() {
             data-reveal
             style={{ transitionDelay: `${i * 90}ms` }}
             className={`relative flex flex-col overflow-hidden rounded-[28px] p-7 sm:p-9 ${
-              a.primary ? "on-dark grain bg-evergreen text-paper" : "bg-paper ring-1 ring-evergreen/25"
+              a.primary ? "on-dark grain bg-navy text-paper" : "bg-paper ring-1 ring-navy/25"
             }`}
           >
             <p className={`label ${a.primary ? "text-lime" : "text-ink-soft"}`}>0{i + 1}</p>
@@ -375,7 +375,7 @@ function Ecosystem() {
             <ul className="mt-8 grid gap-3 border-t pt-6 text-[0.95rem] border-current/15">
               {a.bullets.map((b) => (
                 <li key={b} className="flex gap-3">
-                  <span aria-hidden className={`mt-[0.55em] size-2 shrink-0 rounded-full ${a.primary ? "bg-lime" : "bg-evergreen"}`} />
+                  <span aria-hidden className={`mt-[0.55em] size-2 shrink-0 rounded-full ${a.primary ? "bg-lime" : "bg-navy"}`} />
                   {b}
                 </li>
               ))}

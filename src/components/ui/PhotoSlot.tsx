@@ -3,8 +3,8 @@ import { images } from "@/config/images";
 import { isProduction } from "@/config/business";
 
 const tones = {
-  evergreen:
-    "radial-gradient(120% 90% at 78% 8%, rgb(244 245 132 / 0.20), transparent 46%), radial-gradient(90% 70% at 10% 100%, rgb(11 39 34 / 0.95), transparent 70%), linear-gradient(135deg, #1b4a40 0%, #123d35 45%, #0b2722 100%)",
+  navy:
+    "radial-gradient(120% 90% at 78% 8%, rgb(244 245 132 / 0.20), transparent 46%), radial-gradient(90% 70% at 10% 100%, rgb(10 18 30 / 0.95), transparent 70%), linear-gradient(135deg, #1e2b3e 0%, #101c2c 45%, #0a121e 100%)",
   sage:
     "radial-gradient(110% 80% at 80% 0%, rgb(255 255 255 / 0.7), transparent 50%), linear-gradient(160deg, #e9eadf 0%, #d3d5c5 60%, #c4c7b4 100%)",
   stone:
@@ -39,12 +39,27 @@ export function PhotoSlot({
   if (img.src) {
     return (
       <div className={`absolute inset-0 ${className}`}>
-        <Image src={img.src} alt={img.alt} fill priority={priority} sizes={sizes} className="object-cover" />
+        <Image
+          src={img.src}
+          alt={img.alt}
+          fill
+          priority={priority}
+          fetchPriority={priority ? "high" : undefined}
+          sizes={sizes}
+          quality={72}
+          className="object-cover"
+          style={{ objectPosition: img.position ?? "center" }}
+        />
+        {img.aiGenerated && showLabel && !isProduction && (
+          <span className={`absolute z-10 rounded-full bg-black/35 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-white/80 backdrop-blur ${labelClassName}`}>
+            AI placeholder · replace before launch
+          </span>
+        )}
       </div>
     );
   }
 
-  const dark = img.tone === "evergreen";
+  const dark = img.tone === "navy";
   return (
     <div
       role="img"

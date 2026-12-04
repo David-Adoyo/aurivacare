@@ -88,7 +88,7 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
       >
         <div className={`mx-auto flex max-w-[1680px] items-center gap-6 transition-[height] duration-300 ${solid ? "h-16" : "h-[76px]"}`}>
           <Link href="/" aria-label="AUVIRA home" className="flex min-h-11 items-center text-[1.05rem]">
-            <Wordmark />
+            <Wordmark tone={light ? "light" : "dark"} />
           </Link>
 
           {/* Desktop navigation */}

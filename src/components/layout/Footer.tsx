@@ -70,7 +70,7 @@ export function Footer() {
         <div className="grid gap-12 px-6 py-14 sm:px-10 lg:grid-cols-[1.1fr_3fr] lg:px-16">
           <div>
             <Link href="/" aria-label="AUVIRA home" className="text-[1.6rem]">
-              <Wordmark dot="bg-ink" />
+              <Wordmark />
             </Link>
             <p className="mt-5 max-w-xs text-[0.95rem] leading-relaxed">
               Professional cleaning. Trusted people. Better spaces.

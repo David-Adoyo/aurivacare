@@ -111,7 +111,7 @@ export function BookingPanel() {
           emptyHint="Type your estate or area in Kenya."
         />
 
-        <div className="group relative rounded-[20px] bg-mist px-4 pb-2.5 pt-2 transition-colors focus-within:bg-paper focus-within:ring-2 focus-within:ring-evergreen">
+        <div className="group relative rounded-[20px] bg-mist px-4 pb-2.5 pt-2 transition-colors focus-within:bg-paper focus-within:ring-2 focus-within:ring-navy">
           <label htmlFor="when" className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-ink-soft">
             <Calendar width={14} height={14} /> When?
           </label>
@@ -133,14 +133,14 @@ export function BookingPanel() {
                 value="1"
                 checked={flexible}
                 onChange={(e) => setFlexible(e.target.checked)}
-                className="size-4 accent-evergreen"
+                className="size-4 accent-navy"
               />
               Flexible
             </label>
           </div>
         </div>
 
-        <div className="relative rounded-[20px] bg-mist px-4 pb-2.5 pt-2 transition-colors focus-within:bg-paper focus-within:ring-2 focus-within:ring-evergreen sm:col-span-2">
+        <div className="relative rounded-[20px] bg-mist px-4 pb-2.5 pt-2 transition-colors focus-within:bg-paper focus-within:ring-2 focus-within:ring-navy sm:col-span-2">
           <label htmlFor="ptype" className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-ink-soft">
             <Home width={14} height={14} /> Property type
           </label>
@@ -183,7 +183,7 @@ export function BookingPanel() {
                   inputMode="tel"
                   autoComplete="tel"
                   placeholder="07XX XXX XXX"
-                  className="h-11 min-w-0 flex-1 rounded-full bg-paper px-4 text-sm outline-none ring-1 ring-line focus:ring-2 focus:ring-evergreen"
+                  className="h-11 min-w-0 flex-1 rounded-full bg-paper px-4 text-sm outline-none ring-1 ring-line focus:ring-2 focus:ring-navy"
                 />
                 <button type="button" onClick={() => setNotify("saved")} className="btn btn-ink !min-h-11 text-sm">
                   Notify me
@@ -258,7 +258,7 @@ function Combobox({
   return (
     <div
       ref={wrap}
-      className={`relative rounded-[20px] bg-mist px-4 pb-2.5 pt-2 transition-colors focus-within:bg-paper focus-within:ring-2 focus-within:ring-evergreen ${className}`}
+      className={`relative rounded-[20px] bg-mist px-4 pb-2.5 pt-2 transition-colors focus-within:bg-paper focus-within:ring-2 focus-within:ring-navy ${className}`}
       onBlur={(e) => {
         if (!wrap.current?.contains(e.relatedTarget as Node)) {
           setOpen(false);

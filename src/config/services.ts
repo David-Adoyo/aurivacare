@@ -155,3 +155,15 @@ export const kenyaAreas = [
   "Ruaka", "Ruiru", "Kiambu", "Thika", "Rongai", "Kitengela", "Athi River",
   "Ngong", "Juja", "Limuru", "Mombasa", "Nyali", "Kisumu", "Nakuru", "Eldoret",
 ];
+
+/** Look up a service (and its family) by slug. */
+export function findService(slug: string | null | undefined): { family: ServiceFamily; service: Service } | null {
+  if (!slug) return null;
+  for (const family of families) {
+    const service = family.services.find((s) => s.slug === slug);
+    if (service) return { family, service };
+  }
+  return null;
+}
+export const findFamily = (slug: string) => families.find((f) => f.slug === slug) ?? null;
+export const allServices = () => families.flatMap((f) => f.services.map((s) => ({ ...s, family: f.slug, familyName: f.name })));

@@ -1,0 +1,514 @@
+import "server-only";
+import { and, eq, sql } from "drizzle-orm";
+import { getDb, schema } from "../db";
+import { audit, recordStatus, type Actor } from "../audit";
+import { reference } from "../crypto";
+import { notify, notifyUser } from "../notify";
+import { paymentProvider, type StatusResult } from "../payments/provider";
+import { rateLimit } from "../ratelimit";
+import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
+import { findService } from "@/config/services";
+import { formatKES } from "@/lib/format";
+import type { bookingSchema, quoteSchema } from "@/lib/schemas";
+import type { z } from "zod";
+
+/**
+ * Commerce domain: bookings, quotes, invoices, payments (Masterplan §8, §10, §11).
+ * Every amount is integer cents and is computed on the server; nothing the
+ * browser sends is trusted as a price.
+ */
+
+export class DomainError extends Error {
+  constructor(message: string, public code = "invalid") {
+    super(message);
+    this.name = "DomainError";
+  }
+}
+
+type Owner = { id: string; roles: string[] };
+
+/* ───────────── Pricing ───────────── */
+
+/** Indicative price from the admin rate card. `null` means "price on quote". */
+export async function estimateCents(slug: string, p: { bedrooms?: number; bathrooms?: number; sizeSqm?: number }): Promise<number | null> {
+  const db = await getDb();
+  const [r] = await db.select().from(schema.serviceSettings).where(eq(schema.serviceSettings.slug, slug));
+  if (!r || r.baseCents == null) return null;
+  return (
+    r.baseCents +
+    (r.perBedroomCents ?? 0) * (p.bedrooms ?? 0) +
+    (r.perBathroomCents ?? 0) * (p.bathrooms ?? 0) +
+    (r.perSqmCents ?? 0) * (p.sizeSqm ?? 0)
+  );
+}
+
+/* ───────────── Bookings ───────────── */
+
+export async function createBooking(user: Owner, input: z.output<typeof bookingSchema>) {
+  const found = findService(input.serviceSlug);
+  if (!found) throw new DomainError("That service is not available.");
+  if (found.service.quoteOnly || found.service.regulated) throw new DomainError("This service needs a site assessment. Please request a quote.", "quote_only");
+  const db = await getDb();
+  const priceCents = await estimateCents(input.serviceSlug, input);
+  const [b] = await db
+    .insert(schema.bookings)
+    .values({
+      ref: reference("AUV"),
+      customerId: user.id,
+      serviceSlug: input.serviceSlug,
+      status: "submitted",
+      area: input.area,
+      address: input.address,
+      propertyType: input.propertyType,
+      bedrooms: input.bedrooms ?? null,
+      bathrooms: input.bathrooms ?? null,
+      sizeSqm: input.sizeSqm ?? null,
+      frequency: input.frequency,
+      date: input.date ?? null,
+      flexible: input.flexible,
+      timeWindow: input.timeWindow ?? null,
+      addons: input.addons,
+      instructions: input.instructions ?? null,
+      contactName: input.contactName,
+      contactPhone: input.contactPhone,
+      contactEmail: input.contactEmail ?? null,
+      priceCents, // indicative only until confirmed by operations
+    })
+    .returning();
+  await recordStatus(user, "booking", b.id, null, "submitted");
+  if (input.frequency !== "one_time") {
+    const [plan] = await db
+      .insert(schema.recurringPlans)
+      .values({ customerId: user.id, serviceSlug: input.serviceSlug, frequency: input.frequency, nextDate: input.date ?? null })
+      .returning();
+    await db.update(schema.bookings).set({ recurringPlanId: plan.id }).where(eq(schema.bookings.id, b.id));
+  }
+  await notifyUser(
+    { id: user.id, phone: input.contactPhone, email: input.contactEmail },
+    "booking_received",
+    `Booking ${b.ref} received`,
+    `We have your ${found.service.name.toLowerCase()} request (${b.ref}). We will confirm the price and time before anything is charged.`,
+  );
+  return b;
+}
+
+export async function transitionBooking(actor: Actor, bookingId: string, to: BookingStatus, note?: string) {
+  const db = await getDb();
+  const [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, bookingId));
+  if (!b) throw new DomainError("Booking not found.", "not_found");
+  const from = b.status as BookingStatus;
+  if (!BOOKING_TRANSITIONS[from]?.includes(to)) throw new DomainError(`A booking cannot move from ${from} to ${to}.`, "bad_transition");
+  // optimistic concurrency: only move if nobody else moved it first
+  const moved = await db
+    .update(schema.bookings)
+    .set({ status: to, updatedAt: new Date() })
+    .where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.status, from)))
+    .returning({ id: schema.bookings.id });
+  if (!moved.length) throw new DomainError("This booking was updated by someone else. Refresh and try again.", "conflict");
+  await recordStatus(actor, "booking", bookingId, from, to, note);
+  return { ...b, status: to };
+}
+
+/** Operations confirms the price → booking is "quoted" and waits for the customer to accept. */
+export async function priceBooking(actor: Actor, bookingId: string, priceCents: number, depositCents: number | null) {
+  if (!Number.isInteger(priceCents) || priceCents <= 0) throw new DomainError("Enter a price above zero.");
+  if (depositCents != null && (depositCents < 0 || depositCents > priceCents)) throw new DomainError("The deposit must be between zero and the price.");
+  const db = await getDb();
+  await db.update(schema.bookings).set({ priceCents, depositCents }).where(eq(schema.bookings.id, bookingId));
+  const b = await transitionBooking(actor, bookingId, "quoted", `Price ${formatKES(priceCents)}`);
+  await notify({
+    userId: b.customerId,
+    channel: "in_app",
+    template: "booking_priced",
+    subject: `Price confirmed for ${b.ref}`,
+    body: `Your price for ${b.ref} is ${formatKES(priceCents)}. Review and accept it in your account.`,
+  });
+  return b;
+}
+
+/** Customer accepts the confirmed price → invoice issued. */
+export async function acceptBookingPrice(user: Owner, bookingId: string) {
+  const db = await getDb();
+  const [b] = await db.select().from(schema.bookings).where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.customerId, user.id)));
+  if (!b) throw new DomainError("Booking not found.", "not_found");
+  if (b.status !== "quoted" || b.priceCents == null) throw new DomainError("This booking has no price to accept yet.");
+  await transitionBooking(user, b.id, "accepted");
+  const svc = findService(b.serviceSlug);
+  return issueInvoice(user, {
+    customerId: user.id,
+    bookingId: b.id,
+    buyerName: b.contactName,
+    lines: [{ description: `${svc?.service.name ?? b.serviceSlug} (${b.ref})`, quantity: 1, unitCents: b.priceCents }],
+  });
+}
+
+const CUSTOMER_CANCELLABLE: BookingStatus[] = ["draft", "submitted", "under_review", "quoted", "accepted", "scheduled", "rescheduled"];
+
+export async function cancelBooking(user: Owner, bookingId: string, reason?: string) {
+  const db = await getDb();
+  const [b] = await db.select().from(schema.bookings).where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.customerId, user.id)));
+  if (!b) throw new DomainError("Booking not found.", "not_found");
+  if (!CUSTOMER_CANCELLABLE.includes(b.status as BookingStatus))
+    throw new DomainError("This booking can no longer be cancelled online. Please contact support.");
+  // Fees follow {{CANCELLATION_POLICY}}; refunds are handled by finance, never automatically.
+  return transitionBooking(user, b.id, "cancelled", reason ?? "Cancelled by customer");
+}
+
+export async function requestReschedule(user: Owner, bookingId: string, date: string, timeWindow?: string) {
+  const db = await getDb();
+  const [b] = await db.select().from(schema.bookings).where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.customerId, user.id)));
+  if (!b) throw new DomainError("Booking not found.", "not_found");
+  if (!BOOKING_TRANSITIONS[b.status as BookingStatus]?.includes("rescheduled"))
+    throw new DomainError("This booking cannot be rescheduled online. Please contact support.");
+  await db.update(schema.bookings).set({ date, timeWindow: timeWindow ?? b.timeWindow }).where(eq(schema.bookings.id, b.id));
+  return transitionBooking(user, b.id, "rescheduled", `Requested ${date}`);
+}
+
+/* ───────────── Quotes ───────────── */
+
+export async function createQuoteRequest(user: Owner, input: z.output<typeof quoteSchema>) {
+  const db = await getDb();
+  const [q] = await db
+    .insert(schema.quoteRequests)
+    .values({
+      ref: reference("AUQ"),
+      customerId: user.id,
+      organisation: input.organisation ?? null,
+      contactName: input.contactName,
+      contactPhone: input.contactPhone,
+      contactEmail: input.contactEmail ?? null,
+      serviceSlug: input.serviceSlug || null,
+      projectType: input.projectType,
+      area: input.area,
+      siteAddress: input.siteAddress,
+      scope: input.scope,
+      siteSize: input.siteSize ?? null,
+      startDate: input.startDate ?? null,
+      deadline: input.deadline ?? null,
+      accessHours: input.accessHours ?? null,
+      budgetCents: input.budgetKes != null ? input.budgetKes * 100 : null,
+      requirements: input.requirements,
+      buyerKraPin: input.buyerKraPin ?? null,
+    })
+    .returning();
+  await recordStatus(user, "quote_request", q.id, null, "submitted");
+  await notifyUser(
+    { id: user.id, phone: input.contactPhone, email: input.contactEmail },
+    "quote_received",
+    `Quote request ${q.ref} received`,
+    `Thank you. We have your quote request (${q.ref}). A project lead will review the scope and contact you.`,
+  );
+  return q;
+}
+
+export async function setQuoteRequestStatus(actor: Actor, id: string, to: string, note?: string) {
+  const db = await getDb();
+  const [q] = await db.select().from(schema.quoteRequests).where(eq(schema.quoteRequests.id, id));
+  if (!q) throw new DomainError("Quote request not found.", "not_found");
+  await db.update(schema.quoteRequests).set({ status: to, updatedAt: new Date() }).where(eq(schema.quoteRequests.id, id));
+  await recordStatus(actor, "quote_request", id, q.status, to, note);
+  return { ...q, status: to };
+}
+
+export async function sendQuote(
+  actor: Actor,
+  quoteRequestId: string,
+  q: { amountCents: number; depositCents?: number | null; scope: string; exclusions?: string; validUntil: string },
+) {
+  if (!Number.isInteger(q.amountCents) || q.amountCents <= 0) throw new DomainError("Enter a quote amount above zero.");
+  const db = await getDb();
+  const [qr] = await db.select().from(schema.quoteRequests).where(eq(schema.quoteRequests.id, quoteRequestId));
+  if (!qr) throw new DomainError("Quote request not found.", "not_found");
+  if (["accepted", "cancelled"].includes(qr.status)) throw new DomainError("This request is already closed.");
+  // supersede any earlier open quote
+  await db.update(schema.quotes).set({ status: "expired" }).where(and(eq(schema.quotes.quoteRequestId, qr.id), eq(schema.quotes.status, "sent")));
+  const [quote] = await db
+    .insert(schema.quotes)
+    .values({ quoteRequestId: qr.id, amountCents: q.amountCents, depositCents: q.depositCents ?? null, scope: q.scope, exclusions: q.exclusions ?? null, validUntil: q.validUntil, createdBy: actor?.id ?? null })
+    .returning();
+  await setQuoteRequestStatus(actor, qr.id, "quoted", `Quote ${formatKES(q.amountCents)}`);
+  await notifyUser(
+    { id: qr.customerId, phone: qr.contactPhone, email: qr.contactEmail },
+    "quote_sent",
+    `Your AUVIRA quote for ${qr.ref}`,
+    `Your quote for ${qr.ref} is ready: ${formatKES(q.amountCents)}, valid until ${q.validUntil}. Review it in your account.`,
+  );
+  return quote;
+}
+
+export async function respondToQuote(user: Owner, quoteId: string, accept: boolean) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ quote: schema.quotes, qr: schema.quoteRequests })
+    .from(schema.quotes)
+    .innerJoin(schema.quoteRequests, eq(schema.quoteRequests.id, schema.quotes.quoteRequestId))
+    .where(and(eq(schema.quotes.id, quoteId), eq(schema.quoteRequests.customerId, user.id)));
+  if (!row) throw new DomainError("Quote not found.", "not_found");
+  const { quote, qr } = row;
+  if (quote.status !== "sent") throw new DomainError("This quote is no longer open.");
+  if (quote.validUntil < new Date().toISOString().slice(0, 10)) {
+    await db.update(schema.quotes).set({ status: "expired" }).where(eq(schema.quotes.id, quote.id));
+    throw new DomainError("This quote has expired. Ask us to refresh it.");
+  }
+  const moved = await db
+    .update(schema.quotes)
+    .set({ status: accept ? "accepted" : "declined" })
+    .where(and(eq(schema.quotes.id, quote.id), eq(schema.quotes.status, "sent")))
+    .returning({ id: schema.quotes.id });
+  if (!moved.length) throw new DomainError("This quote was already answered.", "conflict");
+  await setQuoteRequestStatus(user, qr.id, accept ? "accepted" : "declined");
+  if (!accept) return null;
+
+  // Accepted: create the job record + invoice.
+  const [b] = await db
+    .insert(schema.bookings)
+    .values({
+      ref: reference("AUV"),
+      customerId: user.id,
+      serviceSlug: qr.serviceSlug ?? "project",
+      status: "accepted",
+      area: qr.area,
+      address: qr.siteAddress,
+      propertyType: qr.projectType,
+      date: qr.startDate,
+      contactName: qr.contactName,
+      contactPhone: qr.contactPhone,
+      contactEmail: qr.contactEmail,
+      instructions: qr.accessHours ? `Access: ${qr.accessHours}` : null,
+      priceCents: quote.amountCents,
+      depositCents: quote.depositCents,
+      quoteRequestId: qr.id,
+    })
+    .returning();
+  await recordStatus(user, "booking", b.id, null, "accepted", `From quote ${qr.ref}`);
+  return issueInvoice(user, {
+    customerId: user.id,
+    bookingId: b.id,
+    quoteRequestId: qr.id,
+    buyerName: qr.organisation ?? qr.contactName,
+    buyerKraPin: qr.buyerKraPin,
+    lines: [{ description: `${qr.projectType}: ${qr.ref}`, quantity: 1, unitCents: quote.amountCents }],
+  });
+}
+
+/* ───────────── Invoices ───────────── */
+
+/** Gap-free sequential numbers via an atomic counter (one row per series). */
+export async function nextNumber(series: string): Promise<number> {
+  const db = await getDb();
+  const [r] = await db
+    .insert(schema.counters)
+    .values({ key: series, value: 1 })
+    .onConflictDoUpdate({ target: schema.counters.key, set: { value: sql`${schema.counters.value} + 1` } })
+    .returning({ value: schema.counters.value });
+  return r.value;
+}
+
+export const vatRate = () => (process.env.VAT_REGISTERED === "true" ? 0.16 : 0);
+
+export async function issueInvoice(
+  actor: Actor,
+  inv: { customerId: string; bookingId?: string; quoteRequestId?: string; buyerName: string; buyerKraPin?: string | null; lines: { description: string; quantity: number; unitCents: number }[] },
+) {
+  const db = await getDb();
+  const rate = vatRate(); // VAT only when the business is VAT-registered (OPEN-QUESTIONS.md)
+  const subtotal = inv.lines.reduce((s, l) => s + l.quantity * l.unitCents, 0);
+  const vat = Math.round(subtotal * rate);
+  const year = new Date().getFullYear();
+  const n = await nextNumber(`invoice-${year}`);
+  const [invoice] = await db
+    .insert(schema.invoices)
+    .values({
+      number: `AUV-INV-${year}-${String(n).padStart(5, "0")}`,
+      bookingId: inv.bookingId ?? null,
+      quoteRequestId: inv.quoteRequestId ?? null,
+      customerId: inv.customerId,
+      buyerName: inv.buyerName,
+      buyerKraPin: inv.buyerKraPin ?? null,
+      subtotalCents: subtotal,
+      vatCents: vat,
+      totalCents: subtotal + vat,
+      etimsStatus: "pending", // submitted via EtimsAdapter once credentials exist
+    })
+    .returning();
+  await db.insert(schema.invoiceLines).values(inv.lines.map((l) => ({ ...l, invoiceId: invoice.id, vatRate: rate })));
+  await audit(actor, "create", "invoice", invoice.id, { number: invoice.number, total: invoice.totalCents });
+  return invoice;
+}
+
+/** Amount due for a payment purpose, computed only on the server. */
+export async function amountDue(invoiceId: string, purpose: "full" | "deposit" | "balance") {
+  const db = await getDb();
+  const [inv] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, invoiceId));
+  if (!inv) throw new DomainError("Invoice not found.", "not_found");
+  const outstanding = inv.totalCents - inv.paidCents;
+  if (purpose === "deposit") {
+    const [b] = inv.bookingId ? await db.select().from(schema.bookings).where(eq(schema.bookings.id, inv.bookingId)) : [];
+    if (!b?.depositCents) throw new DomainError("No deposit is set for this invoice.");
+    return { inv, cents: Math.min(b.depositCents, outstanding) };
+  }
+  return { inv, cents: outstanding };
+}
+
+/* ───────────── Payments ───────────── */
+
+export async function initiatePayment(user: Owner, invoiceId: string, phone: string, purpose: "full" | "deposit" | "balance") {
+  const rl = await rateLimit(`pay:${user.id}`, 5, 10 * 60);
+  if (!rl.ok) throw new DomainError("Too many payment attempts. Please wait a few minutes.", "rate_limited");
+  const db = await getDb();
+  const { inv, cents } = await amountDue(invoiceId, purpose);
+  if (inv.customerId !== user.id) throw new DomainError("Invoice not found.", "not_found");
+  if (inv.status === "void") throw new DomainError("This invoice has been cancelled.");
+  if (cents <= 0) throw new DomainError("This invoice is already paid.");
+  const [open] = await db
+    .select()
+    .from(schema.payments)
+    .where(and(eq(schema.payments.invoiceId, inv.id), eq(schema.payments.status, "pending")));
+  if (open && Date.now() - open.createdAt.getTime() < 2 * 60e3)
+    throw new DomainError("A payment request is already waiting on your phone. Approve it, or try again in two minutes.", "pending");
+
+  const provider = paymentProvider();
+  const r = await provider.initiate({ amountKes: cents / 100, phone, accountRef: inv.number.replace(/-/g, "").slice(-12), description: "AUVIRA" });
+  if (!r.ok) {
+    await audit(user, "payment_initiate_failed", "invoice", inv.id, { error: r.error });
+    throw new DomainError("M-Pesa could not start the payment. Check the number and try again.", "provider");
+  }
+  const [p] = await db
+    .insert(schema.payments)
+    .values({
+      invoiceId: inv.id,
+      customerId: user.id,
+      provider: provider.name,
+      purpose,
+      amountCents: cents,
+      phone,
+      checkoutRequestId: r.checkoutRequestId,
+      merchantRequestId: r.merchantRequestId,
+    })
+    .returning();
+  await recordStatus(user, "payment", p.id, null, "pending");
+  return p;
+}
+
+type CallbackItem = { Name: string; Value?: string | number };
+export type StkCallback = {
+  Body?: { stkCallback?: { MerchantRequestID?: string; CheckoutRequestID?: string; ResultCode?: number | string; ResultDesc?: string; CallbackMetadata?: { Item?: CallbackItem[] } } };
+};
+
+/**
+ * Daraja STK callback. Never trusted blindly:
+ *  - must match a payment we created (CheckoutRequestID),
+ *  - the paid amount must equal the amount we requested,
+ *  - applying it is idempotent (conditional update from `pending`),
+ *  - every delivery is logged raw in payment_events.
+ */
+export async function handleMpesaCallback(payload: StkCallback, provider = "mpesa_daraja") {
+  const cb = payload?.Body?.stkCallback;
+  const id = cb?.CheckoutRequestID;
+  const db = await getDb();
+  const log = (outcome: string) =>
+    db.insert(schema.paymentEvents).values({ provider, checkoutRequestId: id ?? null, kind: "callback", raw: payload as object, outcome });
+  if (!cb || !id) {
+    await log("rejected");
+    return { outcome: "rejected" as const };
+  }
+  const items = Object.fromEntries((cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]));
+  const success = String(cb.ResultCode) === "0";
+  return applyResult(
+    id,
+    success ? { state: "paid", receipt: String(items.MpesaReceiptNumber ?? ""), raw: payload } : { state: "failed", reason: cb.ResultDesc, raw: payload },
+    success ? Math.round(Number(items.Amount) * 100) : null,
+    log,
+  );
+}
+
+/** Fallback when a callback is late: ask the provider for the status. */
+export async function reconcilePayment(paymentId: string) {
+  const db = await getDb();
+  const [p] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId));
+  if (!p || p.status !== "pending" || !p.checkoutRequestId) return p ?? null;
+  const st = await paymentProvider().queryStatus(p.checkoutRequestId);
+  if (st.state === "pending") return p;
+  await applyResult(p.checkoutRequestId, st, st.state === "paid" ? p.amountCents : null, (outcome) =>
+    db.insert(schema.paymentEvents).values({ provider: p.provider, checkoutRequestId: p.checkoutRequestId, kind: "status_query", raw: st.raw as object, outcome }),
+  );
+  const [fresh] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId));
+  return fresh;
+}
+
+async function applyResult(checkoutRequestId: string, st: StatusResult, paidCents: number | null, log: (outcome: string) => Promise<unknown>) {
+  const db = await getDb();
+  const [p] = await db.select().from(schema.payments).where(eq(schema.payments.checkoutRequestId, checkoutRequestId));
+  if (!p) {
+    await log("unmatched");
+    return { outcome: "unmatched" as const };
+  }
+  if (p.status !== "pending") {
+    await log("duplicate");
+    return { outcome: "duplicate" as const, payment: p };
+  }
+  if (st.state === "paid" && paidCents !== p.amountCents) {
+    await log("rejected");
+    await audit(null, "payment_amount_mismatch", "payment", p.id, { expected: p.amountCents, got: paidCents });
+    await db.update(schema.payments).set({ status: "failed", failureReason: "Amount mismatch: held for finance review" }).where(and(eq(schema.payments.id, p.id), eq(schema.payments.status, "pending")));
+    return { outcome: "rejected" as const };
+  }
+  const to = st.state === "paid" ? "paid" : "failed";
+  const moved = await db
+    .update(schema.payments)
+    .set({ status: to, receipt: st.receipt || null, failureReason: st.reason ?? null, confirmedAt: new Date() })
+    .where(and(eq(schema.payments.id, p.id), eq(schema.payments.status, "pending")))
+    .returning({ id: schema.payments.id });
+  if (!moved.length) {
+    await log("duplicate");
+    return { outcome: "duplicate" as const, payment: p };
+  }
+  await log("applied");
+  await recordStatus(null, "payment", p.id, "pending", to, st.receipt ? `Receipt ${st.receipt}` : st.reason);
+
+  if (to === "paid") {
+    const [inv] = await db
+      .update(schema.invoices)
+      .set({
+        paidCents: sql`${schema.invoices.paidCents} + ${p.amountCents}`,
+        status: sql`case when ${schema.invoices.paidCents} + ${p.amountCents} >= ${schema.invoices.totalCents} then 'paid' else 'part_paid' end`,
+      })
+      .where(eq(schema.invoices.id, p.invoiceId))
+      .returning();
+    await notify({
+      userId: p.customerId,
+      channel: "in_app",
+      template: "payment_received",
+      subject: "Payment received",
+      body: `We received ${formatKES(p.amountCents)} for invoice ${inv.number}${st.receipt ? ` (M-Pesa ${st.receipt})` : ""}. Thank you.`,
+    });
+  } else {
+    await notify({ userId: p.customerId, channel: "in_app", template: "payment_failed", subject: "Payment not completed", body: `Your M-Pesa payment was not completed${st.reason ? `: ${st.reason}` : ""}. You can try again from your account.` });
+  }
+  return { outcome: "applied" as const };
+}
+
+/* ───────────── eTIMS ───────────── */
+
+/**
+ * eTIMS adapter (Masterplan §11). Without KRA credentials invoices stay
+ * `pending` and finance exports them as CSV for manual submission.
+ */
+export const etims = {
+  live: () => !!process.env.ETIMS_API_KEY,
+  async exportPendingCsv() {
+    const db = await getDb();
+    const rows = await db.select().from(schema.invoices).where(eq(schema.invoices.etimsStatus, "pending"));
+    const head = "number,issued_at,buyer_name,buyer_kra_pin,subtotal_kes,vat_kes,total_kes";
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const body = rows.map((r) =>
+      [r.number, r.issuedAt.toISOString(), r.buyerName, r.buyerKraPin, r.subtotalCents / 100, r.vatCents / 100, r.totalCents / 100].map(esc).join(","),
+    );
+    return { csv: [head, ...body].join("\n"), ids: rows.map((r) => r.id) };
+  },
+  async markExported(actor: Actor, ids: string[]) {
+    const db = await getDb();
+    for (const id of ids) await db.update(schema.invoices).set({ etimsStatus: "exported" }).where(eq(schema.invoices.id, id));
+    await audit(actor, "etims_export", "invoice", null, { count: ids.length });
+  },
+};

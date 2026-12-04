@@ -2,16 +2,18 @@
 
 /* ───────────────────────── AUVIRA design tokens ─────────────────────────
    Contrast results for every text/background pair are in DESIGN-SYSTEM.md.
-   Lime is a FILL colour: dark text on lime, or lime text on evergreen/ink.
+   Lime is a FILL colour: dark text on lime, or lime text on navy/ink.
    Never lime text on white. */
 @theme {
   --color-lime: #f4f584;
   --color-lime-deep: #e8eb5e;
   --color-lime-soft: #f9f9c4;
-  --color-ink: #121512;
-  --color-ink-soft: #4a504b;
-  --color-evergreen: #123d35;
-  --color-evergreen-deep: #0b2722;
+  --color-ink: #0f1621;
+  --color-ink-soft: #4a5260;
+  --color-navy: #101c2c;
+  --color-navy-deep: #0a121e;
+  --color-navy-soft: #1e2b3e;
+  --color-sky: #a9dceb;
   --color-paper: #ffffff;
   --color-mist: #f4f4f0;
   --color-sage: #dcddd0;
@@ -69,9 +71,9 @@ body {
   color: var(--color-ink);
 }
 
-/* Visible focus: evergreen ring on light, lime ring on dark (WCAG 2.2 AA). */
+/* Visible focus: navy ring on light, lime ring on dark (WCAG 2.2 AA). */
 :focus-visible {
-  outline: 2px solid var(--color-evergreen);
+  outline: 2px solid var(--color-navy);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -158,7 +160,7 @@ body {
   .btn-lime { background: var(--color-lime); color: var(--color-ink); }
   .btn-lime:hover { background: var(--color-lime-deep); }
   .btn-ink { background: var(--color-ink); color: var(--color-paper); }
-  .btn-ink:hover { background: var(--color-evergreen); }
+  .btn-ink:hover { background: var(--color-navy); }
   .btn-ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
   .btn-ghost:hover { background: rgb(255 255 255 / 0.08); }
   .btn-white { background: var(--color-paper); color: var(--color-ink); }
