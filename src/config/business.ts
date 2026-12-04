@@ -48,8 +48,8 @@ export const businessDefaults: BusinessValues = {
   LEGAL_ENTITY: null,
   KRA_PIN: null,
   DOMAIN: "auvira.co.ke", // assumed, unconfirmed (OPEN-QUESTIONS.md)
-  PHONE: null, // +2547XXXXXXXX
-  WHATSAPP: null, // +2547XXXXXXXX
+  PHONE: "+254 786 111 185",
+  WHATSAPP: "+254 786 111 185",
   SUPPORT_EMAIL: null,
   SUPPORT_HOURS: null,
   OFFICE_ADDRESS: null, // hidden when empty
