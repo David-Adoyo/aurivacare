@@ -1,5 +1,5 @@
 /**
- * AUVIRA database schema (PostgreSQL). Runs on Supabase Postgres in
+ * AUVIRA CARE database schema (PostgreSQL). Runs on Supabase Postgres in
  * production (DATABASE_URL) and on embedded PGlite for local/preview.
  *
  * Money: integer minor units (cents) + currency code. Time: timestamptz (UTC).

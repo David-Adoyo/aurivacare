@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CtaBand, Faq, PageHero, Section } from "@/components/site/blocks";
 import { tokenString } from "@/config/business";
 
-export const metadata: Metadata = { title: "Help centre", description: "Answers about booking, payments, cancellations, quotes, partners and careers at AUVIRA.", alternates: { canonical: "/help" } };
+export const metadata: Metadata = { title: "Help centre", description: "Answers about booking, payments, cancellations, quotes, partners and careers at AUVIRA CARE.", alternates: { canonical: "/help" } };
 
 const p = (k: Parameters<typeof tokenString>[0], fallback: string) => tokenString(k) ?? fallback;
 
@@ -12,7 +12,7 @@ export default function Help() {
     { id: "booking", title: "Booking", items: [["How do I book?", "Use Book a clean, choose your service, describe the space, pick a date and confirm your phone number. We confirm the price before you pay."], ["Can I book for someone else?", "Yes. Enter the address and access instructions for the property and your own phone number for updates."], ["How do I reschedule or cancel?", "Open the booking in your account. " + p("CANCELLATION_POLICY", "Our cancellation policy is shown before you confirm.")]] },
     { id: "payments", title: "Payments and invoices", items: [["How do I pay?", "By M-Pesa from your invoice page. Approve the prompt on your phone with your PIN."], ["My M-Pesa payment did not show.", "Wait a minute and press 'check now' on the invoice. If money left your account but the invoice is unpaid, contact us with the M-Pesa message."], ["Can I get an eTIMS invoice?", "Yes. Add your KRA PIN when you request a quote, or contact us to add it to an existing invoice."]] },
     { id: "quality", title: "Quality and safety", items: [["What if I am not happy with the clean?", p("RECLEAN_PROMISE", "Report it from your booking page within 24 hours and our team will review it with you.")], ["What products do you use?", p("SUPPLIES_POLICY", "Our supplies policy will be published here. You can always ask us to use your own products.")], ["How do I report damage or an incident?", "Use 'Something not right?' on the booking page. Choose Damage or Safety incident and describe what happened."]] },
-    { id: "partners", title: "Partners and careers", items: [["How do partner companies join?", "Register on the partners page and upload your company documents for verification."], ["Do you charge applicants?", "Never. AUVIRA does not charge any fee to apply or to be hired. Report anyone who asks."]] },
+    { id: "partners", title: "Partners and careers", items: [["How do partner companies join?", "Register on the partners page and upload your company documents for verification."], ["Do you charge applicants?", "Never. AUVIRA CARE does not charge any fee to apply or to be hired. Report anyone who asks."]] },
   ];
   return (
     <>

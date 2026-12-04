@@ -230,7 +230,7 @@ export async function sendQuote(
   await notifyUser(
     { id: qr.customerId, phone: qr.contactPhone, email: qr.contactEmail },
     "quote_sent",
-    `Your AUVIRA quote for ${qr.ref}`,
+    `Your AUVIRA CARE quote for ${qr.ref}`,
     `Your quote for ${qr.ref} is ready: ${formatKES(q.amountCents)}, valid until ${q.validUntil}. Review it in your account.`,
   );
   return quote;
@@ -368,7 +368,7 @@ export async function initiatePayment(user: Owner, invoiceId: string, phone: str
     throw new DomainError("A payment request is already waiting on your phone. Approve it, or try again in two minutes.", "pending");
 
   const provider = paymentProvider();
-  const r = await provider.initiate({ amountKes: cents / 100, phone, accountRef: inv.number.replace(/-/g, "").slice(-12), description: "AUVIRA" });
+  const r = await provider.initiate({ amountKes: cents / 100, phone, accountRef: inv.number.replace(/-/g, "").slice(-12), description: "AUVIRA CARE" });
   if (!r.ok) {
     await audit(user, "payment_initiate_failed", "invoice", inv.id, { error: r.error });
     throw new DomainError("M-Pesa could not start the payment. Check the number and try again.", "provider");

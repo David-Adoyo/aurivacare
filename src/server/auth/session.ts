@@ -149,8 +149,8 @@ export async function issueOtp(target: string, purpose: "login" | "staff_mfa"): 
     to: target,
     channel,
     template: `otp_${purpose}`,
-    subject: "Your AUVIRA verification code",
-    body: `Your AUVIRA code is ${code}. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
+    subject: "Your AUVIRA CARE verification code",
+    body: `Your AUVIRA CARE code is ${code}. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
   });
   const sandbox = process.env.APP_ENV !== "production" && !channelLive(channel);
   return sandbox ? { ok: true, sandboxCode: code } : { ok: true };

@@ -34,7 +34,7 @@ export default async function AdminWorkOrder({ params }: { params: Promise<{ id:
         <div className="grid gap-6">
           <Card>
             <CardTitle>Job</CardTitle>
-            <DL items={[["Partner", partner?.name ?? "AUVIRA team"], ["Scheduled", wo.scheduledDate], ["Checked in", wo.checkInAt ? formatDate(wo.checkInAt, true) : "—"], ["Checked out", wo.checkOutAt ? formatDate(wo.checkOutAt, true) : "—"], ["Issues", wo.issues]]} />
+            <DL items={[["Partner", partner?.name ?? "AUVIRA CARE team"], ["Scheduled", wo.scheduledDate], ["Checked in", wo.checkInAt ? formatDate(wo.checkInAt, true) : "—"], ["Checked out", wo.checkOutAt ? formatDate(wo.checkOutAt, true) : "—"], ["Issues", wo.issues]]} />
           </Card>
           <Card>
             <CardTitle>Evidence ({evidence.length})</CardTitle>

@@ -25,17 +25,17 @@ const domain = tokenString("DOMAIN") ?? "auvira.co.ke";
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${domain}`),
   title: {
-    default: "AUVIRA · Professional cleaning & property care in Nairobi",
-    template: "%s · AUVIRA",
+    default: "AUVIRA CARE · Professional cleaning & property care in Nairobi",
+    template: "%s · AUVIRA CARE",
   },
   description:
     "Book vetted cleaning teams for homes, offices, gardens and post-construction handovers in Nairobi, or request a project quote. Pay by M-Pesa once confirmed.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    siteName: "AUVIRA",
+    siteName: "AUVIRA CARE",
     locale: "en_KE",
-    title: "AUVIRA · A better standard of clean",
+    title: "AUVIRA CARE · A better standard of clean",
     description: "Professional cleaning. Trusted people. Better spaces.",
   },
   twitter: { card: "summary_large_image" },
@@ -53,7 +53,7 @@ export const viewport: Viewport = {
 const orgJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "AUVIRA",
+  name: "AUVIRA CARE",
   url: `https://${domain}`,
   slogan: "Professional cleaning. Trusted people. Better spaces.",
 };

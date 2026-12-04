@@ -4,7 +4,7 @@ import { CtaBand, Faq, PageHero, Section, Steps } from "@/components/site/blocks
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "How AUVIRA works for customers, businesses, partner companies and cleaning professionals: from request to verified, paid and reviewed.",
+  description: "How AUVIRA CARE works for customers, businesses, partner companies and cleaning professionals: from request to verified, paid and reviewed.",
   alternates: { canonical: "/how-it-works" },
 };
 
@@ -43,9 +43,9 @@ const tracks = [
     id: "professionals",
     label: "Cleaning professionals",
     steps: [
-      { title: "Apply", text: "Choose a vacancy and apply from your phone. AUVIRA never charges applicants." },
+      { title: "Apply", text: "Choose a vacancy and apply from your phone. AUVIRA CARE never charges applicants." },
       { title: "Interview", text: "Accept or reschedule interview invitations in your dashboard." },
-      { title: "Train", text: "Complete the AUVIRA method, safety and conduct modules." },
+      { title: "Train", text: "Complete the AUVIRA CARE method, safety and conduct modules." },
       { title: "Start work", text: "Receive your shifts and jobs once you are onboarded." },
     ],
   },
@@ -68,7 +68,7 @@ export default function HowItWorks() {
           id="faq-how"
           items={[
             ["When do I pay?", "Only after you accept a confirmed price or quote. You pay by M-Pesa from your account; card payments are not yet available."],
-            ["Who does the work?", "AUVIRA's own trained cleaners, or for specialist and large jobs, a verified partner company that AUVIRA awards and supervises. You always deal with AUVIRA."],
+            ["Who does the work?", "AUVIRA CARE's own trained cleaners, or for specialist and large jobs, a verified partner company that AUVIRA CARE awards and supervises. You always deal with AUVIRA CARE."],
             ["What if something goes wrong?", "Report it from your booking page and our team will respond. Our cancellation and re-clean policies are set out in our terms."],
           ]}
         />

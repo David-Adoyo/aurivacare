@@ -51,9 +51,9 @@ export function ApplyForm({ vacancyId, areas, categories, signedIn, initial }: {
               <Textarea name="referencesText" label="References" placeholder="Name, relationship and phone number of up to two people we may contact." />
               <Toggle
                 name="consent"
-                label={<>I agree to AUVIRA processing my application data as set out in the <a className="underline" href="/legal/applicant-privacy" target="_blank">applicant privacy notice</a>. Only the recruitment team can see it.</>}
+                label={<>I agree to AUVIRA CARE processing my application data as set out in the <a className="underline" href="/legal/applicant-privacy" target="_blank">applicant privacy notice</a>. Only the recruitment team can see it.</>}
               />
-              <p className="text-xs text-ink-soft">AUVIRA never charges applicants any fee. If anyone asks you for money for a job, report it to us.</p>
+              <p className="text-xs text-ink-soft">AUVIRA CARE never charges applicants any fee. If anyone asks you for money for a job, report it to us.</p>
             </>
           ),
         },

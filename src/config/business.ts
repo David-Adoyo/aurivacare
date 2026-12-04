@@ -84,7 +84,7 @@ if (isProduction) {
   const missing = REQUIRED_TOKENS.filter((k) => isUnset(business[k]));
   if (missing.length) {
     throw new Error(
-      `AUVIRA production build blocked. Unresolved tokens: ${missing
+      `AUVIRA CARE production build blocked. Unresolved tokens: ${missing
         .map((k) => `{{${k}}}`)
         .join(", ")}. Set them in src/config/business.ts.`,
     );

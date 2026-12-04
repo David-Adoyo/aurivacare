@@ -1,7 +1,7 @@
 /**
  * Image slots. Current images were generated in Figma (file "AUVIRA — Website
  * Photography") as PLACEHOLDERS. They are AI-generated, must never be
- * presented as real AUVIRA staff, customers or jobs, and are replaced by the
+ * presented as real AUVIRA CARE staff, customers or jobs, and are replaced by the
  * commissioned shoot before launch ({{PHOTO_SHOOT}} in OPEN-QUESTIONS.md).
  * They carry no on-page tag; `aiGenerated: true` below tracks which to replace.
  */
@@ -37,6 +37,6 @@ export const images: Record<string, ImageSlot> = {
   ecosystem: ai("ecosystem", "A cleaning team in navy uniforms briefing in a building lobby", "Team briefing"),
   business: ai("business-v2", "A facilities manager and a cleaning supervisor reviewing a checklist on a tablet in a spotless Nairobi office reception at sunset", "Business · client review in finished office", "38% center"),
   partners: ai("partners-v2", "A cleaning company owner and her team lead reviewing a job brief on a tablet beside a fully equipped service van", "Partners · company owner with equipped van", "45% center"),
-  careers: ai("careers-v2", "A supervisor demonstrating microfibre technique with colour-coded cloths to three new team members", "Careers · training session", "62% center"),
+  careers: ai("careers-v3", "A supervisor demonstrating microfibre technique with colour-coded cloths to three new team members", "Careers · training session", "center"),
   about: ai("about", "Professional cleaning tools laid out neatly on a stone surface", "About · tools still life"),
 };

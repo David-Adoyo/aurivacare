@@ -36,7 +36,7 @@ export default async function Vacancy({ params }: { params: Promise<{ slug: stri
             datePosted: v.postedAt?.toISOString().slice(0, 10),
             validThrough: v.closesAt ?? undefined,
             employmentType: v.employmentType,
-            hiringOrganization: { "@type": "Organization", name: tokenString("LEGAL_ENTITY") ?? "AUVIRA", sameAs: siteUrl() },
+            hiringOrganization: { "@type": "Organization", name: tokenString("LEGAL_ENTITY") ?? "AUVIRA CARE", sameAs: siteUrl() },
             jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: "Nairobi", addressCountry: "KE" } },
             directApply: true,
           }}
@@ -51,7 +51,7 @@ export default async function Vacancy({ params }: { params: Promise<{ slug: stri
           <dt className="text-ink-soft">Pay</dt><dd className="font-semibold">{v.payText ?? "Discussed at interview"}</dd>
           <dt className="text-ink-soft">References</dt><dd className="font-semibold">{v.requiresReferences ? "Required" : "Not required"}</dd>
         </dl>
-        <p className="mt-8 rounded-[20px] bg-lime-soft p-5 text-sm">AUVIRA never charges applicants any fee. If anyone asks you for money for this job, report it to us.</p>
+        <p className="mt-8 rounded-[20px] bg-lime-soft p-5 text-sm">AUVIRA CARE never charges applicants any fee. If anyone asks you for money for this job, report it to us.</p>
         {open && <Link href={`/careers/vacancies/${v.slug}/apply`} className="btn btn-ink mt-8">Apply now</Link>}
       </Section>
     </>

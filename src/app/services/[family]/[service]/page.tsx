@@ -42,7 +42,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
           serviceType: s.name,
           description: c.lead,
           areaServed: { "@type": "City", name: "Nairobi" },
-          provider: { "@type": "Organization", name: "AUVIRA", url: siteUrl() },
+          provider: { "@type": "Organization", name: "AUVIRA CARE", url: siteUrl() },
           url: `${siteUrl()}${serviceHref(f.slug, s.slug)}`,
         }}
       />
@@ -58,7 +58,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
         <Checklist items={c.includes} />
         {s.regulated && (
           <p className="mt-6 rounded-[20px] bg-lime-soft p-5 text-sm">
-            This is a regulated service. It is carried out only by providers holding the required licence, after an assessment. AUVIRA arranges the referral and stays your point of contact.
+            This is a regulated service. It is carried out only by providers holding the required licence, after an assessment. AUVIRA CARE arranges the referral and stays your point of contact.
           </p>
         )}
       </Section>

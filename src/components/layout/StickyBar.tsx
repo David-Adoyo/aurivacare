@@ -43,7 +43,7 @@ export function StickyBar({ whatsapp }: { whatsapp: string }) {
         <Link href="/book" tabIndex={show ? 0 : -1} className="btn btn-lime w-full">
           Book a Clean
         </Link>
-        <a href={whatsapp} tabIndex={show ? 0 : -1} className="btn !px-5 text-paper hover:bg-white/10" aria-label="WhatsApp AUVIRA">
+        <a href={whatsapp} tabIndex={show ? 0 : -1} className="btn !px-5 text-paper hover:bg-white/10" aria-label="WhatsApp AUVIRA CARE">
           <WhatsApp /> <span className="sr-only sm:not-sr-only">WhatsApp</span>
         </a>
       </div>

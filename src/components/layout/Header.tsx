@@ -19,7 +19,7 @@ const logins = [
   { href: "/account", label: "Customer", hint: "Bookings, quotes, invoices" },
   { href: "/partners/app", label: "Partner", hint: "Opportunities and contracts" },
   { href: "/careers/app", label: "Applicant", hint: "Application status" },
-  { href: "/admin", label: "Staff", hint: "AUVIRA team" },
+  { href: "/admin", label: "Staff", hint: "AUVIRA CARE team" },
 ];
 
 type Me = { name: string | null; portals: { href: string; label: string }[] } | null;
@@ -106,20 +106,20 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
         }`}
         style={{ paddingInline: "calc(var(--gutter) + clamp(12px, 2vw, 28px))", paddingTop: solid ? 0 : "var(--gutter)" }}
       >
-        <div className={`mx-auto flex max-w-[1680px] items-center gap-6 transition-[height] duration-300 ${solid ? "h-16" : "h-[76px]"}`}>
-          <Link href="/" aria-label="AUVIRA home" className="flex min-h-11 items-center text-[1.05rem]">
+        <div className={`mx-auto flex max-w-[1680px] items-center gap-3 whitespace-nowrap xl:gap-6 transition-[height] duration-300 ${solid ? "h-16" : "h-[76px]"}`}>
+          <Link href="/" aria-label="AUVIRA CARE home" className="flex min-h-11 shrink-0 items-center text-[1.05rem]">
             <Wordmark tone={light ? "light" : "dark"} />
           </Link>
 
           {/* Desktop navigation */}
-          <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="ml-2 hidden items-center gap-0 lg:flex xl:ml-6 xl:gap-1">
             <div ref={megaRef} className="relative">
               <button
                 type="button"
                 aria-expanded={mega}
                 aria-controls="mega-menu"
                 onClick={() => setMega((v) => !v)}
-                className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[0.9rem] font-medium transition-colors ${
+                className={`flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[0.9rem] xl:px-4 font-medium transition-colors ${
                   light ? "hover:bg-white/10" : "hover:bg-mist"
                 } ${mega ? "bg-mist" : ""}`}
               >
@@ -131,7 +131,7 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
               <Link
                 key={n.href}
                 href={n.href}
-                className={`flex min-h-11 items-center rounded-full px-4 text-[0.9rem] font-medium transition-colors ${
+                className={`flex min-h-11 items-center rounded-full px-3 text-[0.9rem] xl:px-4 font-medium transition-colors ${
                   light ? "hover:bg-white/10" : "hover:bg-mist"
                 } ${pathname.startsWith(n.href) ? "underline underline-offset-8" : ""}`}
               >
@@ -143,7 +143,7 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
           <div className="ml-auto flex items-center gap-2">
             <a
               href={whatsapp}
-              aria-label="Chat with AUVIRA on WhatsApp"
+              aria-label="Chat with AUVIRA CARE on WhatsApp"
               className={`hidden size-11 place-items-center rounded-full transition-colors lg:grid ${light ? "hover:bg-white/10" : "hover:bg-mist"}`}
             >
               <WhatsApp />
@@ -154,7 +154,7 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
                 aria-expanded={login}
                 aria-haspopup="true"
                 onClick={() => setLogin((v) => !v)}
-                className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.9rem] font-medium transition-colors ${light ? "hover:bg-white/10" : "hover:bg-mist"}`}
+                className={`flex min-h-11 items-center gap-2 rounded-full px-3 text-[0.9rem] xl:px-4 font-medium transition-colors ${light ? "hover:bg-white/10" : "hover:bg-mist"}`}
               >
                 {me ? (
                   <>
@@ -274,7 +274,7 @@ function MobileSheet({ onClose, whatsapp, phone, me }: { onClose: () => void; wh
   return (
     <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[70] flex flex-col bg-paper text-ink lg:hidden">
       <div className="flex h-16 items-center justify-between px-5">
-        <Link href="/" onClick={onClose} className="text-[1.05rem]" aria-label="AUVIRA home">
+        <Link href="/" onClick={onClose} className="text-[1.05rem]" aria-label="AUVIRA CARE home">
           <Wordmark />
         </Link>
         <button ref={closeRef} type="button" onClick={onClose} aria-label="Close menu" className="grid size-11 place-items-center rounded-full bg-mist">

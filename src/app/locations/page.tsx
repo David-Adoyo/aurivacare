@@ -4,7 +4,7 @@ import { CtaBand, PageHero, Section } from "@/components/site/blocks";
 import { serviceAreas } from "@/config/business";
 import { T } from "@/components/ui/T";
 
-export const metadata: Metadata = { title: "Locations", description: "Where AUVIRA cleans in Nairobi.", alternates: { canonical: "/locations" } };
+export const metadata: Metadata = { title: "Locations", description: "Where AUVIRA CARE cleans in Nairobi.", alternates: { canonical: "/locations" } };
 
 export default function Locations() {
   const areas = serviceAreas();

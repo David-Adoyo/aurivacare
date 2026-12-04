@@ -1,4 +1,4 @@
-/** AUVIRA "A" mark: rounded-apex A with a swoosh (from the brand favicon). */
+/** AUVIRA CARE "A" mark: rounded-apex A with a swoosh (from the brand favicon). */
 export function Mark({ className = "", a = "#101c2c", swoosh = "#c3d12e" }: { className?: string; a?: string; swoosh?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden focusable="false">
@@ -11,9 +11,9 @@ export function Mark({ className = "", a = "#101c2c", swoosh = "#c3d12e" }: { cl
 /** Mark + tracked capitals. `tone="light"` for dark backgrounds. */
 export function Wordmark({ className = "", tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
   return (
-    <span className={`inline-flex items-center gap-[0.5em] font-sans font-extrabold tracking-[0.22em] ${className}`}>
+    <span className={`inline-flex shrink-0 items-center gap-[0.5em] whitespace-nowrap font-sans font-extrabold tracking-[0.22em] ${className}`}>
       <Mark className="h-[1.45em] w-[1.45em]" a={tone === "light" ? "#ffffff" : "#101c2c"} />
-      <span>AUVIRA</span>
+      <span>AUVIRA<span className="font-medium opacity-80"> CARE</span></span>
     </span>
   );
 }

@@ -14,9 +14,9 @@ import type { partnerSchema, quotationSchema } from "@/lib/schemas";
 import type { z } from "zod";
 
 /**
- * Partner marketplace (Masterplan §9). AUVIRA mediates every job: partners
+ * Partner marketplace (Masterplan §9). AUVIRA CARE mediates every job: partners
  * see anonymised, area-level opportunity data and never the client's name,
- * phone or address until AUVIRA awards them the work.
+ * phone or address until AUVIRA CARE awards them the work.
  */
 
 type Owner = { id: string; roles: string[] };
@@ -338,7 +338,7 @@ export async function awardOpportunity(actor: Actor, oppId: string, quotationId:
     .values({ ref: reference("WO"), opportunityId: o.id, bookingId: o.bookingId, partnerId: q.partnerId, scheduledDate: o.startDate })
     .returning();
   await recordStatus(actor, "work_order", wo.id, null, "scheduled");
-  await notify({ userId: partner.ownerUserId, channel: "in_app", template: "opportunity_awarded", subject: `Awarded: ${o.ref}`, body: `AUVIRA has awarded you ${o.ref}. Client details and the site address are now in your work order ${wo.ref}.` });
+  await notify({ userId: partner.ownerUserId, channel: "in_app", template: "opportunity_awarded", subject: `Awarded: ${o.ref}`, body: `AUVIRA CARE has awarded you ${o.ref}. Client details and the site address are now in your work order ${wo.ref}.` });
   if (losers.length) {
     const ps = await db.select().from(schema.partnerCompanies).where(inArray(schema.partnerCompanies.id, losers.map((l) => l.partnerId)));
     for (const p of ps) await notify({ userId: p.ownerUserId, channel: "in_app", template: "opportunity_not_selected", subject: `${o.ref}: not selected`, body: `Thank you for quoting on ${o.ref}. Another partner was selected this time.` });
