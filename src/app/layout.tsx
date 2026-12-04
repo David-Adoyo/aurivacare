@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import { Inter_Tight, Manrope } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -7,10 +7,10 @@ import { StickyBar } from "@/components/layout/StickyBar";
 import { RevealObserver } from "@/components/ui/Reveal";
 import { phoneHref, tokenString, whatsappHref } from "@/config/business";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
-  axes: ["opsz", "SOFT", "WONK"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
@@ -60,7 +60,7 @@ const orgJsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-GB" className={`${fraunces.variable} ${manrope.variable} antialiased`}>
+    <html lang="en-GB" className={`${interTight.variable} ${manrope.variable} antialiased`}>
       <body className="min-h-screen">
         <Header whatsapp={whatsappHref()} phone={phoneHref()} />
         <main id="main">{children}</main>

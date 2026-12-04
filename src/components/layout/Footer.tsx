@@ -136,7 +136,7 @@ export function Footer() {
             <span className="inline-flex items-center gap-1.5">
               <span className="label !tracking-[0.12em]">Language</span>
               <span className="font-semibold">English</span>
-              <span className="opacity-60">· Kiswahili soon</span>
+              <span className="text-ink-soft">· Kiswahili soon</span>
             </span>
             <Link href="/contact" className="inline-flex items-center gap-1 font-semibold hover:underline">
               Contact <ArrowUpRight width={14} height={14} />

@@ -13,9 +13,9 @@ Lime is never used for text on white (1.15:1, fails).
 
 | Token | Hex | Use |
 |---|---|---|
-| `lime` | #F4F584 | Theme. Primary buttons, notch buttons, footer, active circles, chips on hover |
-| `lime-deep` | #E8EB5E | Hover state for lime fills |
-| `lime-soft` | #F9F9C4 | Quiet notices (out-of-area capture) |
+| `lime` | #C3D12E | Theme. Primary buttons, notch buttons, footer, active circles, chips on hover |
+| `lime-deep` | #AAB81C | Hover state for lime fills |
+| `lime-soft` | #EDF2C2 | Quiet notices (out-of-area capture) |
 | `ink` | #121512 | Body text, dark buttons |
 | `ink-soft` | #4A504B | Secondary text |
 | `evergreen` | #123D35 | Hero, customer panel, focus rings on light surfaces |
@@ -32,25 +32,26 @@ Lime is never used for text on white (1.15:1, fails).
 | `ink` on `paper` | 18.39:1 | AAA |
 | `ink` on `mist` | 16.68:1 | AAA |
 | `ink` on `sage` | 13.40:1 | AAA |
-| `ink` on `lime` | 15.98:1 | AAA |
-| `ink` on `lime-deep` | 14.43:1 | AAA |
-| `ink` on `lime-soft` | 16.97:1 | AAA |
+| `ink` on `lime` | 10.79:1 | AAA |
+| `ink-soft` on `lime` | 4.68:1 | AA (body text only, no smaller than 14px) |
+| `ink` on `lime-deep` | 8.28:1 | AAA |
+| `ink` on `lime-soft` | 15.63:1 | AAA |
 | `ink-soft` on `paper` | 8.27:1 | AAA |
 | `ink-soft` on `mist` | 7.50:1 | AAA |
 | `ink-soft` on `sage` | 6.02:1 | AA |
 | `ink-soft` on `sage-soft` | 6.57:1 | AA |
-| `lime` on `evergreen` | 10.46:1 | AAA |
 | `paper` on `evergreen` | 12.04:1 | AAA |
-| `lime` on `ink` | 15.98:1 | AAA |
+| `lime` on `ink` | 10.79:1 | AAA |
+| `lime` on `navy` | 10.19:1 | AAA |
 | `evergreen` on `paper` (focus ring) | 12.04:1 | AAA |
-| `lime` on `paper` | 1.15:1 | **FAIL: never use** |
+| `lime` on `paper` | 1.68:1 | **FAIL: never use** |
 | `success` / `warning` / `danger` / `info` on `paper` | 6.47 / 5.93 / 7.36 / 8.57 | AA+ |
 
-Focus: 2px evergreen outline on light surfaces, lime on dark (`.on-dark`).
+Focus: 2px navy outline on light surfaces, lime on dark (`.on-dark`).
 
 ## Type
 
-- **Display** (H1, H2, large lines): Fraunces, weight 300, `opsz 144`, `SOFT 0`, `WONK 0`, tracking −0.018em. Never all caps.
+- **Type:** all sans-serif. Inter Tight (500, tracking −0.028em) for display headings; Manrope for body and UI.
 - **Everything else**: Manrope. Labels are 11px, 600, uppercase, 0.16em tracking.
 - Two families only, self-hosted by `next/font`, `display: swap`.
 - Scale: `.h1` clamp(2.5rem → 4.75rem), `.h2` clamp(2.1rem → 3.7rem), `.h3` clamp(1.35rem → 1.8rem).

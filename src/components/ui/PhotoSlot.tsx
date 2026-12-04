@@ -4,7 +4,7 @@ import { isProduction } from "@/config/business";
 
 const tones = {
   navy:
-    "radial-gradient(120% 90% at 78% 8%, rgb(244 245 132 / 0.20), transparent 46%), radial-gradient(90% 70% at 10% 100%, rgb(10 18 30 / 0.95), transparent 70%), linear-gradient(135deg, #1e2b3e 0%, #101c2c 45%, #0a121e 100%)",
+    "radial-gradient(120% 90% at 78% 8%, rgb(195 209 46 / 0.20), transparent 46%), radial-gradient(90% 70% at 10% 100%, rgb(10 18 30 / 0.95), transparent 70%), linear-gradient(135deg, #1e2b3e 0%, #101c2c 45%, #0a121e 100%)",
   sage:
     "radial-gradient(110% 80% at 80% 0%, rgb(255 255 255 / 0.7), transparent 50%), linear-gradient(160deg, #e9eadf 0%, #d3d5c5 60%, #c4c7b4 100%)",
   stone:
@@ -71,7 +71,7 @@ export function PhotoSlot({
       <span
         aria-hidden
         className="absolute -top-1/4 right-[8%] h-[150%] w-[38%] rotate-[18deg] blur-2xl"
-        style={{ background: dark ? "linear-gradient(180deg, rgb(244 245 132 / 0.10), transparent 75%)" : "linear-gradient(180deg, rgb(255 255 255 / 0.65), transparent 80%)" }}
+        style={{ background: dark ? "linear-gradient(180deg, rgb(195 209 46 / 0.10), transparent 75%)" : "linear-gradient(180deg, rgb(255 255 255 / 0.65), transparent 80%)" }}
       />
       <span
         aria-hidden
