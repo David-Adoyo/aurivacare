@@ -3,7 +3,7 @@
 Design language adapted from the layout patterns of kuemmerlein.de (studied 4 Dec 2026 with Firecrawl):
 inset rounded full-bleed hero, a signature corner **notch**, large light serif display type,
 two-column "heading left / copy and ● link right" section intros, rounded sage panels with
-stacked circles, pill chips, notched cards with a lime dot, and a lime footer.
+stacked circles, pill chips, notched cards with a lime dot, and a midnight-navy footer.
 **No text, imagery, logo or code was copied.** Fonts are free alternatives; all copy is AUVIRA's own.
 
 ## Colour
@@ -13,7 +13,7 @@ Lime is never used for text on white (1.15:1, fails).
 
 | Token | Hex | Use |
 |---|---|---|
-| `lime` | #C3D12E | Theme. Primary buttons, notch buttons, footer, active circles, chips on hover |
+| `lime` | #C3D12E | Theme. Primary buttons, notch buttons, footer headings and accents, logo swoosh, active circles, chips on hover |
 | `lime-deep` | #AAB81C | Hover state for lime fills |
 | `lime-soft` | #EDF2C2 | Quiet notices (out-of-area capture) |
 | `ink` | #121512 | Body text, dark buttons |
@@ -43,6 +43,9 @@ Lime is never used for text on white (1.15:1, fails).
 | `paper` on `evergreen` | 12.04:1 | AAA |
 | `lime` on `ink` | 10.79:1 | AAA |
 | `lime` on `navy` | 10.19:1 | AAA |
+| `paper` on `navy` (footer text) | 17.15:1 | AAA |
+| `white/80` on `navy` (footer links) | 11.30:1 | AAA |
+| `white/60` on `navy` (footer minor text) | 6.84:1 | AA |
 | `evergreen` on `paper` (focus ring) | 12.04:1 | AAA |
 | `lime` on `paper` | 1.68:1 | **FAIL: never use** |
 | `success` / `warning` / `danger` / `info` on `paper` | 6.47 / 5.93 / 7.36 / 8.57 | AA+ |

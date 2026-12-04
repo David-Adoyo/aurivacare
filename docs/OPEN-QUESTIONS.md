@@ -15,7 +15,7 @@ All of these render as visible `{{TOKEN}}` pills until set. A build with `APP_EN
 
 ## Design decisions to confirm
 - [ ] **Four homepage sections** (masterplan says three). Chosen split: 1 Hero/booking/pathways · 2 Services · 3 Our standard (trust circles + project-quote CTA) · 4 Ecosystem (three audiences, FAQ, closing CTA). The masterplan's §1 and §20 acceptance tests need updating to "four".
-- [ ] **Lime #F4F584 is the theme colour**, with midnight navy #101C2C (from the favicon) as its complement. The footer is lime.
+- [ ] **Lime #F4F584 is the theme colour**, with midnight navy #101C2C (from the favicon) as its complement. The footer is midnight navy with lime accents; the logo swoosh is lime.
 - [ ] Page background is white (reference) rather than ivory #F7F5EF.
 - [ ] Wordmark uses the favicon's A mark with tracked capitals. A final logo file (SVG) is needed.
 

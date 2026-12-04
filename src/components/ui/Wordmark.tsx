@@ -1,5 +1,5 @@
 /** AUVIRA "A" mark: rounded-apex A with a swoosh (from the brand favicon). */
-export function Mark({ className = "", a = "#101c2c", swoosh = "#a9dceb" }: { className?: string; a?: string; swoosh?: string }) {
+export function Mark({ className = "", a = "#101c2c", swoosh = "#c3d12e" }: { className?: string; a?: string; swoosh?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden focusable="false">
       <path fill={a} d="M3 97 39.6 10.4C42 4.6 45.6 2 50 2s8 2.6 10.4 8.4L97 97H72.5L55.6 54.5Q50 38 44.4 54.5L27.5 97Z" />
