@@ -47,7 +47,7 @@ export const business: Record<TokenKey, TokenValue> = {
   SUPPORT_HOURS: null,
   OFFICE_ADDRESS: null, // hidden when empty
   SERVICE_AREAS: null, // e.g. ["Kilimani", "Westlands", ...]
-  LAUNCH_SERVICES: null, // service slugs bookable at launch; others → quote
+  LAUNCH_SERVICES: ["regular-cleaning", "deep-cleaning", "move-out-cleaning", "sofa-carpet-cleaning", "airbnb-turnover"], // bookable instantly; others → quote
   RATE_CARD: null,
   RECLEAN_PROMISE: null, // hidden until set
   RECLEAN_PROMISE_SHORT: null,

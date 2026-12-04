@@ -8,16 +8,16 @@ All of these render as visible `{{TOKEN}}` pills until set. A build with `APP_EN
 - [ ] `PHONE`, `WHATSAPP`, `SUPPORT_EMAIL`, `SUPPORT_HOURS`
 - [ ] `OFFICE_ADDRESS`: only if real and public
 - [ ] `SERVICE_AREAS`: turns on the live out-of-area check in the booking panel
-- [ ] `LAUNCH_SERVICES`: in production only these services book instantly; everything else goes to `/quote`. In preview every non-specialist service is bookable so the flow can be tested.
+- [x] `LAUNCH_SERVICES`: regular, deep, move-out, sofa & carpet, Airbnb turnover. Only these book instantly; everything else goes to `/quote`.
 - [ ] `RATE_CARD`, `CANCELLATION_POLICY`, `DEPOSIT_POLICY`, `SUPPLIES_POLICY`
 - [ ] `RECLEAN_PROMISE` (+ short form): the trust-strip item and `/our-promise` link stay hidden until set
 - [ ] `INSURANCE_COVER`, `COMMISSION_MODEL`, `PAYBILL_OR_TILL`, `CARD_PROVIDER`, `LEAD_TIME_DAYS`, `CONFIRM_SLA`
 
 ## Design decisions to confirm
 - [ ] **Four homepage sections** (masterplan says three). Chosen split: 1 Hero/booking/pathways · 2 Services · 3 Our standard (trust circles + project-quote CTA) · 4 Ecosystem (three audiences, FAQ, closing CTA). The masterplan's §1 and §20 acceptance tests need updating to "four".
-- [ ] **Lime #F4F584 is the theme colour**, with midnight navy #101C2C (from the favicon) as its complement. The footer is midnight navy with lime accents; the logo swoosh is lime.
+- [ ] **Deep lime #C3D12E is the theme colour** (#AAB81C for the favicon swoosh), with midnight navy #101C2C as its complement. The footer is midnight navy with lime accents.
 - [ ] Page background is white (reference) rather than ivory #F7F5EF.
-- [ ] Wordmark uses the favicon's A mark with tracked capitals. A final logo file (SVG) is needed.
+- [ ] Wordmark: the A mark, bold tracked "AUVIRA" and an italic "Care". A final logo file (SVG) is needed.
 
 ## Imagery
 - [ ] `{{PHOTO_SHOOT}}`: the site uses 15 AI-generated images made in Figma ("AUVIRA — Website Photography"). They are placeholders for a real Nairobi shoot with real staff and consent. Shot briefs are in `src/config/images.ts`.
