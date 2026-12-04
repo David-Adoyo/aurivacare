@@ -13,7 +13,10 @@ export function Wordmark({ className = "", tone = "dark" }: { className?: string
   return (
     <span className={`inline-flex shrink-0 items-center gap-[0.5em] whitespace-nowrap font-sans font-extrabold tracking-[0.22em] ${className}`}>
       <Mark className="h-[1.45em] w-[1.45em]" a={tone === "light" ? "#ffffff" : "#101c2c"} />
-      <span>AUVIRA<span className="font-medium opacity-80"> CARE</span></span>
+      <span>
+        AUVIRA{" "}
+        <span className="font-display font-normal italic tracking-[0.16em] opacity-85">CARE</span>
+      </span>
     </span>
   );
 }
