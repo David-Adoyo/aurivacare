@@ -106,14 +106,14 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
         }`}
         style={{ paddingInline: "calc(var(--gutter) + clamp(12px, 2vw, 28px))", paddingTop: solid ? 0 : "var(--gutter)" }}
       >
-        <div className={`mx-auto flex max-w-[1680px] items-center gap-3 whitespace-nowrap xl:gap-6 transition-[height] duration-300 ${solid ? "h-16" : "h-[76px]"}`}>
+        <div className={`relative mx-auto flex max-w-[1680px] items-center gap-3 whitespace-nowrap xl:gap-6 transition-[height] duration-300 ${solid ? "h-16" : "h-[76px]"}`}>
           <Link href="/" aria-label="AUVIRA CARE home" className="flex min-h-11 shrink-0 items-center text-[1.05rem]">
             <Wordmark tone={light ? "light" : "dark"} />
           </Link>
 
           {/* Desktop navigation */}
           <nav aria-label="Main" className="ml-2 hidden items-center gap-0 lg:flex xl:ml-6 xl:gap-1">
-            <div ref={megaRef} className="relative">
+            <div ref={megaRef}>
               <button
                 type="button"
                 aria-expanded={mega}
@@ -227,7 +227,7 @@ function MegaMenu() {
   return (
     <div
       id="mega-menu"
-      className="absolute left-0 top-[calc(100%+10px)] grid w-[min(1040px,calc(100vw-120px))] grid-cols-[1fr_1fr_280px] gap-2 rounded-[28px] bg-paper p-3 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line"
+      className="absolute left-1/2 top-[calc(100%+10px)] grid w-[min(1040px,100%)] -translate-x-1/2 whitespace-normal grid-cols-[1fr_1fr_280px] gap-2 rounded-[28px] bg-paper p-3 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line"
     >
       {[families.slice(0, 4), families.slice(4)].map((col, i) => (
         <div key={i} className="grid gap-1 p-3">
