@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "@/server/auth/session";
 import { ADMIN_NAV, ROLE_LABELS, can, isStaffRole, type Role } from "@/server/auth/permissions";
 import { logout } from "@/server/actions/auth";
+import { AdminNav } from "@/components/app/AdminNav";
 
 export const instant = false;
 
@@ -23,25 +24,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               {u.isDemo && <span className="rounded-full bg-lime px-2 py-0.5 text-[11px] font-bold">Demo</span>}
             </p>
           </div>
-          <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-4 lg:block lg:overflow-visible">
-            {groups.map((g) => (
-              <div key={g} className="shrink-0 lg:mb-4">
-                <p className="hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft lg:block">{g}</p>
-                <ul className="flex gap-1 lg:block">
-                  {items.filter((i) => i.group === g).map((i) => (
-                    <li key={i.href}>
-                      <Link href={i.href} className="flex min-h-10 items-center whitespace-nowrap rounded-[12px] px-3 text-sm font-medium hover:bg-mist">
-                        {i.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+          <AdminNav
+            top={items.filter((i) => i.group === "Overview").map(({ href, label }) => ({ href, label }))}
+            groups={groups.filter((g) => g !== "Overview" && g !== "Account").map((g) => ({ label: g, items: items.filter((i) => i.group === g).map(({ href, label }) => ({ href, label })) }))}
+            footer={
+              <div className="flex items-center justify-between gap-2 px-3">
+                {items.some((i) => i.href === "/admin/password") && <Link href="/admin/password" className="min-h-10 content-center text-sm font-medium text-ink-soft hover:text-ink">Change password</Link>}
+                <form action={logout}>
+                  <button className="min-h-10 text-sm font-semibold text-danger">Sign out</button>
+                </form>
               </div>
-            ))}
-            <form action={logout} className="shrink-0 px-3 lg:mt-4">
-              <button className="min-h-10 text-sm font-semibold text-danger">Sign out</button>
-            </form>
-          </nav>
+            }
+          />
         </aside>
         <div className="min-w-0 p-[var(--gutter)] lg:p-8">{children}</div>
       </div>

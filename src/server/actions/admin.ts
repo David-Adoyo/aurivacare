@@ -7,7 +7,7 @@ import { getDb, schema } from "../db";
 import { audit } from "../audit";
 import { hashPassword, verifyPassword } from "../crypto";
 import { requireStaff, grantRole } from "../auth/session";
-import { isStaffRole, STAFF_ROLES, type Role } from "../auth/permissions";
+import { isStaffRole, ROLE_LABELS, STAFF_ROLES, SUPER_ADMIN_LIMIT, type Role } from "../auth/permissions";
 import { DomainError, priceBooking, reconcilePayment, sendQuote, setQuoteRequestStatus, transitionBooking } from "../services/commerce";
 import { awardOpportunity, publishOpportunity, reportIssue, reviewDocument, setOpportunityStatus, setPartnerStatus, setPayoutStatus, signOff } from "../services/partners";
 import { createShift, hire, moveApplication, saveVacancy, scheduleInterview, scoreInterview } from "../services/recruitment";
@@ -471,11 +471,21 @@ export async function adminCreateStaff(_: ActionState, fd: FormData): Promise<Ac
   if (Object.keys(errors).length) return { ok: false, errors };
   const db = await getDb();
   let [existing] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  if (role === "super_admin") {
+    const holders = await db.select({ userId: schema.userRoles.userId }).from(schema.userRoles).where(eq(schema.userRoles.role, "super_admin"));
+    if (holders.filter((h) => h.userId !== existing?.id).length >= SUPER_ADMIN_LIMIT)
+      return { ok: false, errors: { role: `There are already ${SUPER_ADMIN_LIMIT} super administrators, the maximum. Remove one first, or choose another role.` } };
+  }
   if (!existing) [existing] = await db.insert(schema.users).values({ email, name: str(fd, "name") || null, passwordHash: hashPassword(pw) }).returning();
   else await db.update(schema.users).set({ passwordHash: hashPassword(pw) }).where(eq(schema.users.id, existing.id));
-  await grantRole(existing.id, role, u.id);
+  try {
+    await grantRole(existing.id, role, u.id);
+  } catch (e) {
+    if (`${(e as Error)?.message} ${((e as { cause?: Error })?.cause)?.message}`.includes("super_admin_limit")) return { ok: false, errors: { role: `There are already ${SUPER_ADMIN_LIMIT} super administrators, the maximum.` } };
+    throw e;
+  }
   await audit(u, "grant_role", "user", existing.id, { role });
-  return ok(`${email} now has the ${role.replace("_", " ")} role. They sign in with the password and a second-step code.`, "/admin/users");
+  return ok(`${email} now has the ${ROLE_LABELS[role]} role. They sign in with the password and a second-step code.`, "/admin/users");
 }
 export async function adminRevokeRole(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff("users", "write");
@@ -487,7 +497,40 @@ export async function adminRevokeRole(_: ActionState, fd: FormData): Promise<Act
   await db.delete(schema.userRoles).where(and(eq(schema.userRoles.userId, userId), eq(schema.userRoles.role, role)));
   await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId)); // force re-login
   await audit(u, "revoke_role", "user", userId, { role });
+  revalidatePath(`/admin/users/${userId}`);
   return ok("Role removed and sessions ended.", "/admin/users");
+}
+export async function adminGrantRole(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("users", "write");
+  const userId = str(fd, "userId");
+  const role = str(fd, "role");
+  if (!isStaffRole(role)) return { ok: false, errors: { role: "Choose a staff role." } };
+  const db = await getDb();
+  const [target] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
+  if (!target) return { ok: false, message: "Account not found." };
+  if (!target.passwordHash) return { ok: false, message: "This account has no staff password. Create it as a staff account from Accounts → Staff instead." };
+  if (role === "super_admin") {
+    const holders = await db.select({ userId: schema.userRoles.userId }).from(schema.userRoles).where(eq(schema.userRoles.role, "super_admin"));
+    if (holders.filter((h) => h.userId !== userId).length >= SUPER_ADMIN_LIMIT) return { ok: false, errors: { role: `There are already ${SUPER_ADMIN_LIMIT} super administrators, the maximum.` } };
+  }
+  try {
+    await grantRole(userId, role, u.id);
+  } catch (e) {
+    if (`${(e as Error)?.message} ${((e as { cause?: Error })?.cause)?.message}`.includes("super_admin_limit")) return { ok: false, errors: { role: `There are already ${SUPER_ADMIN_LIMIT} super administrators, the maximum.` } };
+    throw e;
+  }
+  await audit(u, "grant_role", "user", userId, { role });
+  revalidatePath("/admin/users");
+  return ok(`${ROLE_LABELS[role]} role added.`, `/admin/users/${userId}`);
+}
+export async function adminEndSessions(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("users", "write");
+  const userId = str(fd, "userId");
+  if (userId === u.id) return { ok: false, message: "Use Sign out to end your own session." };
+  const db = await getDb();
+  await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
+  await audit(u, "end_sessions", "user", userId);
+  return ok("Signed out on every device.", `/admin/users/${userId}`);
 }
 
 void DomainError;

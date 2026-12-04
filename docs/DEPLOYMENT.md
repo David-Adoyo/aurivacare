@@ -44,3 +44,8 @@
 - Letters: Admin → Letter templates. Edit wording, preview, reset. Letters open from bookings, quotes, complaints, applications and partners with fields filled from the record; general letters (introduction, blank letterhead) open on their own.
 - PDFs come from the browser's print dialog ("Download PDF / Print"), sized for one A4 page.
 - Access: `/documents/*` needs a session; quotations/invoices check ownership or staff permission; letters need the `letters` permission plus the record's own permission. Tables `quote_lines` and `letter_templates` (migration 0003) have RLS on, with anon/authenticated revoked.
+
+## Accounts and super administrators
+- Admin → System → Accounts & roles lists every account (staff, customers, partners, applicants, employees) with search. Opening one shows its details, linked bookings, quotes, partner company, applications and recent activity; super admins can add or remove staff roles and sign the account out everywhere. Viewing accounts is audit-logged.
+- Staff accounts (Finance, Operations, Support, etc.) are created under Accounts & roles → Staff.
+- At most **2 super administrators** can exist. The app hides the option once two exist, and a database trigger (migration 0004) refuses a third from any route, including `npm run create-admin` and direct SQL. To replace one, remove the role from an existing super admin first.

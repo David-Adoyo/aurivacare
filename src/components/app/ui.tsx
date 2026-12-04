@@ -38,7 +38,7 @@ export function CardTitle({ children, action }: { children: React.ReactNode; act
   );
 }
 
-export function PageHead({ eyebrow, title, children, actions }: { eyebrow?: string; title: React.ReactNode; children?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageHead({ eyebrow, title, children, actions }: { eyebrow?: React.ReactNode; title: React.ReactNode; children?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>

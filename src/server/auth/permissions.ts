@@ -32,6 +32,20 @@ export const ROLE_LABELS: Record<Role, string> = {
   employee: "Employee",
 };
 
+/** No more than this many super administrators may exist (also enforced by a database trigger). */
+export const SUPER_ADMIN_LIMIT = 2;
+
+export const ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
+  super_admin: "Everything, including accounts, roles and settings",
+  operations: "Bookings, quotes, work orders, complaints and settings",
+  partner_manager: "Partner verification, opportunities and work orders",
+  recruitment: "Applications, vacancies and training",
+  support: "Support inbox, complaints and reviews",
+  finance: "Payments, invoices and partner payouts",
+  seo_editor: "SEO manager only",
+  auditor: "Read-only view for checks; no recruitment or contact details",
+};
+
 export type Resource =
   | "dashboard"
   | "bookings"
@@ -174,7 +188,7 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin/settings", label: "Settings", resource: "settings", group: "System" },
   { href: "/admin/seo", label: "SEO manager", resource: "seo", group: "System" },
   { href: "/admin/flags", label: "Feature flags", resource: "flags", group: "System" },
-  { href: "/admin/users", label: "Users & roles", resource: "users", group: "System" },
+  { href: "/admin/users", label: "Accounts & roles", resource: "users", group: "System" },
   { href: "/admin/audit", label: "Audit log", resource: "audit", group: "System" },
   { href: "/admin/password", label: "Change password", resource: "dashboard", group: "Account" },
 ];

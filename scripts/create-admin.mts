@@ -12,6 +12,11 @@ if (!email || !email.includes("@")) {
   process.exit(1);
 }
 const db = await getDb();
+const holders = await db.select({ userId: schema.userRoles.userId, email: schema.users.email }).from(schema.userRoles).innerJoin(schema.users, eq(schema.users.id, schema.userRoles.userId)).where(eq(schema.userRoles.role, "super_admin"));
+if (holders.filter((h) => h.email !== email.toLowerCase()).length >= 2) {
+  console.error(`There are already 2 super administrators (the maximum). Remove one in Admin → Accounts & roles first.`);
+  process.exit(1);
+}
 const password = randomBytes(15).toString("base64url");
 const lower = email.toLowerCase();
 let [u] = await db.select().from(schema.users).where(eq(schema.users.email, lower));

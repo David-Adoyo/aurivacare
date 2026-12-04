@@ -28,6 +28,8 @@ export default async function AdminHome() {
     { href: "/admin/support", label: "New messages", value: await n(db.select({ n: count() }).from(schema.contactMessages).where(eq(schema.contactMessages.status, "new"))), hint: "Contact form", show: can(u.roles, "support") },
   ];
   const shown = tiles.filter((t) => t.show);
+  const busy = shown.filter((t) => t.value > 0);
+  const clear = shown.filter((t) => t.value === 0);
   const missing = can(u.roles, "settings") ? missingRequired((await getBusiness()).values).length : 0;
   return (
     <>
@@ -45,15 +47,32 @@ export default async function AdminHome() {
         </Link>
       )}
       {shown.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {shown.map((t) => (
-            <Link key={t.href} href={t.href} className="rounded-[20px] bg-paper p-5 ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]">
-              <p className="text-sm text-ink-soft">{t.label}</p>
-              <p className="display mt-2 text-[2.6rem] leading-none">{t.value}</p>
-              <p className="mt-2 text-xs text-ink-soft">{t.hint}</p>
-            </Link>
-          ))}
-        </div>
+        <>
+          {busy.length ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {busy.map((t) => (
+                <Link key={t.href} href={t.href} className="rounded-[20px] bg-paper p-5 ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]">
+                  <p className="text-sm text-ink-soft">{t.label}</p>
+                  <p className="display mt-2 text-[2.6rem] leading-none">{t.value}</p>
+                  <p className="mt-2 text-xs text-ink-soft">{t.hint}</p>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-[20px] bg-paper p-6 ring-1 ring-line"><span className="font-semibold">Nothing waiting.</span> <span className="text-ink-soft">Every queue is clear.</span></p>
+          )}
+          {clear.length > 0 && busy.length > 0 && (
+            <p className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-ink-soft">
+              <span className="mr-1 font-semibold text-ink">All clear:</span>
+              {clear.map((t, i) => (
+                <span key={t.href}>
+                  <Link href={t.href} className="hover:text-ink hover:underline">{t.label}</Link>
+                  {i < clear.length - 1 && <span aria-hidden> · </span>}
+                </span>
+              ))}
+            </p>
+          )}
+        </>
       ) : (
         <p className="text-ink-soft">Use the menu to open your area.</p>
       )}
