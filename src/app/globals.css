@@ -217,3 +217,67 @@ body {
 @media (max-width: 1023px) {
   body.has-sticky-bar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* ───────── Branded documents (quotations, letters, invoices) ───────── */
+.doc-sheet {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.doc-sheet table {
+  border-collapse: collapse;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  /* the body reserves room for the mobile sticky bar; documents do not need it */
+  body:has(.doc-print) {
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body:has(.doc-print) > *:not(main) {
+    display: none !important;
+  }
+  body:has(.doc-print) main > *:not(.doc-page) {
+    display: none !important;
+  }
+  main:has(.doc-print) {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .doc-page {
+    padding: 0 !important;
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+  .doc-sheet {
+    box-shadow: none !important;
+    max-width: none !important;
+    width: 210mm !important;
+    /* a hair under A4 so rounding never adds a blank page */
+    min-height: 296mm !important;
+    margin: 0 !important;
+    /* Chrome moves a flex footer with margin-top:auto onto a new page when
+       printing, so pin it to the bottom of the sheet and reserve its space. */
+    display: block !important;
+    padding-bottom: 14mm !important;
+  }
+  .doc-sheet .doc-footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .doc-sheet .break-inside-avoid,
+  .doc-sheet tr {
+    break-inside: avoid;
+  }
+}

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { canUseLetters } from "@/server/letters";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { guard } from "@/server/auth/guard";
@@ -18,6 +20,7 @@ export default async function AdminComplaints() {
   const db = await getDb();
   const rows = await db.select().from(schema.complaints).orderBy(desc(schema.complaints.createdAt));
   const write = can(u.roles, "complaints", "write");
+  const letters = canUseLetters(u.roles, "complaint");
   return (
     <>
       <PageHead eyebrow="Customers" title="Complaints and incidents" />
@@ -31,6 +34,13 @@ export default async function AdminComplaints() {
             </div>
             <p className="mt-2 text-sm">{c.body}</p>
             {c.resolution && <p className="mt-2 text-sm text-ink-soft">Resolution: {c.resolution}</p>}
+            {letters && (
+              <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <span className="text-ink-soft">Letters:</span>
+                <Link className="font-semibold underline underline-offset-4" target="_blank" href={`/documents/letter/complaint-acknowledgement?record=${c.id}`}>Acknowledgement</Link>
+                {c.resolution && <Link className="font-semibold underline underline-offset-4" target="_blank" href={`/documents/letter/complaint-resolution?record=${c.id}`}>Resolution</Link>}
+              </p>
+            )}
             {write && c.status !== "resolved" && (
               <ActionForm action={adminComplaint} className="mt-4 grid gap-3 sm:grid-cols-[200px_1fr_auto] sm:items-end">
                 <input type="hidden" name="id" value={c.id} />

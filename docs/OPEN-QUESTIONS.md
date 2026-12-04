@@ -11,6 +11,9 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [x] `LAUNCH_SERVICES`: regular, deep, move-out, sofa & carpet, Airbnb turnover. Only these book instantly; everything else goes to `/quote`.
 - [ ] `RATE_CARD`, `CANCELLATION_POLICY`, `DEPOSIT_POLICY`, `SUPPLIES_POLICY`
 - [ ] `RECLEAN_PROMISE` (+ short form): the trust-strip item and `/our-promise` link stay hidden until set
+- [ ] `SIGNATORY_NAME`, `SIGNATORY_TITLE`: who signs quotations and letters (blank shows "Authorised signatory")
+- [ ] `QUOTE_TERMS`, `QUOTE_VALID_DAYS`: standard quotation terms (defaults provided) and validity (30 days)
+- [ ] Letter wording (Admin → Letter templates): review the 13 default templates, especially the offer of employment
 - [ ] `INSURANCE_COVER`, `COMMISSION_MODEL`, `PAYBILL_OR_TILL`, `CARD_PROVIDER`, `LEAD_TIME_DAYS`, `CONFIRM_SLA`
 
 ## Design decisions to confirm

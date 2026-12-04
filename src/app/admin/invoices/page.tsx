@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { guard } from "@/server/auth/guard";
@@ -28,7 +29,7 @@ export default async function AdminInvoices() {
       <Card>
         <Table
           head={["Number", "Buyer", "KRA PIN", "Issued", "Total", "Paid", "Status", "eTIMS"]}
-          rows={rows.map((i) => [i.number, i.buyerName, i.buyerKraPin ?? "—", formatDate(i.issuedAt), formatKES(i.totalCents), formatKES(i.paidCents), <Status key="s" s={i.status} />, <Status key="e" s={i.etimsStatus === "pending" ? "pending" : "completed"} label={i.etimsStatus} />])}
+          rows={rows.map((i) => [<Link key="n" href={`/documents/invoice/${i.id}`} target="_blank" className="font-semibold underline underline-offset-4">{i.number}</Link>, i.buyerName, i.buyerKraPin ?? "—", formatDate(i.issuedAt), formatKES(i.totalCents), formatKES(i.paidCents), <Status key="s" s={i.status} />, <Status key="e" s={i.etimsStatus === "pending" ? "pending" : "completed"} label={i.etimsStatus} />])}
         />
       </Card>
     </>

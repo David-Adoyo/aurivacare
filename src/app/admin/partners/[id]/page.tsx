@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LetterLinks } from "@/components/app/LetterLinks";
 import { notFound } from "next/navigation";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
@@ -72,6 +73,7 @@ export default async function AdminPartner({ params }: { params: Promise<{ id: s
           </Card>
         </div>
         <div className="grid h-fit gap-6">
+          <LetterLinks context="partner" recordId={p.id} roles={u.roles} />
           <Card>
             <CardTitle>Badges</CardTitle>
             <ul className="grid gap-2">

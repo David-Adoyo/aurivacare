@@ -35,7 +35,11 @@ export type TokenKey =
   | "PAYBILL_OR_TILL"
   | "CARD_PROVIDER"
   | "LEAD_TIME_DAYS"
-  | "CONFIRM_SLA";
+  | "CONFIRM_SLA"
+  | "SIGNATORY_NAME"
+  | "SIGNATORY_TITLE"
+  | "QUOTE_TERMS"
+  | "QUOTE_VALID_DAYS";
 
 export type TokenValue = string | number | string[] | null;
 export type BusinessValues = Record<TokenKey, TokenValue>;
@@ -64,6 +68,15 @@ export const businessDefaults: BusinessValues = {
   CARD_PROVIDER: null, // not enabled at launch
   LEAD_TIME_DAYS: null,
   CONFIRM_SLA: null,
+  SIGNATORY_NAME: null, // who signs quotations and letters
+  SIGNATORY_TITLE: null,
+  QUOTE_VALID_DAYS: 30,
+  QUOTE_TERMS: [
+    "Prices are in Kenya Shillings and include labour, equipment and standard cleaning products unless stated otherwise.",
+    "Work is scheduled once this quotation is accepted and any deposit shown is received.",
+    "Additional work outside the scope above is quoted separately before it starts.",
+    "The balance is due on completion, payable by M-Pesa against our invoice.",
+  ].join("\n"),
 };
 
 /** Tokens a production build cannot ship without. */
@@ -120,6 +133,15 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
       { key: "LEAD_TIME_DAYS", label: "Minimum notice (days)", kind: "number", hint: "How many days ahead the earliest booking date is." },
       { key: "CONFIRM_SLA", label: "Confirmation promise", kind: "text", placeholder: "We confirm within 2 working hours" },
       { key: "PAYBILL_OR_TILL", label: "M-Pesa till or paybill", kind: "text", hint: "Shown to customers. Live payments also need the Daraja keys on Vercel." },
+    ],
+  },
+  {
+    group: "Quotations and letters",
+    fields: [
+      { key: "SIGNATORY_NAME", label: "Signed by (name)", kind: "text", hint: "Printed under the signature line on quotations and letters." },
+      { key: "SIGNATORY_TITLE", label: "Signatory job title", kind: "text", placeholder: "Operations Manager" },
+      { key: "QUOTE_VALID_DAYS", label: "Quotations valid for (days)", kind: "number", hint: "Sets the default expiry date on new quotations." },
+      { key: "QUOTE_TERMS", label: "Quotation terms", kind: "textarea", hint: "One term per line. Printed on every quotation." },
     ],
   },
   {

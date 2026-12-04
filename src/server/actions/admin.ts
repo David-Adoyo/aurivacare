@@ -18,6 +18,8 @@ import { fail, str } from "./util";
 import { BUSINESS_TAG } from "../business";
 import { BUSINESS_FIELDS, type TokenValue } from "@/config/business";
 import { findService } from "@/config/services";
+import { findLetterTemplate } from "@/content/letters";
+import { canUseLetters } from "../letters";
 
 const ok = (message: string, path?: string): ActionState => {
   if (path) revalidatePath(path);
@@ -63,16 +65,25 @@ export async function revealContact(_: ActionState, fd: FormData): Promise<Actio
 /* Quotes */
 export async function adminSendQuote(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff("quotes", "write");
-  const amount = cents(fd, "amount");
-  if (!amount) return { ok: false, errors: { amount: "Enter the amount in KES." } };
+  const desc = fd.getAll("line_desc").map(String), qty = fd.getAll("line_qty").map(String), unit = fd.getAll("line_unit").map(String), price = fd.getAll("line_price").map(String);
+  const lines = desc.map((d, i) => ({ description: d.trim().slice(0, 300), quantity: Number((qty[i] ?? "1").replace(/[^\d.]/g, "") || 0), unit: (unit[i] ?? "").trim().slice(0, 30), unitCents: price[i] ? kesToCents(price[i]) : -1 }));
+  if (!lines.length || lines.some((l) => !l.description || l.quantity <= 0 || l.unitCents < 0)) return { ok: false, message: "Every line needs a description, a quantity and a unit price." };
   if (str(fd, "scope").length < 5) return { ok: false, errors: { scope: "Describe the scope." } };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(str(fd, "validUntil"))) return { ok: false, errors: { validUntil: "Choose a date." } };
   try {
-    await sendQuote(u, str(fd, "id"), { amountCents: amount, depositCents: cents(fd, "deposit"), scope: str(fd, "scope"), exclusions: str(fd, "exclusions") || undefined, validUntil: str(fd, "validUntil") });
+    await sendQuote(u, str(fd, "id"), {
+      lines,
+      depositCents: cents(fd, "deposit"),
+      scope: str(fd, "scope"),
+      exclusions: str(fd, "exclusions") || undefined,
+      paymentTerms: str(fd, "paymentTerms") || null,
+      notes: str(fd, "notes") || null,
+      validUntil: str(fd, "validUntil"),
+    });
   } catch (e) {
     return fail(e);
   }
-  return ok("Quote sent to the customer.", `/admin/quotes/${str(fd, "id")}`);
+  return ok("Quotation sent to the customer.", `/admin/quotes/${str(fd, "id")}`);
 }
 
 export async function adminQuoteStatus(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -328,6 +339,29 @@ export async function adminServiceSetting(_: ActionState, fd: FormData): Promise
   await audit(u, "update", "service_setting", str(fd, "slug"), v);
   return ok("Rate card saved.", "/admin/settings");
 }
+/** Letter wording (Admin → Letters). Saved wording replaces the default template. */
+export async function adminLetterTemplate(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("letters", "write");
+  const key = str(fd, "key");
+  const t = findLetterTemplate(key);
+  if (!t) return { ok: false, message: "Template not found." };
+  if (!canUseLetters(u.roles, t.context, "write")) return { ok: false, message: "Your role cannot edit this template." };
+  const db = await getDb();
+  if (fd.get("reset") === "1") {
+    await db.delete(schema.letterTemplates).where(eq(schema.letterTemplates.key, key));
+    await audit(u, "update", "letter_template", key, { reset: true });
+    return ok("Template reset to the original wording.", `/admin/letters/${key}`);
+  }
+  const subject = str(fd, "subject").slice(0, 200);
+  const body = String(fd.get("body") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 8000);
+  if (subject.length < 3) return { ok: false, errors: { subject: "Enter a subject line." } };
+  if (body.length < 20) return { ok: false, errors: { body: "The letter is too short." } };
+  const row = { subject, body, updatedBy: u.id, updatedAt: new Date() };
+  await db.insert(schema.letterTemplates).values({ key, ...row }).onConflictDoUpdate({ target: schema.letterTemplates.key, set: row });
+  await audit(u, "update", "letter_template", key);
+  return ok("Template saved. New letters use this wording.", `/admin/letters/${key}`);
+}
+
 /** Any staff member changes their own password. */
 export async function adminChangePassword(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff();
@@ -358,7 +392,7 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
       });
     } else if (f.kind === "number" && raw) {
       const n = Number(raw);
-      if (!Number.isInteger(n) || n < 0 || n > 60) errors[f.key] = "Enter a whole number of days (0–60).";
+      if (!Number.isInteger(n) || n < 0 || n > (f.key === "QUOTE_VALID_DAYS" ? 365 : 60)) errors[f.key] = `Enter a whole number of days (0–${f.key === "QUOTE_VALID_DAYS" ? 365 : 60}).`;
       else v = n;
     } else if ((f.key === "PHONE" || f.key === "WHATSAPP") && raw && !/^\+?[\d\s()-]{9,20}$/.test(raw)) {
       errors[f.key] = "Enter the number with its country code, e.g. +254 712 345 678.";

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LetterLinks } from "@/components/app/LetterLinks";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
@@ -86,6 +87,7 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
               </ActionForm>
             </Card>
           )}
+          <LetterLinks context="booking" recordId={b.id} roles={u.roles} />
           <Card>
             <CardTitle>History</CardTitle>
             <Timeline items={history.map((h) => ({ at: h.createdAt, to: h.toStatus, from: h.fromStatus, note: h.note }))} />

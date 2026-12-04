@@ -314,6 +314,11 @@ export const quotes = pgTable("quotes", {
   scope: text("scope").notNull(),
   exclusions: text("exclusions"),
   validUntil: text("valid_until").notNull(),
+  number: text("number").unique(), // AUV-QUO-YYYY-NNNNN (null on quotes made before numbering)
+  subtotalCents: integer("subtotal_cents"),
+  vatCents: integer("vat_cents").notNull().default(0),
+  paymentTerms: text("payment_terms"),
+  notes: text("notes"),
   status: text("status").notNull().default("sent"), // sent | accepted | declined | expired
   createdBy: text("created_by"),
   createdAt: createdAt(),
@@ -361,6 +366,25 @@ export const invoices = pgTable("invoices", {
   etimsStatus: text("etims_status").notNull().default("pending"), // pending | exported | submitted | failed
   etimsRef: text("etims_ref"),
   issuedAt: createdAt(),
+});
+
+export const quoteLines = pgTable("quote_lines", {
+  id: id(),
+  quoteId: text("quote_id").notNull().references(() => quotes.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+  description: text("description").notNull(),
+  quantity: real("quantity").notNull().default(1),
+  unit: text("unit"), // e.g. visit, m², hour
+  unitCents: integer("unit_cents").notNull(),
+});
+
+/** Admin-edited wording for letter templates (defaults in src/content/letters.ts). */
+export const letterTemplates = pgTable("letter_templates", {
+  key: text("key").primaryKey(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  updatedBy: text("updated_by"),
+  updatedAt: updatedAt(),
 });
 
 export const invoiceLines = pgTable("invoice_lines", {

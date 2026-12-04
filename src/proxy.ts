@@ -11,6 +11,8 @@ const PORTALS: [string, string][] = [
   ["/account", "customer"],
   ["/partners/app", "partner"],
   ["/careers/app", "applicant"],
+  ["/documents/letter", "staff"],
+  ["/documents", "customer"],
 ];
 
 type Rule = { to: string; code: number };

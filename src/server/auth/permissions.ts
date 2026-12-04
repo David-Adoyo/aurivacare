@@ -53,7 +53,8 @@ export type Resource =
   | "seo"
   | "flags"
   | "audit"
-  | "users";
+  | "users"
+  | "letters";
 
 export type Action = "read" | "write" | "approve" | "reveal" | "export";
 
@@ -64,7 +65,7 @@ const RW: Action[] = ["read", "write"];
 export const MATRIX: Record<StaffRole, Matrix> = {
   super_admin: Object.fromEntries(
     (
-      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users"] as Resource[]
+      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters"] as Resource[]
     ).map((r) => [r, ["read", "write", "approve", "reveal", "export"] as Action[]]),
   ),
   operations: {
@@ -81,6 +82,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     settings: RW,
     payments: R,
     invoices: R,
+    letters: RW,
   },
   partner_manager: {
     dashboard: R,
@@ -89,12 +91,14 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     work_orders: RW,
     partners: ["read", "write", "approve"],
     payouts: R,
+    letters: RW,
   },
   recruitment: {
     dashboard: R,
     recruitment: RW,
     vacancies: RW,
     training: RW,
+    letters: RW,
   },
   support: {
     dashboard: R,
@@ -106,6 +110,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     support: RW,
     payments: R,
     invoices: R,
+    letters: RW,
   },
   finance: {
     dashboard: R,
@@ -113,6 +118,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     payments: ["read", "write", "approve"],
     invoices: ["read", "write", "export"],
     payouts: ["read", "write", "approve"],
+    letters: R,
   },
   seo_editor: {
     seo: RW,
@@ -134,6 +140,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     seo: R,
     flags: R,
     audit: R,
+    letters: R,
     // no recruitment, no customer_contact
   },
 };
@@ -163,6 +170,7 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin/reviews", label: "Reviews", resource: "reviews", group: "Customers" },
   { href: "/admin/complaints", label: "Complaints", resource: "complaints", group: "Customers" },
   { href: "/admin/support", label: "Support inbox", resource: "support", group: "Customers" },
+  { href: "/admin/letters", label: "Letter templates", resource: "letters", group: "System" },
   { href: "/admin/settings", label: "Settings", resource: "settings", group: "System" },
   { href: "/admin/seo", label: "SEO manager", resource: "seo", group: "System" },
   { href: "/admin/flags", label: "Feature flags", resource: "flags", group: "System" },

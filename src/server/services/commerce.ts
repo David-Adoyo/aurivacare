@@ -210,28 +210,71 @@ export async function setQuoteRequestStatus(actor: Actor, id: string, to: string
   return { ...q, status: to };
 }
 
+export type QuoteLineInput = { description: string; quantity: number; unit?: string | null; unitCents: number };
+
+/** Line amount in cents (quantities may be fractional, e.g. 12.5 m²). */
+export const lineCents = (l: { quantity: number; unitCents: number }) => Math.round(l.quantity * l.unitCents);
+
 export async function sendQuote(
   actor: Actor,
   quoteRequestId: string,
-  q: { amountCents: number; depositCents?: number | null; scope: string; exclusions?: string; validUntil: string },
+  q: {
+    /** Itemised quotation. When given, the total is the line subtotal plus VAT. */
+    lines?: QuoteLineInput[];
+    /** Single-amount quote (no line items), VAT inclusive. */
+    amountCents?: number;
+    depositCents?: number | null;
+    scope: string;
+    exclusions?: string;
+    validUntil: string;
+    paymentTerms?: string | null;
+    notes?: string | null;
+  },
 ) {
-  if (!Number.isInteger(q.amountCents) || q.amountCents <= 0) throw new DomainError("Enter a quote amount above zero.");
+  const lines = (q.lines ?? []).filter((l) => l.description.trim() && l.quantity > 0 && l.unitCents >= 0);
+  if (q.lines && !lines.length) throw new DomainError("Add at least one line with a description, quantity and price.");
+  for (const l of lines) {
+    if (!Number.isFinite(l.quantity) || l.quantity > 100000 || !Number.isInteger(l.unitCents)) throw new DomainError("Check the quantities and prices.");
+  }
+  const subtotal = lines.length ? lines.reduce((s, l) => s + lineCents(l), 0) : null;
+  const vat = subtotal !== null ? Math.round(subtotal * vatRate()) : 0;
+  const amountCents = subtotal !== null ? subtotal + vat : q.amountCents ?? 0;
+  if (!Number.isInteger(amountCents) || amountCents <= 0) throw new DomainError("Enter a quote amount above zero.");
+  if (q.depositCents && (q.depositCents < 0 || q.depositCents > amountCents)) throw new DomainError("The deposit cannot be more than the total.");
   const db = await getDb();
   const [qr] = await db.select().from(schema.quoteRequests).where(eq(schema.quoteRequests.id, quoteRequestId));
   if (!qr) throw new DomainError("Quote request not found.", "not_found");
   if (["accepted", "cancelled"].includes(qr.status)) throw new DomainError("This request is already closed.");
   // supersede any earlier open quote
   await db.update(schema.quotes).set({ status: "expired" }).where(and(eq(schema.quotes.quoteRequestId, qr.id), eq(schema.quotes.status, "sent")));
+  const year = new Date().getFullYear();
+  const number = `AUV-QUO-${year}-${String(await nextNumber(`quote-${year}`)).padStart(5, "0")}`;
   const [quote] = await db
     .insert(schema.quotes)
-    .values({ quoteRequestId: qr.id, amountCents: q.amountCents, depositCents: q.depositCents ?? null, scope: q.scope, exclusions: q.exclusions ?? null, validUntil: q.validUntil, createdBy: actor?.id ?? null })
+    .values({
+      quoteRequestId: qr.id,
+      number,
+      amountCents,
+      subtotalCents: subtotal,
+      vatCents: vat,
+      depositCents: q.depositCents ?? null,
+      scope: q.scope,
+      exclusions: q.exclusions ?? null,
+      paymentTerms: q.paymentTerms ?? null,
+      notes: q.notes ?? null,
+      validUntil: q.validUntil,
+      createdBy: actor?.id ?? null,
+    })
     .returning();
-  await setQuoteRequestStatus(actor, qr.id, "quoted", `Quote ${formatKES(q.amountCents)}`);
+  if (lines.length) {
+    await db.insert(schema.quoteLines).values(lines.map((l, i) => ({ quoteId: quote.id, position: i, description: l.description.trim(), quantity: l.quantity, unit: l.unit?.trim() || null, unitCents: l.unitCents })));
+  }
+  await setQuoteRequestStatus(actor, qr.id, "quoted", `Quote ${number}: ${formatKES(amountCents)}`);
   await notifyUser(
     { id: qr.customerId, phone: qr.contactPhone, email: qr.contactEmail },
     "quote_sent",
-    `Your AUVIRA CARE quote for ${qr.ref}`,
-    `Your quote for ${qr.ref} is ready: ${formatKES(q.amountCents)}, valid until ${q.validUntil}. Review it in your account.`,
+    `Your AUVIRA CARE quotation ${number}`,
+    `Your quotation ${number} for ${qr.ref} is ready: ${formatKES(amountCents)}, valid until ${q.validUntil}. View and download it in your account.`,
   );
   return quote;
 }
@@ -287,8 +330,22 @@ export async function respondToQuote(user: Owner, quoteId: string, accept: boole
     quoteRequestId: qr.id,
     buyerName: qr.organisation ?? qr.contactName,
     buyerKraPin: qr.buyerKraPin,
-    lines: [{ description: `${qr.projectType}: ${qr.ref}`, quantity: 1, unitCents: quote.amountCents }],
+    lines: await invoiceLinesForQuote(quote),
   });
+}
+
+/** Invoice lines mirror the quotation's lines (VAT is added again by issueInvoice). */
+async function invoiceLinesForQuote(quote: typeof schema.quotes.$inferSelect) {
+  const db = await getDb();
+  const lines = await db.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, quote.id)).orderBy(schema.quoteLines.position);
+  const ref = quote.number ? ` (quotation ${quote.number})` : "";
+  if (!lines.length) return [{ description: `${quote.scope.slice(0, 120)}${ref}`, quantity: 1, unitCents: quote.amountCents - quote.vatCents }];
+  // Invoice quantities are whole numbers: fractional lines are invoiced as one line at their amount.
+  return lines.map((l) =>
+    Number.isInteger(l.quantity)
+      ? { description: l.unit ? `${l.description} (${l.unit})` : l.description, quantity: l.quantity, unitCents: l.unitCents }
+      : { description: `${l.description} (${l.quantity}${l.unit ? ` ${l.unit}` : ""})`, quantity: 1, unitCents: lineCents(l) },
+  );
 }
 
 /* ───────────── Invoices ───────────── */

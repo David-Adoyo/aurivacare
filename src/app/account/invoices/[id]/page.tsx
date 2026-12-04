@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
@@ -27,7 +28,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const depositDue = booking?.depositCents && inv.paidCents === 0 ? Math.min(booking.depositCents, outstanding) : null;
   return (
     <>
-      <PageHead eyebrow="Invoice" title={inv.number} actions={<Status s={inv.status} />} />
+      <PageHead eyebrow="Invoice" title={inv.number} actions={<><Link href={`/documents/invoice/${inv.id}`} target="_blank" className="btn btn-ghost !min-h-11 text-sm">Download PDF</Link><Status s={inv.status} /></>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <Card as="article" className="print:ring-0">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">

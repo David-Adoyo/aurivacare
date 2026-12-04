@@ -7,6 +7,7 @@ import { Card, CardTitle, DL, PageHead, Status, Timeline } from "@/components/ap
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
 import { answerQuote } from "@/server/actions/customer";
 import { formatDate, formatKES } from "@/lib/format";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Quote", robots: { index: false } };
 
@@ -35,7 +36,10 @@ export default async function QuoteDetail({ params, searchParams }: { params: Pr
         <div className="grid gap-6">
           {open && (
             <Card className="!bg-navy text-paper on-dark ring-0">
-              <p className="label text-lime">Your quote</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="label text-lime">Your quotation{open.number ? ` · ${open.number}` : ""}</p>
+                <Link href={`/documents/quotation/${open.id}`} target="_blank" className="text-sm font-semibold text-paper underline underline-offset-4 hover:text-lime">View and download PDF</Link>
+              </div>
               <p className="display mt-2 text-[2.6rem]">{formatKES(open.amountCents)}</p>
               <p className="mt-1 text-sm text-paper/80">Valid until {formatDate(open.validUntil)}{open.depositCents ? ` · Deposit ${formatKES(open.depositCents)}` : ""}</p>
               <div className="mt-4 grid gap-2 text-sm">
@@ -71,7 +75,9 @@ export default async function QuoteDetail({ params, searchParams }: { params: Pr
               <ul className="grid gap-2 text-sm">
                 {quotes.filter((x) => x.status !== "sent").map((x) => (
                   <li key={x.id} className="flex justify-between gap-3">
-                    <span>{formatKES(x.amountCents)} · {formatDate(x.createdAt)}</span>
+                    <span>
+                      {x.number ? <Link className="font-semibold underline underline-offset-4" href={`/documents/quotation/${x.id}`} target="_blank">{x.number}</Link> : "Quote"} · {formatKES(x.amountCents)} · {formatDate(x.createdAt)}
+                    </span>
                     <Status s={x.status} />
                   </li>
                 ))}

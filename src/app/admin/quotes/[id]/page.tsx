@@ -8,10 +8,13 @@ import { can } from "@/server/auth/permissions";
 import { Forbidden } from "@/components/app/Forbidden";
 import { Card, CardTitle, DL, PageHead, Status, Timeline } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
-import { Input, Textarea } from "@/components/app/fields";
 import { OpportunityForm } from "@/components/app/OpportunityForm";
 import { adminQuoteStatus, adminSendQuote } from "@/server/actions/admin";
-import { formatDate, formatKES, maskPhone, maskEmail } from "@/lib/format";
+import { formatDate, formatKES, maskPhone, maskEmail, todayNairobi } from "@/lib/format";
+import { QuoteBuilder } from "@/components/app/QuoteBuilder";
+import { LetterLinks } from "@/components/app/LetterLinks";
+import { getBusiness } from "@/server/business";
+import { vatRate } from "@/server/services/commerce";
 
 export const metadata: Metadata = { title: "Quote request · Admin", robots: { index: false } };
 
@@ -30,6 +33,8 @@ export default async function AdminQuote({ params }: { params: Promise<{ id: str
   const full = can(u.roles, "customer_contact", "read");
   const write = can(u.roles, "quotes", "write");
   const closed = ["accepted", "cancelled", "declined"].includes(q.status);
+  const b = await getBusiness();
+  const validDays = Number(b.values.QUOTE_VALID_DAYS) > 0 ? Number(b.values.QUOTE_VALID_DAYS) : 30;
   return (
     <>
       <PageHead eyebrow={`Quote request ${q.ref}`} title={q.projectType} actions={<Status s={q.status} />} />
@@ -57,7 +62,15 @@ export default async function AdminQuote({ params }: { params: Promise<{ id: str
             {quotes.length ? (
               <ul className="grid gap-2 text-sm">
                 {quotes.map((x) => (
-                  <li key={x.id} className="flex justify-between gap-3"><span>{formatKES(x.amountCents)} · valid to {formatDate(x.validUntil)}</span><Status s={x.status} /></li>
+                  <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-mist px-3 py-2.5">
+                    <span>
+                      <span className="font-semibold">{x.number ?? "Quote"}</span> · {formatKES(x.amountCents)} · valid to {formatDate(x.validUntil)}
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <Link className="text-sm font-semibold underline underline-offset-4" href={`/documents/quotation/${x.id}`} target="_blank">Quotation PDF</Link>
+                      <Status s={x.status} />
+                    </span>
+                  </li>
                 ))}
               </ul>
             ) : <p className="text-sm text-ink-soft">None yet.</p>}
@@ -75,17 +88,11 @@ export default async function AdminQuote({ params }: { params: Promise<{ id: str
         <div className="grid h-fit gap-6">
           {write && !closed && (
             <Card>
-              <CardTitle>Send quote to customer</CardTitle>
-              <ActionForm action={adminSendQuote} className="grid gap-4">
+              <CardTitle>Build quotation</CardTitle>
+              <p className="-mt-2 mb-4 text-sm text-ink-soft">The customer gets a branded quotation to view, download and accept. A new quotation replaces any open one.</p>
+              <ActionForm action={adminSendQuote}>
                 <input type="hidden" name="id" value={q.id} />
-                <div className="grid grid-cols-2 gap-4">
-                  <Input name="amount" label="Amount (KES)" required inputMode="decimal" />
-                  <Input name="deposit" label="Deposit (KES)" inputMode="decimal" />
-                </div>
-                <Textarea name="scope" label="Scope" required />
-                <Textarea name="exclusions" label="Exclusions" rows={2} />
-                <Input name="validUntil" type="date" label="Valid until" required />
-                <SubmitButton className="btn btn-lime">Send quote</SubmitButton>
+                <QuoteBuilder vatRate={vatRate()} validUntil={todayNairobi(validDays)} firstLine={q.projectType} paymentTerms={b.str("DEPOSIT_POLICY") ?? undefined} />
               </ActionForm>
               {q.status === "submitted" && (
                 <ActionForm action={adminQuoteStatus} className="mt-3">
@@ -95,6 +102,7 @@ export default async function AdminQuote({ params }: { params: Promise<{ id: str
               )}
             </Card>
           )}
+          <LetterLinks context="quote" recordId={q.id} roles={u.roles} />
           <Card>
             <CardTitle>History</CardTitle>
             <Timeline items={history.map((h) => ({ at: h.createdAt, to: h.toStatus, from: h.fromStatus, note: h.note }))} />

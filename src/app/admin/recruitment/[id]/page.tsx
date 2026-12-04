@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LetterLinks } from "@/components/app/LetterLinks";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
@@ -16,7 +17,8 @@ import { formatDate, humanise } from "@/lib/format";
 export const metadata: Metadata = { title: "Applicant · Admin", robots: { index: false } };
 
 export default async function AdminApplicant({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await guard("recruitment"))) return <Forbidden />;
+  const u = await guard("recruitment");
+  if (!u) return <Forbidden />;
   const { id } = await params;
   const db = await getDb();
   const [row] = await db.select({ a: schema.jobApplications, v: schema.vacancies }).from(schema.jobApplications).innerJoin(schema.vacancies, eq(schema.vacancies.id, schema.jobApplications.vacancyId)).where(eq(schema.jobApplications.id, id));
@@ -102,6 +104,7 @@ export default async function AdminApplicant({ params }: { params: Promise<{ id:
               </ActionForm>
             </Card>
           )}
+          <LetterLinks context="application" recordId={a.id} roles={u.roles} />
           <Card>
             <CardTitle>History</CardTitle>
             <Timeline items={history.map((h) => ({ at: h.createdAt, to: h.toStatus, from: h.fromStatus, note: h.note }))} />

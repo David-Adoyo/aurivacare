@@ -37,3 +37,10 @@
 ## First production run
 1. Create the first super admin. With `SEED_DEMO` unset and `APP_ENV=production`, nothing is seeded. Run `DATABASE_URL=… AUTH_SECRET=… npm run create-admin -- you@domain "Your Name"` from a trusted machine. It prints a random password (re-run to rotate); MFA codes go to that email (Resend must be configured).
 2. Sign in at `/login?as=staff`, change the password (Admin → Change password), then fill in Admin → Settings: business details, instant-booking services, rate card and coverage areas.
+
+## Branded documents
+- Quotations: Admin → Quotes → a request → Build quotation (line items, deposit, scope, exclusions, terms). Numbered `AUV-QUO-YYYY-00001`; the customer gets a notification and can view, print or save it as a PDF from their account. Accepting creates an invoice with the same lines.
+- Invoices: `/documents/invoice/<id>` (customer or finance staff), with a PAID stamp once settled.
+- Letters: Admin → Letter templates. Edit wording, preview, reset. Letters open from bookings, quotes, complaints, applications and partners with fields filled from the record; general letters (introduction, blank letterhead) open on their own.
+- PDFs come from the browser's print dialog ("Download PDF / Print"), sized for one A4 page.
+- Access: `/documents/*` needs a session; quotations/invoices check ownership or staff permission; letters need the `letters` permission plus the record's own permission. Tables `quote_lines` and `letter_templates` (migration 0003) have RLS on, with anon/authenticated revoked.
