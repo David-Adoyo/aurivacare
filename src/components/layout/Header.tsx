@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { families, serviceHref } from "@/config/services";
+import { logout } from "@/server/actions/auth";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { ArrowRight, ArrowUpRight, Chevron, Close, Menu, Phone, WhatsApp } from "@/components/ui/icons";
 
@@ -21,8 +22,27 @@ const logins = [
   { href: "/admin", label: "Staff", hint: "AUVIRA team" },
 ];
 
+type Me = { name: string | null; portals: { href: string; label: string }[] } | null;
+
+/** Signed-in state for the header. Fetched client-side so marketing pages stay static. */
+function useMe(pathname: string): Me {
+  const [me, setMe] = useState<Me>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { user: null }))
+      .then((d: { user: Me }) => live && setMe(d.user))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+  return me;
+}
+
 export function Header({ whatsapp, phone }: { whatsapp: string; phone: string }) {
   const pathname = usePathname();
+  const me = useMe(pathname);
   const overlay = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState(false);
@@ -134,11 +154,34 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
                 aria-expanded={login}
                 aria-haspopup="true"
                 onClick={() => setLogin((v) => !v)}
-                className={`flex min-h-11 items-center rounded-full px-4 text-[0.9rem] font-medium transition-colors ${light ? "hover:bg-white/10" : "hover:bg-mist"}`}
+                className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.9rem] font-medium transition-colors ${light ? "hover:bg-white/10" : "hover:bg-mist"}`}
               >
-                Log in
+                {me ? (
+                  <>
+                    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-lime text-xs font-bold text-ink">
+                      {(me.name ?? "A").charAt(0).toUpperCase()}
+                    </span>
+                    Account
+                  </>
+                ) : (
+                  "Log in"
+                )}
               </button>
-              {login && (
+              {login && me && (
+                <div className="absolute right-0 top-[calc(100%+10px)] w-72 rounded-[20px] bg-paper p-2 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line">
+                  <p className="label px-3 pt-2 pb-1 text-ink-soft">{me.name ? `Signed in as ${me.name}` : "Signed in"}</p>
+                  {me.portals.map((l) => (
+                    <Link key={l.href} href={l.href} onClick={() => setLogin(false)} className="group flex min-h-11 items-center justify-between rounded-[14px] px-3 py-2.5 font-semibold hover:bg-mist">
+                      {l.label}
+                      <ArrowRight width={16} height={16} className="opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    </Link>
+                  ))}
+                  <form action={logout} className="mt-1 border-t border-line pt-1">
+                    <button className="flex min-h-11 w-full items-center rounded-[14px] px-3 text-left text-sm font-semibold text-ink-soft hover:bg-mist hover:text-ink">Sign out</button>
+                  </form>
+                </div>
+              )}
+              {login && !me && (
                 <div className="absolute right-0 top-[calc(100%+10px)] w-72 rounded-[20px] bg-paper p-2 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line">
                   <p className="label px-3 pt-2 pb-1 text-ink-soft">Log in as</p>
                   {logins.map((l) => (
@@ -175,7 +218,7 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
         </div>
       </header>
 
-      {sheet && <MobileSheet onClose={() => setSheet(false)} whatsapp={whatsapp} phone={phone} />}
+      {sheet && <MobileSheet onClose={() => setSheet(false)} whatsapp={whatsapp} phone={phone} me={me} />}
     </>
   );
 }
@@ -225,7 +268,7 @@ function MegaMenu() {
   );
 }
 
-function MobileSheet({ onClose, whatsapp, phone }: { onClose: () => void; whatsapp: string; phone: string }) {
+function MobileSheet({ onClose, whatsapp, phone, me }: { onClose: () => void; whatsapp: string; phone: string; me: Me }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => closeRef.current?.focus(), []);
   return (
@@ -259,14 +302,32 @@ function MobileSheet({ onClose, whatsapp, phone }: { onClose: () => void; whatsa
             {n.label}
           </Link>
         ))}
-        <p className="label mt-8 text-ink-soft">Log in</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {logins.map((l) => (
-            <Link key={l.href} href={l.href} onClick={onClose} className="flex min-h-12 items-center rounded-[14px] bg-mist px-4 font-semibold">
-              {l.label}
-            </Link>
-          ))}
-        </div>
+        {me ? (
+          <>
+            <p className="label mt-8 text-ink-soft">{me.name ? `Signed in as ${me.name}` : "Your account"}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {me.portals.map((l) => (
+                <Link key={l.href} href={l.href} onClick={onClose} className="flex min-h-12 items-center rounded-[14px] bg-lime px-4 font-semibold">
+                  {l.label}
+                </Link>
+              ))}
+              <form action={logout}>
+                <button className="flex min-h-12 w-full items-center rounded-[14px] bg-mist px-4 text-left font-semibold">Sign out</button>
+              </form>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="label mt-8 text-ink-soft">Log in</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {logins.map((l) => (
+                <Link key={l.href} href={l.href} onClick={onClose} className="flex min-h-12 items-center rounded-[14px] bg-mist px-4 font-semibold">
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
       </nav>
       <div className="grid grid-cols-2 gap-2 border-t border-line p-4" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
         <a href={phone} className="btn btn-ghost">
