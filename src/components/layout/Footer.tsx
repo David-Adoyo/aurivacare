@@ -125,7 +125,7 @@ export function Footer() {
         {/* Bottom row */}
         <div className="flex flex-col gap-4 border-t border-white/12 px-6 py-6 text-[0.8rem] text-white/80 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-16">
           <p>
-            © <CurrentYear /> <T k="LEGAL_ENTITY" fallback="AUVIRA" /> · KRA PIN <T k="KRA_PIN" />
+            © <CurrentYear /> AUVIRA. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <span className="inline-flex items-center gap-2">
