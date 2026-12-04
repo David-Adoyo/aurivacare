@@ -35,8 +35,8 @@ export const images: Record<string, ImageSlot> = {
   "family-specialist": ai("family-specialist", "An extraction tool cleaning a light-grey fabric sofa", "Specialist"),
   "family-hospitality": ai("family-hospitality", "A serviced apartment bedroom with folded towels ready for guests", "Hospitality"),
   ecosystem: ai("ecosystem", "A cleaning team in navy uniforms briefing in a building lobby", "Team briefing"),
-  business: ai("business", "A property manager reviewing a tablet in a freshly cleaned office lounge", "Business"),
-  partners: ai("partners", "A cleaning company owner reviewing a contract beside an equipped service van", "Partners"),
-  careers: ai("careers", "A trainer demonstrating microfibre technique to new cleaners", "Careers · training"),
+  business: ai("business-v2", "A facilities manager and a cleaning supervisor reviewing a checklist on a tablet in a spotless Nairobi office reception at sunset", "Business · client review in finished office", "38% center"),
+  partners: ai("partners-v2", "A cleaning company owner and her team lead reviewing a job brief on a tablet beside a fully equipped service van", "Partners · company owner with equipped van", "45% center"),
+  careers: ai("careers-v2", "A supervisor demonstrating microfibre technique with colour-coded cloths to three new team members", "Careers · training session", "62% center"),
   about: ai("about", "Professional cleaning tools laid out neatly on a stone surface", "About · tools still life"),
 };

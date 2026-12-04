@@ -57,22 +57,32 @@ export function PageHero({
 }) {
   const dark = tone === "navy";
   const bg = { navy: "bg-navy text-paper on-dark", lime: "bg-lime text-ink", mist: "bg-mist text-ink" }[tone];
+  // The divider between the text panel and the photo: lime on navy, navy on light tones.
+  const line = dark ? "bg-lime" : "bg-navy";
+  const text = (
+    <div className={`relative px-6 pb-14 pt-28 sm:px-10 lg:px-[clamp(40px,5vw,80px)] lg:pb-20 lg:pt-36 ${image ? "flex flex-col justify-center" : "max-w-[1100px]"}`}>
+      {crumbs && <Breadcrumbs items={crumbs} />}
+      <p className={`label mt-6 ${dark ? "text-lime" : "text-ink-soft"}`}>{eyebrow}</p>
+      <h1 className={`display mt-4 max-w-[16ch] ${image ? "text-[clamp(2.4rem,1.2rem+2.6vw,4.1rem)] leading-[1.04]" : "h1"} ${dark ? "text-lime" : ""}`}>{title}</h1>
+      {lead && <div className={`mt-6 max-w-[54ch] text-[1.05rem] leading-relaxed ${dark ? "text-paper/85" : "text-ink-soft"}`}>{lead}</div>}
+      {actions && <div className="mt-8 flex flex-wrap gap-3">{actions}</div>}
+    </div>
+  );
   return (
     <section className="px-[var(--gutter)] pt-[var(--gutter)]">
       <div className={`relative isolate overflow-hidden rounded-[28px] ${bg}`}>
-        {image && (
-          <div className="absolute inset-y-0 right-0 hidden w-[46%] lg:block">
-            <PhotoSlot slot={image} sizes="46vw" priority labelClassName="right-6 top-24" />
-            <div aria-hidden className={`absolute inset-0 ${dark ? "bg-[linear-gradient(90deg,#101c2c_0%,rgb(16_28_44/0.25)_35%,transparent_70%)]" : "bg-[linear-gradient(90deg,var(--color-mist)_0%,transparent_40%)]"}`} />
+        {image ? (
+          <div className="grid lg:min-h-[640px] lg:grid-cols-2">
+            {text}
+            {/* Photo half: a crisp line marks the edge, no gradient fade. */}
+            <div className="relative aspect-[4/3] lg:aspect-auto">
+              <span aria-hidden className={`absolute inset-x-0 top-0 z-10 h-[3px] lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[3px] ${line}`} />
+              <PhotoSlot slot={image} sizes="(min-width:1024px) 50vw, 100vw" priority />
+            </div>
           </div>
+        ) : (
+          text
         )}
-        <div className={`relative px-6 pb-14 pt-28 sm:px-10 lg:px-[clamp(40px,5vw,80px)] lg:pb-20 lg:pt-36 ${image ? "lg:w-[60%]" : "max-w-[1100px]"}`}>
-          {crumbs && <Breadcrumbs items={crumbs} />}
-          <p className={`label mt-6 ${dark ? "text-lime" : "text-ink-soft"}`}>{eyebrow}</p>
-          <h1 className={`display h1 mt-4 max-w-[16ch] ${dark ? "text-lime" : ""}`}>{title}</h1>
-          {lead && <div className={`mt-6 max-w-[54ch] text-[1.05rem] leading-relaxed ${dark ? "text-paper/85" : "text-ink-soft"}`}>{lead}</div>}
-          {actions && <div className="mt-8 flex flex-wrap gap-3">{actions}</div>}
-        </div>
         <div className="hidden md:block">
           <Notch size={84} radius={24}>
             <span aria-hidden className="size-4 rounded-full bg-lime" />
