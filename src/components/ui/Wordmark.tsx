@@ -15,7 +15,7 @@ export function Wordmark({ className = "", tone = "dark" }: { className?: string
       <Mark className="h-[1.45em] w-[1.45em]" a={tone === "light" ? "#ffffff" : "#101c2c"} />
       <span>
         AUVIRA{" "}
-        <span className="font-display font-normal italic tracking-[0.03em] opacity-85">Care</span>
+        <span className="font-display text-[1.14em] font-normal italic leading-none tracking-[0.02em] opacity-85">Care</span>
       </span>
     </span>
   );
