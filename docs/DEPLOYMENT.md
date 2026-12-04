@@ -5,6 +5,12 @@
 2. Add the environment variables below, then deploy.
 3. Without `DATABASE_URL` a preview still works. It uses embedded PGlite in `/tmp`, which is **reset whenever the function cold-starts**: fine for a demo, never for production.
 
+## Supabase (project `auriva`, eu-north-1)
+- **Database:** Vercel connects through the Supavisor *transaction* pooler (`aws-1-eu-north-1.pooler.supabase.com:6543`, user `postgres.<ref>`), because the direct `db.<ref>.supabase.co` host is IPv6-only. The client sets `prepare: false`, as transaction pooling requires.
+- **Migrations** (`drizzle/`) run on the app's first connection. `0001_rls_lockdown` enables row-level security on every table and revokes `anon`/`authenticated` access, so the publishable key and the Data API cannot read or write app data. The app connects as the owner and is unaffected. **Any new table needs the same treatment in its migration.**
+- **Storage:** the private bucket `private` (JPG, PNG, WebP and PDF, up to 10 MB) is also created by `0001`. The server uses the project's secret key (`SUPABASE_SERVICE_ROLE_KEY`). Files are never public; users get 5-minute signed app URLs.
+- Supabase Auth is not used: the app has its own sessions and OTP.
+
 ## Environment variables
 | Variable | Needed for | Notes |
 |---|---|---|
