@@ -11,7 +11,8 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [ ] `OFFICE_ADDRESS`: only if real and public
 - [ ] Coverage areas (Admin → Settings): turn on the live out-of-area check in the booking panel
 - [x] `LAUNCH_SERVICES`: regular, deep, move-out, sofa & carpet, Airbnb turnover. Only these book instantly; everything else goes to `/quote`.
-- [ ] `RATE_CARD`, `CANCELLATION_POLICY`, `DEPOSIT_POLICY`, `SUPPLIES_POLICY`
+- [ ] `RATE_CARD`
+- [x] `CANCELLATION_POLICY`, `DEPOSIT_POLICY`, `SUPPLIES_POLICY`: defaults written (24h free, 50% within 24h, full charge for no-access; full payment before visit, 50% project deposit; team brings supplies). Confirm or edit in Settings.
 - [ ] `RECLEAN_PROMISE` (+ short form): the trust-strip item and `/our-promise` link stay hidden until set
 - [ ] `SIGNATORY_NAME`, `SIGNATORY_TITLE`: who signs quotations and letters (blank shows "Authorised signatory")
 - [ ] `QUOTE_TERMS`, `QUOTE_VALID_DAYS`: standard quotation terms (defaults provided) and validity (30 days)
@@ -32,7 +33,7 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [ ] eTIMS route (direct vs integrator), with the accountant.
 - [ ] ODPC registration, legal review of all policy pages, employment classification for cleaners.
 - [ ] Competitor and keyword research (§18, §13.1): KEYWORD-MAP.md has intent → page only. No volumes have been gathered yet.
-- [ ] **Legal drafts** at `/legal/*` are structured drafts marked "Awaiting legal review". They need a Kenyan advocate.
+- [ ] **Legal documents** at `/legal/*` (terms, cancellation, privacy, cookies, applicant privacy, partner terms) are complete drafts written in AUVIRA CARE's favour (24h claim windows, liability capped at the job price, re-clean as first remedy, 12-month non-solicitation with fee, mediation then Kenyan courts). They still show the "Awaiting legal review" banner and marked "Awaiting legal review". They need a Kenyan advocate.
 - [ ] **Commission rate** (`COMMISSION_RATE`) and routing model (direct teams vs partners).
 - [ ] **Durable database:** previews run on PGlite in `/tmp` and reset on cold start. Production needs `DATABASE_URL`.
 - [x] Staff password change: Admin → Change password. A forgotten password is reset with `npm run create-admin`.

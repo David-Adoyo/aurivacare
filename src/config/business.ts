@@ -60,9 +60,9 @@ export const businessDefaults: BusinessValues = {
   RATE_CARD: null,
   RECLEAN_PROMISE: null, // hidden until set
   RECLEAN_PROMISE_SHORT: null,
-  CANCELLATION_POLICY: null,
-  DEPOSIT_POLICY: null,
-  SUPPLIES_POLICY: null,
+  CANCELLATION_POLICY: "Cancel or reschedule free of charge up to 24 hours before your visit. Within 24 hours, 50% of the visit price is charged. If the team has set off, or cannot get in or start because no one is on site, the full price is charged.",
+  DEPOSIT_POLICY: "Standard bookings are paid in full by M-Pesa once you accept the confirmed price, before the visit. Projects and quotations need a 50% deposit on acceptance to secure the date; the balance is due within 7 days of completion.",
+  SUPPLIES_POLICY: "Our teams bring professional cleaning products and standard equipment. Tell us if you would like us to use your own products, or if any surface needs special care.",
   INSURANCE_COVER: null, // hide insurance claims until set
   ROUTING_MODEL: "admin-mediated",
   COMMISSION_MODEL: null,
