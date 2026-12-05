@@ -11,6 +11,8 @@ export function companyLines(b: Business) {
     name: "AUVIRA",
     lines: [b.str("OFFICE_ADDRESS"), b.str("PHONE"), b.str("SUPPORT_EMAIL"), domain ? `www.${domain.replace(/^www\./, "")}` : null].filter(Boolean) as string[],
     kraPin: b.str("KRA_PIN"),
+    /** Tax documents name the registered business behind the brand. */
+    tradingLine: b.str("LEGAL_ENTITY") ? `AUVIRA is a trading name of ${b.str("LEGAL_ENTITY")}` : null,
     website: domain ? `www.${domain.replace(/^www\./, "")}` : null,
   };
 }
@@ -36,8 +38,9 @@ export function DocPage({ back, children, title, b, note }: { back: { href: stri
 }
 
 /** The A4 sheet: letterhead, content, footer. */
-export function DocSheet({ b, docLabel, reference, children }: { b: Business; docLabel?: string; reference?: string; children: React.ReactNode }) {
+export function DocSheet({ b, docLabel, reference, children, tradingName = false }: { b: Business; docLabel?: string; reference?: string; children: React.ReactNode; tradingName?: boolean }) {
   const c = companyLines(b);
+  const trading = tradingName ? c.tradingLine : null;
   return (
     <article className="doc-print doc-sheet relative isolate mx-auto flex min-h-[297mm] w-full max-w-[210mm] flex-col overflow-hidden bg-white text-[10.5pt] leading-[1.55] text-ink shadow-[var(--shadow-lift)]">
       <Mark className="doc-watermark pointer-events-none absolute left-1/2 top-[54%] -z-10 h-[125mm] w-[125mm] -translate-x-1/2 -translate-y-1/2 opacity-[0.045]" />
@@ -56,6 +59,7 @@ export function DocSheet({ b, docLabel, reference, children }: { b: Business; do
         </div>
         <div className="text-right text-[8.5pt] leading-[1.6] text-ink-soft">
           <p className="text-[9.5pt] font-bold text-ink">{c.name}</p>
+          {trading && <p className="text-[7.5pt] italic">{trading}</p>}
           {c.lines.map((l) => <p key={l}>{l}</p>)}
           {c.kraPin && <p>KRA PIN {c.kraPin}</p>}
         </div>
@@ -73,7 +77,7 @@ export function DocSheet({ b, docLabel, reference, children }: { b: Business; do
       <div className="flex-1 px-[16mm] pb-[8mm] pt-[6mm]">{children}</div>
       <footer className="doc-footer mt-auto flex items-center justify-between gap-6 bg-navy px-[16mm] py-[4.5mm] text-[7.5pt] text-white/80">
         <span>
-          <span className="font-semibold text-white">{c.name}</span>
+          <span className="font-semibold text-white">{trading ?? c.name}</span>
           {c.kraPin && <> · KRA PIN {c.kraPin}</>}
           {c.website && <> · {c.website}</>}
         </span>

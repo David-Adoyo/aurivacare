@@ -109,7 +109,7 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
   };
   const footer = () => {
     page.drawRectangle({ x: 0, y: 0, width: W, height: 30, color: NAVY });
-    text(`${c.name}${c.kraPin ? `  •  KRA PIN ${c.kraPin}` : ""}${c.website ? `  •  ${c.website}` : ""}`, M, 11, { size: 7.5, color: rgb(1, 1, 1) });
+    text(`${c.tradingLine ?? c.name}${c.kraPin ? `  •  KRA PIN ${c.kraPin}` : ""}${c.website ? `  •  ${c.website}` : ""}`, M, 11, { size: 7.5, color: rgb(1, 1, 1) });
     text("Nairobi, Kenya", W - M, 11, { size: 7.5, color: LIME, align: "right" });
   };
 
@@ -121,6 +121,7 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
   text("Professional cleaning. Trusted people. Better spaces.", M, H - 72, { size: 8, color: SOFT });
   let ry = H - 38;
   text(c.name, W - M, ry, { size: 9.5, font: bold, align: "right" });
+  if (c.tradingLine) text(c.tradingLine, W - M, (ry -= 11), { size: 7, color: SOFT, align: "right" });
   for (const l of [...c.lines, ...(c.kraPin ? [`KRA PIN ${c.kraPin}`] : [])]) text(l, W - M, (ry -= 12), { size: 8, color: SOFT, align: "right" });
 
   // Title
@@ -273,7 +274,7 @@ ${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 8px"><tr><td style="background:#C3D12E;border-radius:999px"><a href="${o.button[1]}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:800;color:#101C2C;text-decoration:none">${esc(o.button[0])}</a></td></tr></table>
 <p style="margin:14px 0 0;font-size:13px;line-height:1.55;color:#667080">The ${esc(o.heading.toLowerCase().includes("receipt") ? "receipt" : "invoice")} is attached as a PDF. Questions? Reply to this email${support ? ` or write to ${esc(support)}` : ""}${phone ? `, or call or WhatsApp ${esc(phone)}` : ""}.</p>
 </td></tr>
-<tr><td style="padding:22px 28px;background:#101C2C;color:#c9ced6;font-size:12px;line-height:1.6">${esc(c.name)}${c.kraPin ? ` &middot; KRA PIN ${esc(c.kraPin)}` : ""}<br>Professional cleaning. Trusted people. <span style="color:#C3D12E">Better spaces.</span></td></tr>
+<tr><td style="padding:22px 28px;background:#101C2C;color:#c9ced6;font-size:12px;line-height:1.6">${esc(c.tradingLine ?? c.name)}${c.kraPin ? ` &middot; KRA PIN ${esc(c.kraPin)}` : ""}<br>Professional cleaning. Trusted people. <span style="color:#C3D12E">Better spaces.</span></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

@@ -30,7 +30,7 @@ export default async function ReceiptDocument({ params }: { params: Promise<{ id
   const ref = p.receiptNumber ?? `Receipt for ${inv.number}`;
   return (
     <DocPage b={b} back={back} title={`${ref} AUVIRA receipt`} note={<a href={`/api/documents/receipt/${p.id}`} className="text-sm font-semibold underline underline-offset-4">Download the PDF</a>}>
-      <DocSheet b={b} docLabel="Receipt" reference={ref}>
+      <DocSheet b={b} tradingName docLabel="Receipt" reference={ref}>
         <p className="absolute right-[16mm] top-[40mm] rotate-[-8deg] rounded-[6px] border-[2.5px] border-[#6f7a0f] px-3 py-1 text-[13pt] font-extrabold uppercase tracking-[0.18em] text-[#6f7a0f]">Paid</p>
         <div className="grid grid-cols-[1.3fr_1fr] gap-[10mm]">
           <div>

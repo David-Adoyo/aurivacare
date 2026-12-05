@@ -10,6 +10,7 @@ import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
 import { customerEmailCopy } from "@/server/actions/billing";
 import { formatDate, formatKES, maskPhone } from "@/lib/format";
 import { T } from "@/components/ui/T";
+import { getBusiness } from "@/server/business";
 import { Wordmark } from "@/components/ui/Wordmark";
 
 export const metadata: Metadata = { title: "Invoice", robots: { index: false } };
@@ -18,6 +19,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const u = await requireRole("customer", "/account");
   const { id } = await params;
   const db = await getDb();
+  const b = await getBusiness();
   const [inv] = await db.select().from(schema.invoices).where(and(eq(schema.invoices.id, id), eq(schema.invoices.customerId, u.id)));
   if (!inv) notFound();
   const [lines, payments, [booking]] = await Promise.all([
@@ -37,6 +39,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <div className="text-[1.3rem]"><Wordmark /></div>
             <div className="text-right text-sm">
               <p className="font-semibold">AUVIRA</p>
+              {b.str("LEGAL_ENTITY") && <p className="text-xs italic text-ink-soft">AUVIRA is a trading name of {b.str("LEGAL_ENTITY")}</p>}
               <p className="text-ink-soft">KRA PIN <T k="KRA_PIN" /></p>
               <p className="text-ink-soft"><T k="SUPPORT_EMAIL" /></p>
             </div>
