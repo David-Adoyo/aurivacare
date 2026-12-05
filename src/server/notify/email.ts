@@ -6,7 +6,7 @@ import "server-only";
  * Table layout + inline styles so it renders in Gmail, Outlook and phones.
  */
 
-const NAVY = "#101C2C", LIME = "#C3D12E", INK = "#22262e", SOFT = "#667080", MIST = "#f3f5f7";
+const NAVY = "#101C2C", LIME = "#C3D12E", SOFT = "#667080", MIST = "#f3f5f7";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 
