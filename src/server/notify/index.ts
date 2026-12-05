@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb, schema } from "../db";
+import { emailFor } from "./email";
 
 /**
  * Notification providers behind one interface. Every message is also stored
@@ -19,6 +20,9 @@ type Msg = {
   html?: string;
   attachments?: Attachment[];
   replyTo?: string | null;
+  /** One-time codes: shown large in the email, never stored in the outbox. */
+  code?: string;
+  minutes?: number;
 };
 
 interface Provider {
@@ -68,6 +72,15 @@ function providerFor(channel: Channel): Provider | null {
   return null;
 }
 
+async function supportEmail(): Promise<string | null> {
+  try {
+    const { getBusiness } = await import("../business");
+    return (await getBusiness()).str("SUPPORT_EMAIL") ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function channelLive(channel: Channel): boolean {
   return providerFor(channel) !== null;
 }
@@ -76,6 +89,11 @@ export async function notify(m: Msg): Promise<{ status: string; error?: string }
   const db = await getDb();
   let status = "simulated";
   let providerRef: string | undefined;
+  if (m.channel === "email" && !m.html) {
+    const e = emailFor(m.template, m.subject ?? "AUVIRA", m.body, { code: m.code, minutes: m.minutes });
+    m = { ...m, subject: e.subject, html: e.html, body: e.text };
+  }
+  if (m.channel === "email" && m.replyTo === undefined) m = { ...m, replyTo: await supportEmail() };
   const p = m.to ? providerFor(m.channel) : null;
   if (p) {
     try {
@@ -87,7 +105,10 @@ export async function notify(m: Msg): Promise<{ status: string; error?: string }
       providerRef = (e as Error).message;
     }
   } else if (m.channel === "in_app") status = "sent";
-  const { userId, to, channel, template, subject, body } = m;
+  const { userId, to, channel, template } = m;
+  // Never keep a one-time code in the outbox.
+  const redact = (t?: string) => (m.code && t ? t.split(m.code).join("••••••") : t);
+  const subject = redact(m.subject), body = redact(m.body)!;
   await db.insert(schema.notifications).values({ userId, to, channel, template, subject, body, status, providerRef });
   return { status, error: status === "failed" ? providerRef : undefined };
 }

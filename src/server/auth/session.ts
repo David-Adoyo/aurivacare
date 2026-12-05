@@ -8,6 +8,7 @@ import { getDb, schema } from "../db";
 import { hmac, otpCode, safeEqual, sha256, token } from "../crypto";
 import { rateLimit } from "../ratelimit";
 import { audit } from "../audit";
+import { welcomeEmail } from "../notify/email";
 import { notify, channelLive } from "../notify";
 import { can, isStaffRole, type Action, type Resource, type Role } from "./permissions";
 
@@ -151,6 +152,8 @@ export async function issueOtp(target: string, purpose: "login" | "staff_mfa"): 
     template: `otp_${purpose}`,
     subject: "Your AUVIRA verification code",
     body: `Your AUVIRA code is ${code}. It expires in ${OTP_TTL_MIN} minutes. Never share it.`,
+    code,
+    minutes: OTP_TTL_MIN,
   });
   const sandbox = process.env.APP_ENV !== "production" && !channelLive(channel);
   return sandbox ? { ok: true, sandboxCode: code } : { ok: true };
@@ -185,6 +188,10 @@ export async function upsertVerifiedUser(target: string, role: Role, name?: stri
       .values(byEmail ? { email: target, name: name ?? null } : { phone: target, name: name ?? null })
       .returning();
     await audit({ id: u.id, roles: [role] }, "create", "user", u.id, { via: "otp" });
+    if (byEmail && grant && !isStaffRole(role) && role !== "employee") {
+      const w = welcomeEmail(role, name);
+      await notify({ userId: u.id, to: target, channel: "email", template: "welcome", subject: w.subject, body: w.text, html: w.html });
+    }
   } else if (name && !u.name) {
     await db.update(schema.users).set({ name }).where(eq(schema.users.id, u.id));
   }
