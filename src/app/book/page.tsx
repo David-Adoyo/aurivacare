@@ -7,6 +7,7 @@ import { getBusiness } from "@/server/business";
 import { getSession } from "@/server/auth/session";
 import { todayNairobi } from "@/lib/format";
 import { SandboxNote } from "@/components/app/ui";
+import { getPricing } from "@/server/pricing";
 
 export const metadata: Metadata = { title: "Book a clean", robots: { index: false } };
 export const instant = false;
@@ -30,7 +31,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         <header className="mb-10 mt-6 max-w-2xl">
           <p className="label text-ink-soft">Book a clean</p>
           <h1 className="display h2 mt-3">{svc ? svc.service.name : "Tell us about the space."}</h1>
-          <p className="mt-4 text-ink-soft">Four short steps. We confirm your price and team before anything is charged.</p>
+          <p className="mt-4 text-ink-soft">Four short steps. You see your price as you go, and nothing is charged until you accept it.</p>
         </header>
         {!b.launchListSet() && (
           <div className="mb-6">
@@ -38,6 +39,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           </div>
         )}
         <BookingWizard
+          pricing={await getPricing()}
           services={services}
           minDate={todayNairobi(lead)}
           signedIn={!!user}

@@ -191,6 +191,7 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin/complaints", label: "Complaints", resource: "complaints", group: "Customers" },
   { href: "/admin/support", label: "Support inbox", resource: "support", group: "Customers" },
   { href: "/admin/letters", label: "Letter templates", resource: "letters", group: "System" },
+  { href: "/admin/pricing", label: "Pricing", resource: "settings", group: "System" },
   { href: "/admin/settings", label: "Settings", resource: "settings", group: "System" },
   { href: "/admin/seo", label: "SEO manager", resource: "seo", group: "System" },
   { href: "/admin/flags", label: "Feature flags", resource: "flags", group: "System" },

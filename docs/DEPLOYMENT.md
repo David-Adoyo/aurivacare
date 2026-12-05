@@ -89,3 +89,11 @@ Resend domain `auvira.co.ke` (eu-west-1) is created; `EMAIL_FROM=AUVIRA <no-repl
 | Resend SPF | CNAME | `send` | `send.forge.rmta.net` |
 | DMARC | TXT | `_dmarc` | `v=DMARC1; p=none;` |
 | Mailboxes | MX (and SPF TXT) | `@` | from the mailbox provider used for support@ and info@ |
+
+## Automatic pricing
+- Engine: `src/lib/pricing.ts` (shared by the booking form and the server). Price = (cleaner-hours × cost per hour + supplies) × (1 + margin), plus add-ons, travel zone fee and weekend surcharge, rounded up, never below the service minimum.
+- Cleaner-hours come from the service rule: base hours + hours per bedroom/bathroom, or m² ÷ m²-per-hour, or hours per sofa seat; × condition (light/normal/heavy) and × empty-property factor.
+- Ordinary jobs are priced **instantly** (booking goes straight to "quoted" for the customer to accept). Heavy condition, jobs over the instant limits, commercial/construction premises and services without "Instant" get an **estimate** that staff confirm on the booking page, where the breakdown and the reason are shown.
+- Contracts: the admin contract page suggests a price per visit (one-time price less the frequency discount).
+- All numbers are **starter values**, edited in Admin → System → Pricing (stored in `pricing_config`), with a "Try a price" calculator, a reset, and a report comparing estimated and actual visit length once teams check in and out.
+- Migration `0006_pricing` adds `pricing_config` and booking columns (`condition`, `empty_property`, `seats`, `price_breakdown`, `price_source`). The old per-service rate card in Settings is replaced by this page.

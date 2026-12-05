@@ -1,26 +1,26 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { guard } from "@/server/auth/guard";
 import { can } from "@/server/auth/permissions";
 import { Forbidden } from "@/components/app/Forbidden";
-import { Card, CardTitle, PageHead, Pill } from "@/components/app/ui";
+import { Card, CardTitle, PageHead } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
 import { Checks, Input, Textarea } from "@/components/app/fields";
-import { adminArea, adminBusiness, adminServiceSetting } from "@/server/actions/admin";
+import { adminArea, adminBusiness } from "@/server/actions/admin";
 import { families } from "@/config/services";
 import { BUSINESS_FIELDS, missingRequired, REQUIRED_TOKENS } from "@/config/business";
 import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = { title: "Settings · Admin", robots: { index: false } };
 
-const kes = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
 
 export default async function AdminSettings() {
   const u = await guard("settings");
   if (!u) return <Forbidden />;
   const db = await getDb();
-  const [settings, areas] = await Promise.all([db.select().from(schema.serviceSettings), db.select().from(schema.serviceAreas).orderBy(asc(schema.serviceAreas.name))]);
+  const areas = await db.select().from(schema.serviceAreas).orderBy(asc(schema.serviceAreas.name));
   const write = can(u.roles, "settings", "write");
   const b = await getBusiness();
   const isBookable = b.isBookable;
@@ -34,7 +34,7 @@ export default async function AdminSettings() {
   return (
     <>
       <PageHead eyebrow="System" title="Settings">
-        Your business details, instant booking, prices and coverage. Saving updates the public website straight away.
+        Your business details, instant booking and coverage. Prices are in Pricing. Saving updates the public website straight away.
       </PageHead>
       {missing.length > 0 ? (
         <div role="status" className="mb-6 rounded-[14px] border border-dashed border-danger/50 bg-danger/5 px-4 py-3 text-sm">
@@ -66,36 +66,19 @@ export default async function AdminSettings() {
       </Card>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
-          <CardTitle>Rate card (KES)</CardTitle>
-          <p className="-mt-2 mb-4 text-sm text-ink-soft">Indicative prices that operations confirms. Leave a service blank to keep it &ldquo;price on quote&rdquo;.</p>
-          <div className="grid gap-5">
+          <CardTitle>Prices</CardTitle>
+          <p className="-mt-2 text-sm text-ink-soft">
+            Bookings are priced automatically from labour, supplies, margin, add-ons and travel zones. Set those numbers, and try prices, in{" "}
+            <Link href="/admin/pricing" className="font-semibold text-ink underline underline-offset-4">Pricing</Link>.
+          </p>
+          <div className="mt-4 grid gap-2">
             {families.map((f) => (
-              <div key={f.slug}>
-                <h3 className="mb-2 text-sm font-bold">{f.name}</h3>
-                <div className="grid gap-2">
-                  {f.services.map((s) => {
-                    const r = settings.find((x) => x.slug === s.slug);
-                    return (
-                      <ActionForm key={s.slug} action={adminServiceSetting} className="grid items-end gap-2 rounded-[14px] bg-mist p-3 sm:grid-cols-[1.4fr_repeat(4,1fr)_auto]">
-                        <input type="hidden" name="slug" value={s.slug} />
-                        <div className="text-sm">
-                          <p className="font-semibold">{s.name}</p>
-                          <p className="mt-1 flex gap-1">
-                            {s.quoteOnly ? <Pill>Quote only</Pill> : isBookable(s.slug) ? <Pill tone="success">Bookable</Pill> : <Pill>Not launched</Pill>}
-                            {s.regulated && <Pill tone="danger">Licensed referral</Pill>}
-                          </p>
-                          <input type="hidden" name="bookable" value={isBookable(s.slug) ? "on" : ""} />
-                        </div>
-                        <Input name="base" label="Base" defaultValue={kes(r?.baseCents)} inputMode="decimal" disabled={!write || s.quoteOnly} />
-                        <Input name="perBedroom" label="/ bedroom" defaultValue={kes(r?.perBedroomCents)} inputMode="decimal" disabled={!write || s.quoteOnly} />
-                        <Input name="perBathroom" label="/ bathroom" defaultValue={kes(r?.perBathroomCents)} inputMode="decimal" disabled={!write || s.quoteOnly} />
-                        <Input name="perSqm" label="/ m²" defaultValue={kes(r?.perSqmCents)} inputMode="decimal" disabled={!write || s.quoteOnly} />
-                        {write && !s.quoteOnly ? <SubmitButton className="btn btn-ghost !min-h-11 text-xs">Save</SubmitButton> : <span />}
-                      </ActionForm>
-                    );
-                  })}
-                </div>
-              </div>
+              <p key={f.slug} className="text-sm">
+                <span className="font-semibold">{f.name}:</span>{" "}
+                {f.services.map((sv, i) => (
+                  <span key={sv.slug} className="text-ink-soft">{i ? ", " : ""}{sv.name} {sv.quoteOnly || sv.regulated ? "(quote)" : isBookable(sv.slug) ? "(bookable)" : "(not launched)"}</span>
+                ))}
+              </p>
             ))}
           </div>
         </Card>

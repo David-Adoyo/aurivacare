@@ -11,7 +11,7 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [ ] `OFFICE_ADDRESS`: only if real and public
 - [ ] Coverage areas (Admin → Settings): turn on the live out-of-area check in the booking panel
 - [x] `LAUNCH_SERVICES`: regular, deep, move-out, sofa & carpet, Airbnb turnover. Only these book instantly; everything else goes to `/quote`.
-- [ ] `RATE_CARD`
+- [ ] Pricing (Admin → Pricing): starter numbers in use (KES 350 per cleaner-hour, 60% margin, zone fees 300/500/800, 10% weekend). Replace with real costs, timings, add-on prices and zones.
 - [x] `CANCELLATION_POLICY`, `DEPOSIT_POLICY`, `SUPPLIES_POLICY`: defaults written (24h free, 50% within 24h, full charge for no-access; full payment before visit, 50% project deposit; team brings supplies). Confirm or edit in Settings.
 - [ ] `RECLEAN_PROMISE` (+ short form): the trust-strip item and `/our-promise` link stay hidden until set
 - [ ] `SIGNATORY_NAME`, `SIGNATORY_TITLE`: who signs quotations and letters (blank shows "Authorised signatory")

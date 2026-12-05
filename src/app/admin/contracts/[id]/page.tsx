@@ -13,6 +13,8 @@ import { adminContractBill, adminContractStatus, adminContractVisits, adminOffer
 import { findService } from "@/config/services";
 import { formatDate, formatKES, maskPhone, todayNairobi } from "@/lib/format";
 import { TIME_WINDOWS } from "@/lib/schemas";
+import { priceContractVisit } from "@/lib/pricing";
+import { getPricing } from "@/server/pricing";
 import { CONTRACT_FREQUENCIES, CONTRACT_STATUS_LABEL, CONTRACT_TERMS, WEEKDAYS, accessLabel, frequencyOf, monthlyFromVisit } from "@/lib/contracts";
 
 export const metadata: Metadata = { title: "Contract · Admin", robots: { index: false } };
@@ -36,6 +38,9 @@ export default async function AdminContract({ params }: { params: Promise<{ id: 
   const contact = can(u.roles, "customer_contact", "read");
   const phone = (p: string | null) => (p ? (contact ? p : maskPhone(p)) : null);
   const service = findService(c.serviceSlug)?.service.name ?? c.serviceSlug;
+  const suggested = priceContractVisit(await getPricing(), {
+    serviceSlug: c.serviceSlug, propertyType: c.propertyType, bedrooms: c.bedrooms, bathrooms: c.bathrooms, sizeSqm: c.sizeSqm, area: c.area, frequency: c.frequency,
+  });
   const today = todayNairobi(0);
   const nextMonth = (() => {
     const d = new Date(`${today}T00:00:00Z`);
@@ -126,7 +131,13 @@ export default async function AdminContract({ params }: { params: Promise<{ id: 
               <CardTitle>{c.status === "offered" ? "Update and resend the contract" : "Price and send the contract"}</CardTitle>
               <ActionForm action={adminOfferContract} className="grid gap-4">
                 <input type="hidden" name="contractId" value={c.id} />
-                <Input name="visitPrice" label="Price per visit (KES)" required inputMode="decimal" defaultValue={c.visitCents ? String(c.visitCents / 100) : undefined} />
+                {suggested && (
+                  <p className="rounded-[14px] bg-mist px-4 py-3 text-sm">
+                    Pricing rules suggest <span className="font-semibold">{formatKES(suggested.visitKes * 100)} per visit</span>: one-time price {formatKES(suggested.oneTimeKes * 100)}
+                    {suggested.discountPct ? ` less ${suggested.discountPct}% for ${frequencyOf(c.frequency)?.label.toLowerCase() ?? "this frequency"}` : ""}. Team of {suggested.team}, about {suggested.durationHours} h.
+                  </p>
+                )}
+                <Input name="visitPrice" label="Price per visit (KES)" required inputMode="decimal" defaultValue={c.visitCents ? String(c.visitCents / 100) : suggested ? String(suggested.visitKes) : undefined} />
                 <Select name="frequency" label="How often" required defaultValue={c.frequency} options={CONTRACT_FREQUENCIES.map(({ value, label }) => ({ value, label }))} />
                 <Checks name="visitDays" label="Visit days" options={[...WEEKDAYS]} defaultValues={c.visitDays} />
                 <div className="grid gap-4 sm:grid-cols-2">

@@ -11,6 +11,7 @@ import { acceptPrice, cancelMyBooking, leaveReview, raiseComplaint, rescheduleMy
 import { findService } from "@/config/services";
 import { formatDate, formatKES, humanise, todayNairobi } from "@/lib/format";
 import { TIME_WINDOWS } from "@/lib/schemas";
+import { PriceBreakdown } from "@/components/app/PriceBreakdown";
 import { T } from "@/components/ui/T";
 
 const CONTRACT_BASE = "/account/contracts";
@@ -37,7 +38,11 @@ export default async function BookingDetail({ params, searchParams }: { params: 
       {sp.new && (
         <div role="status" className="mb-6 rounded-[20px] bg-lime p-5 sm:p-6">
           <p className="display text-[1.6rem]">Booking received: {b.ref}</p>
-          <p className="mt-1 text-sm">We will confirm your price and time <T k="CONFIRM_SLA" fallback="shortly" />. Nothing is charged until you accept.</p>
+          {b.status === "quoted" && b.priceSource === "instant" ? (
+            <p className="mt-1 text-sm">Your price is confirmed. Accept it below to get your invoice and pay by M-Pesa. We will confirm your team and arrival time.</p>
+          ) : (
+            <p className="mt-1 text-sm">We will check your price and confirm it, with your time, <T k="CONFIRM_SLA" fallback="shortly" />. Nothing is charged until you accept.</p>
+          )}
         </div>
       )}
       <PageHead eyebrow={`Booking ${b.ref}`} title={svc?.service.name ?? humanise(b.serviceSlug)} actions={<Status s={b.status} />} />
@@ -47,6 +52,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             <Card className="!bg-navy text-paper on-dark ring-0">
               <p className="label text-lime">Your confirmed price</p>
               <p className="display mt-2 text-[2.6rem]">{formatKES(b.priceCents)}</p>
+              {b.priceBreakdown && b.priceSource === "instant" && <div className="mt-4 max-w-md"><PriceBreakdown p={b.priceBreakdown} dark showReview={false} /></div>}
               {b.depositCents ? <p className="mt-1 text-sm text-paper/80">Deposit to secure the date: {formatKES(b.depositCents)}</p> : null}
               <ActionForm action={acceptPrice} className="mt-5">
                 <input type="hidden" name="bookingId" value={b.id} />
@@ -65,7 +71,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
                 ["On site", b.onsiteName ? `${b.onsiteName}${b.onsitePhone ? `, ${b.onsitePhone}` : ""}` : b.onsiteConfirmed ? `${b.contactName} (customer)` : "Not confirmed"],
                 ["Add-ons", b.addons.length ? b.addons.join(", ") : "None"],
                 ["Instructions", b.instructions],
-                ["Price", b.status === "submitted" ? "Being confirmed by our team" : formatKES(b.priceCents)],
+                ["Price", b.status === "submitted" ? (b.priceCents ? `Estimate ${formatKES(b.priceCents)}, being confirmed by our team` : "Being confirmed by our team") : formatKES(b.priceCents)],
                 ["Invoice", invoice ? <Link key="i" className="underline" href={`/account/invoices/${invoice.id}`}>{invoice.number}</Link> : "Issued when you accept the price"],
               ]}
             />

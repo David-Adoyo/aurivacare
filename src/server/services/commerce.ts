@@ -9,6 +9,8 @@ import { rateLimit } from "../ratelimit";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
 import { findService } from "@/config/services";
 import { formatKES } from "@/lib/format";
+import { priceJob } from "@/lib/pricing";
+import { getPricing } from "../pricing";
 import type { bookingSchema, quoteSchema } from "@/lib/schemas";
 import type { z } from "zod";
 
@@ -29,19 +31,6 @@ type Owner = { id: string; roles: string[] };
 
 /* ───────────── Pricing ───────────── */
 
-/** Indicative price from the admin rate card. `null` means "price on quote". */
-export async function estimateCents(slug: string, p: { bedrooms?: number; bathrooms?: number; sizeSqm?: number }): Promise<number | null> {
-  const db = await getDb();
-  const [r] = await db.select().from(schema.serviceSettings).where(eq(schema.serviceSettings.slug, slug));
-  if (!r || r.baseCents == null) return null;
-  return (
-    r.baseCents +
-    (r.perBedroomCents ?? 0) * (p.bedrooms ?? 0) +
-    (r.perBathroomCents ?? 0) * (p.bathrooms ?? 0) +
-    (r.perSqmCents ?? 0) * (p.sizeSqm ?? 0)
-  );
-}
-
 /* ───────────── Bookings ───────────── */
 
 export async function createBooking(user: Owner, input: z.output<typeof bookingSchema>) {
@@ -49,7 +38,23 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
   if (!found) throw new DomainError("That service is not available.");
   if (found.service.quoteOnly || found.service.regulated) throw new DomainError("This service needs a site assessment. Please request a quote.", "quote_only");
   const db = await getDb();
-  const priceCents = await estimateCents(input.serviceSlug, input);
+  // Server-side price from the pricing engine; the browser's live price is only a preview.
+  const price = priceJob(await getPricing(), {
+    serviceSlug: input.serviceSlug,
+    propertyType: input.propertyType,
+    bedrooms: input.bedrooms,
+    bathrooms: input.bathrooms,
+    sizeSqm: input.sizeSqm,
+    seats: input.seats,
+    condition: input.condition,
+    empty: input.empty,
+    addons: input.addons,
+    area: input.area,
+    date: input.flexible ? null : input.date,
+  });
+  // Flexible dates are priced as weekdays; a weekend slot chosen later is re-priced by staff.
+  const instant = !!price && price.review.length === 0;
+  const priceCents = price ? price.totalKes * 100 : null;
   const [b] = await db
     .insert(schema.bookings)
     .values({
@@ -63,6 +68,9 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
       bedrooms: input.bedrooms ?? null,
       bathrooms: input.bathrooms ?? null,
       sizeSqm: input.sizeSqm ?? null,
+      seats: input.seats ?? null,
+      condition: input.condition,
+      emptyProperty: input.empty,
       frequency: input.frequency,
       date: input.date ?? null,
       flexible: input.flexible,
@@ -75,10 +83,17 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
       onsiteConfirmed: input.onsiteConfirmed,
       onsiteName: input.onsiteName || null,
       onsitePhone: input.onsitePhone && input.onsitePhone !== "invalid" ? input.onsitePhone : null,
-      priceCents, // indicative only until confirmed by operations
+      priceCents, // instant price, or an estimate until operations confirms it
+      priceBreakdown: price,
+      priceSource: price ? (instant ? "instant" : "estimate") : null,
     })
     .returning();
   await recordStatus(user, "booking", b.id, null, "submitted");
+  if (instant && priceCents) {
+    // Ordinary job: the price shown in the form is confirmed straight away.
+    await transitionBooking(user, b.id, "quoted", `Instant price ${formatKES(priceCents)}`);
+    b.status = "quoted";
+  }
   if (input.frequency !== "one_time") {
     const [plan] = await db
       .insert(schema.recurringPlans)
@@ -90,7 +105,9 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
     { id: user.id, phone: input.contactPhone, email: input.contactEmail },
     "booking_received",
     `Booking ${b.ref} received`,
-    `We have your ${found.service.name.toLowerCase()} request (${b.ref}). We will confirm the price and time before anything is charged.`,
+    instant && priceCents
+      ? `Your ${found.service.name.toLowerCase()} booking ${b.ref} is priced at ${formatKES(priceCents)}. Accept it in your account to get your invoice and pay by M-Pesa.`
+      : `We have your ${found.service.name.toLowerCase()} request (${b.ref}). We will confirm the price and time before anything is charged.`,
   );
   return b;
 }
@@ -117,7 +134,7 @@ export async function priceBooking(actor: Actor, bookingId: string, priceCents: 
   if (!Number.isInteger(priceCents) || priceCents <= 0) throw new DomainError("Enter a price above zero.");
   if (depositCents != null && (depositCents < 0 || depositCents > priceCents)) throw new DomainError("The deposit must be between zero and the price.");
   const db = await getDb();
-  await db.update(schema.bookings).set({ priceCents, depositCents }).where(eq(schema.bookings.id, bookingId));
+  await db.update(schema.bookings).set({ priceCents, depositCents, priceSource: "staff" }).where(eq(schema.bookings.id, bookingId));
   const b = await transitionBooking(actor, bookingId, "quoted", `Price ${formatKES(priceCents)}`);
   await notify({
     userId: b.customerId,

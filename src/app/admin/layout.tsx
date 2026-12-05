@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const groups = [...new Set(items.map((i) => i.group))];
   return (
     <div className="min-h-screen bg-mist pt-16">
-      <div className="mx-auto grid max-w-[1680px] lg:grid-cols-[248px_1fr]">
+      <div className="mx-auto grid max-w-[1680px] lg:grid-cols-[248px_minmax(0,1fr)]">
         <aside className="border-b border-line bg-paper lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="p-5">
             <p className="label text-ink-soft">Admin</p>

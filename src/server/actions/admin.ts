@@ -332,14 +332,6 @@ export async function adminMessage(_: ActionState, fd: FormData): Promise<Action
 }
 
 /* System */
-export async function adminServiceSetting(_: ActionState, fd: FormData): Promise<ActionState> {
-  const u = await requireStaff("settings", "write");
-  const db = await getDb();
-  const v = { bookable: fd.get("bookable") === "on", baseCents: cents(fd, "base"), perBedroomCents: cents(fd, "perBedroom"), perBathroomCents: cents(fd, "perBathroom"), perSqmCents: cents(fd, "perSqm"), updatedAt: new Date() };
-  await db.insert(schema.serviceSettings).values({ slug: str(fd, "slug"), ...v }).onConflictDoUpdate({ target: schema.serviceSettings.slug, set: v });
-  await audit(u, "update", "service_setting", str(fd, "slug"), v);
-  return ok("Rate card saved.", "/admin/settings");
-}
 /** Letter wording (Admin → Letters). Saved wording replaces the default template. */
 export async function adminLetterTemplate(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff("letters", "write");

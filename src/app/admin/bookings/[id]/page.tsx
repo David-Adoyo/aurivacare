@@ -14,7 +14,9 @@ import { adminMoveBooking, adminPriceBooking, revealContact } from "@/server/act
 import { findService } from "@/config/services";
 import { formatDate, formatKES, humanise, maskPhone, maskEmail } from "@/lib/format";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
-import { estimateCents } from "@/server/services/commerce";
+import { priceJob, type Condition } from "@/lib/pricing";
+import { getPricing } from "@/server/pricing";
+import { PriceBreakdown } from "@/components/app/PriceBreakdown";
 
 const CONTRACT_BASE = "/admin/contracts";
 
@@ -32,7 +34,13 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
   const canReveal = can(u.roles, "customer_contact", "reveal");
   const canWrite = can(u.roles, "bookings", "write");
   const next = BOOKING_TRANSITIONS[b.status as BookingStatus] ?? [];
-  const indicative = await estimateCents(b.serviceSlug, { bedrooms: b.bedrooms ?? 0, bathrooms: b.bathrooms ?? 0, sizeSqm: b.sizeSqm ?? 0 });
+  // Today's rules applied to this booking (the stored breakdown is what the customer saw).
+  const current = priceJob(await getPricing(), {
+    serviceSlug: b.serviceSlug, propertyType: b.propertyType, bedrooms: b.bedrooms, bathrooms: b.bathrooms, sizeSqm: b.sizeSqm, seats: b.seats,
+    condition: (b.condition as Condition | null) ?? "normal", empty: b.emptyProperty, addons: b.addons, area: b.area, date: b.date,
+  });
+  const shown = b.priceBreakdown ?? current;
+  const indicative = current ? current.totalKes * 100 : null;
   return (
     <>
       <PageHead eyebrow={`Booking ${b.ref}`} title={findService(b.serviceSlug)?.service.name ?? humanise(b.serviceSlug)} actions={<Status s={b.status} />} />
@@ -44,13 +52,13 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
               items={[
                 ["Area", b.area],
                 ["Address", fullContact ? b.address : "Hidden for your role"],
-                ["Property", [b.propertyType, b.bedrooms != null && `${b.bedrooms} bed`, b.bathrooms != null && `${b.bathrooms} bath`, b.sizeSqm && `${b.sizeSqm} m²`].filter(Boolean).join(" · ")],
+                ["Property", [b.propertyType, b.bedrooms != null && `${b.bedrooms} bed`, b.bathrooms != null && `${b.bathrooms} bath`, b.sizeSqm && `${b.sizeSqm} m²`, b.seats && `${b.seats} seats`, b.condition && b.condition !== "normal" && `${b.condition} condition`, b.emptyProperty && "empty"].filter(Boolean).join(" · ")],
                 ["When", `${b.date ? formatDate(b.date) : "Flexible"}${b.timeWindow ? ` · ${b.timeWindow}` : ""}`],
                 [b.contractId ? "Contract" : "Frequency", b.contractId ? <Link key="c" href={`${CONTRACT_BASE}/${b.contractId}`} className="underline underline-offset-4">Regular cleaning visit</Link> : "One-time"],
                 ["On site", b.onsiteName ? `${b.onsiteName}${b.onsitePhone ? `, ${fullContact ? b.onsitePhone : maskPhone(b.onsitePhone)}` : ""}` : b.onsiteConfirmed ? "The customer" : "Not confirmed"],
                 ["Add-ons", b.addons.join(", ") || "None"],
                 ["Instructions", b.instructions],
-                ["Price", formatKES(b.priceCents)],
+                ["Price", `${formatKES(b.priceCents)}${b.priceSource === "instant" ? " (instant price)" : b.priceSource === "estimate" ? " (estimate, not yet confirmed)" : b.priceSource === "staff" ? " (set by staff)" : ""}`],
                 ["Deposit", formatKES(b.depositCents)],
               ]}
             />
@@ -71,7 +79,17 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
           {canWrite && ["submitted", "under_review", "quoted"].includes(b.status) && (
             <Card>
               <CardTitle>Confirm price</CardTitle>
-              <p className="mb-4 text-xs text-ink-soft">Rate card suggests {indicative != null ? formatKES(indicative) : "nothing (no rate card set for this service)"}.</p>
+              {shown ? (
+                <div className="mb-4 rounded-[14px] bg-mist p-4">
+                  <p className="label mb-2 text-ink-soft">{b.priceBreakdown ? "Price worked out at booking" : "Suggested by pricing rules"}</p>
+                  <PriceBreakdown p={shown} />
+                  {b.priceBreakdown && current && current.totalKes !== b.priceBreakdown.totalKes && (
+                    <p className="mt-2 text-xs text-ink-soft">With today&apos;s pricing rules: {formatKES(current.totalKes * 100)}.</p>
+                  )}
+                </div>
+              ) : (
+                <p className="mb-4 text-xs text-ink-soft">This service has no pricing rule; set the price from the details. Rules are in Admin → Pricing.</p>
+              )}
               <ActionForm action={adminPriceBooking} className="grid gap-4">
                 <input type="hidden" name="id" value={b.id} />
                 <Input name="price" label="Price (KES)" required inputMode="decimal" defaultValue={b.priceCents ? String(b.priceCents / 100) : indicative ? String(indicative / 100) : undefined} />

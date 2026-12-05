@@ -5,6 +5,7 @@
  * Money: integer minor units (cents) + currency code. Time: timestamptz (UTC).
  * Every table with demo seed rows has `is_demo` so production can exclude them.
  */
+import type { PriceResult } from "@/lib/pricing";
 import {
   boolean,
   index,
@@ -128,6 +129,14 @@ export const serviceSettings = pgTable("service_settings", {
   updatedAt: updatedAt(),
 });
 
+/** Pricing rules edited in Admin → Pricing; one row ("current") overriding the starter numbers in src/lib/pricing.ts. */
+export const pricingConfig = pgTable("pricing_config", {
+  id: text("id").primaryKey(),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+  updatedBy: text("updated_by"),
+  updatedAt: updatedAt(),
+});
+
 /** Business details edited in Admin → Settings (key = TokenKey). */
 export const businessSettings = pgTable("business_settings", {
   key: text("key").primaryKey(),
@@ -231,6 +240,9 @@ export const bookings = pgTable(
     bedrooms: integer("bedrooms"),
     bathrooms: integer("bathrooms"),
     sizeSqm: integer("size_sqm"),
+    seats: integer("seats"),
+    condition: text("condition"), // light | normal | heavy
+    emptyProperty: boolean("empty_property").notNull().default(false),
     frequency: text("frequency").notNull().default("one_time"),
     date: text("date"), // YYYY-MM-DD (Africa/Nairobi)
     timeWindow: text("time_window"),
@@ -242,6 +254,9 @@ export const bookings = pgTable(
     contactEmail: text("contact_email"),
     priceCents: integer("price_cents"),
     depositCents: integer("deposit_cents"),
+    /** Engine output at booking time: lines, hours, team, review reasons. */
+    priceBreakdown: jsonb("price_breakdown").$type<PriceResult>(),
+    priceSource: text("price_source"), // instant | estimate | staff
     currency: text("currency").notNull().default("KES"),
     assignedEmployeeId: text("assigned_employee_id"),
     workOrderId: text("work_order_id"),
