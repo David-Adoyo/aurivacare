@@ -76,3 +76,16 @@ Vercel issues the HTTPS certificate on its own once the records resolve. Then se
 - support@auvira.co.ke (customer support; printed on documents) and info@auvira.co.ke (general enquiries) are shown on the site. They are edited in Admin → Settings → Contact.
 - The mailboxes are not set up yet: until they are, mail sent to them is lost. Create them with the email host for auvira.co.ke (its MX records go in the same DNS zone as above).
 - To send email from the platform (sign-in codes, invoices), verify auvira.co.ke in Resend and set `EMAIL_FROM`, e.g. `AUVIRA <no-reply@auvira.co.ke>`, with `RESEND_API_KEY` in Vercel.
+
+## All DNS records for auvira.co.ke
+Resend domain `auvira.co.ke` (eu-west-1) is created; `EMAIL_FROM=AUVIRA <no-reply@auvira.co.ke>` is set in Vercel. Add every record below at the DNS host, then click Verify in Resend and add `RESEND_API_KEY` (a sending key from Resend) in Vercel → Settings → Environment Variables, and redeploy.
+
+| Purpose | Type | Name | Value |
+|---|---|---|---|
+| Website | A | `@` | `216.198.79.1` |
+| Website | CNAME | `www` | `94b08e43a6255231.vercel-dns-017.com.` |
+| Resend DKIM | TXT | `resend._domainkey` | the `p=MIGf…` key shown in Resend → Domains → auvira.co.ke |
+| Resend SPF | CNAME | `rsend` | `rsend-euw1.forge.rmta.net` |
+| Resend SPF | CNAME | `send` | `send.forge.rmta.net` |
+| DMARC | TXT | `_dmarc` | `v=DMARC1; p=none;` |
+| Mailboxes | MX (and SPF TXT) | `@` | from the mailbox provider used for support@ and info@ |
