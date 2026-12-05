@@ -56,7 +56,7 @@ function companyFields(b: Business): Record<string, string> {
   const domain = b.str("DOMAIN");
   return {
     today: formatDate(new Date()),
-    "company.name": b.str("LEGAL_ENTITY") ?? "AUVIRA",
+    "company.name": "AUVIRA",
     "company.phone": b.str("PHONE") ?? "",
     "company.email": b.str("SUPPORT_EMAIL") ?? "",
     "company.website": domain ? `www.${domain.replace(/^www\./, "")}` : "",

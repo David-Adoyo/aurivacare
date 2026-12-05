@@ -36,7 +36,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
             <div className="text-[1.3rem]"><Wordmark /></div>
             <div className="text-right text-sm">
-              <p className="font-semibold"><T k="LEGAL_ENTITY" /></p>
+              <p className="font-semibold">AUVIRA</p>
               <p className="text-ink-soft">KRA PIN <T k="KRA_PIN" /></p>
               <p className="text-ink-soft"><T k="SUPPORT_EMAIL" /></p>
             </div>

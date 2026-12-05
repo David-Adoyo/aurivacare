@@ -7,7 +7,8 @@ import { PrintButton } from "./PrintButton";
 export function companyLines(b: Business) {
   const domain = b.str("DOMAIN");
   return {
-    name: b.str("LEGAL_ENTITY") ?? "AUVIRA",
+    // Templates carry the brand; the registered entity stays in Settings (About page, structured data).
+    name: "AUVIRA",
     lines: [b.str("OFFICE_ADDRESS"), b.str("PHONE"), b.str("SUPPORT_EMAIL"), domain ? `www.${domain.replace(/^www\./, "")}` : null].filter(Boolean) as string[],
     kraPin: b.str("KRA_PIN"),
     website: domain ? `www.${domain.replace(/^www\./, "")}` : null,

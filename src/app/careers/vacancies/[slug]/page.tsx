@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { JsonLd, PageHero, Section, Checklist, siteUrl } from "@/components/site/blocks";
 import { vacancyBySlug } from "@/server/services/recruitment";
-import { getBusiness } from "@/server/business";
 import { humanise } from "@/lib/format";
 
 export const instant = false;
@@ -18,7 +17,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Vacancy({ params }: { params: Promise<{ slug: string }> }) {
-  const b = await getBusiness();
   await connection();
   const { slug } = await params;
   const v = await vacancyBySlug(slug);
@@ -37,7 +35,7 @@ export default async function Vacancy({ params }: { params: Promise<{ slug: stri
             datePosted: v.postedAt?.toISOString().slice(0, 10),
             validThrough: v.closesAt ?? undefined,
             employmentType: v.employmentType,
-            hiringOrganization: { "@type": "Organization", name: b.str("LEGAL_ENTITY") ?? "AUVIRA", sameAs: siteUrl() },
+            hiringOrganization: { "@type": "Organization", name: "AUVIRA", sameAs: siteUrl() },
             jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: "Nairobi", addressCountry: "KE" } },
             directApply: true,
           }}
