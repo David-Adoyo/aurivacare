@@ -22,6 +22,7 @@ Every admin page calls `guard(resource)` and every admin server action re-checks
 | quotes | RWAVX | RW |  |  | R |  |  | R |
 | recruitment | RWAVX |  |  | RW |  |  |  |  |
 | reviews | RWAVX | RW |  |  | RW |  |  | R |
+| scheduling | RWAVX | RW |  |  |  | RX |  |  |
 | seo | RWAVX |  |  |  |  |  | RW | R |
 | settings | RWAVX | RW |  |  |  |  |  | R |
 | support | RWAVX | R |  |  | RW |  |  | R |

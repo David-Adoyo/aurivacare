@@ -63,7 +63,7 @@ export default async function AdminRecruitment({ searchParams }: { searchParams:
           <Table empty="Hired applicants appear here." head={["No.", "Name", "Start", "Status"]} rows={employees.map(({ e, u }) => [e.employeeNo, u.name ?? "—", e.startDate ?? "—", humanise(e.status)])} />
         </Card>
         <Card>
-          <CardTitle>Shifts</CardTitle>
+          <CardTitle action={<Link href="/admin/scheduler" className="text-sm underline">Open scheduler</Link>}>Shifts</CardTitle>
           {employees.length > 0 && (
             <ActionForm action={adminShift} resetOnSuccess className="mb-5 grid gap-3 sm:grid-cols-3">
               <Select name="employeeId" label="Employee" required options={employees.map(({ e, u }) => ({ value: e.id, label: `${e.employeeNo} · ${u.name ?? ""}` }))} />
@@ -71,10 +71,11 @@ export default async function AdminRecruitment({ searchParams }: { searchParams:
               <Select name="area" label="Area" required options={kenyaAreas} />
               <Input name="start" type="time" label="Start" required />
               <Input name="end" type="time" label="End" required />
+              <Input name="breakMinutes" type="number" label="Break (minutes)" min={0} max={240} step={5} defaultValue={0} />
               <SubmitButton className="btn btn-ink self-end">Add shift</SubmitButton>
             </ActionForm>
           )}
-          <Table empty="No shifts yet." head={["Date", "Time", "Area", "Status"]} rows={shifts.map((s) => [s.date, `${s.start}–${s.end}`, s.area, humanise(s.status)])} />
+          <Table empty="No shifts yet." head={["Date", "Time", "Area", "Status"]} rows={shifts.map((s) => [<Link key="d" href={`/admin/scheduler/${s.id}`} className="underline">{s.date}</Link>, `${s.start}–${s.end}`, s.area, humanise(s.status)])} />
         </Card>
       </div>
     </>

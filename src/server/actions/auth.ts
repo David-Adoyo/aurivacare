@@ -12,10 +12,12 @@ import { normalisePhone } from "@/lib/format";
 import type { ActionState } from "@/lib/action";
 import { str } from "./util";
 
-const PORTAL: Record<string, { role: Role; home: string }> = {
+const PORTAL: Record<string, { role: Role; home: string; grant?: false }> = {
   customer: { role: "customer", home: "/account" },
   partner: { role: "partner", home: "/partners/app" },
   applicant: { role: "applicant", home: "/careers/app" },
+  // Signing in never makes anyone an employee: the role comes from being hired.
+  employee: { role: "employee", home: "/careers/app/shifts", grant: false },
 };
 
 /** Only same-site relative paths are allowed after login (no open redirects). */
@@ -44,7 +46,7 @@ export async function verifyCode(_: ActionState, fd: FormData): Promise<ActionSt
   if (!/^\d{6}$/.test(code)) return { ok: false, errors: { code: "Enter the 6-digit code." }, data: keep };
   if (!(await verifyOtp(target, "login", code))) return { ok: false, errors: { code: "That code is wrong or has expired. Request a new one." }, data: keep };
   const name = str(fd, "name") || null;
-  const u = await upsertVerifiedUser(target, as.role, name);
+  const u = await upsertVerifiedUser(target, as.role, name, as.grant !== false);
   await createSession(u.id);
   await audit({ id: u.id, roles: [as.role] }, "login", "user", u.id, { via: "otp" });
   redirect(safeNext(str(fd, "next"), as.home));

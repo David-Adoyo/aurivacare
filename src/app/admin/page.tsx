@@ -8,6 +8,9 @@ import { PageHead } from "@/components/app/ui";
 import { dbKind } from "@/server/db";
 import { missingRequired } from "@/config/business";
 import { getBusiness } from "@/server/business";
+import { hoursReport, shiftsBetween } from "@/server/services/scheduling";
+import { formatMinutes, period } from "@/lib/hours";
+import { todayNairobi } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -31,6 +34,7 @@ export default async function AdminHome() {
   const shown = tiles.filter((t) => t.show);
   const busy = shown.filter((t) => t.value > 0);
   const clear = shown.filter((t) => t.value === 0);
+  const workforce = can(u.roles, "scheduling") ? await workforceSummary() : null;
   const missing = can(u.roles, "settings") ? missingRequired((await getBusiness()).values).length : 0;
   return (
     <>
@@ -75,8 +79,69 @@ export default async function AdminHome() {
           )}
         </>
       ) : (
-        <p className="text-ink-soft">Use the menu to open your area.</p>
+        !workforce && <p className="text-ink-soft">Use the menu to open your area.</p>
       )}
+      {workforce && <WorkforcePanel w={workforce} />}
     </>
+  );
+}
+
+async function workforceSummary() {
+  const today = todayNairobi();
+  const wk = period("week", today), mo = period("month", today);
+  const [week, month, todays] = await Promise.all([hoursReport(wk.from, wk.to), hoursReport(mo.from, mo.to), shiftsBetween(today, today)]);
+  return { week, month, today: todays.filter((s) => s.status !== "cancelled").length, inProgress: todays.filter((s) => s.status === "in_progress").length };
+}
+
+function WorkforcePanel({ w }: { w: Awaited<ReturnType<typeof workforceSummary>> }) {
+  const tiles: [string, string, string][] = [
+    ["This week", `${formatMinutes(w.week.period.worked)} / ${formatMinutes(w.week.period.assigned)}`, "Worked / assigned"],
+    ["This month", `${formatMinutes(w.month.period.worked)} / ${formatMinutes(w.month.period.assigned)}`, "Worked / assigned"],
+    ["Shifts today", String(w.today), w.inProgress ? `${w.inProgress} clocked in now` : "Nobody clocked in yet"],
+    ["Awaiting hours", String(w.month.cumulative.awaiting), "Past shifts with no hours"],
+  ];
+  const top = [...w.week.rows].filter((r) => r.status !== "terminated").sort((a, b) => b.cumulative.worked - a.cumulative.worked).slice(0, 8);
+  return (
+    <section aria-labelledby="workforce" className="mt-10">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h2 id="workforce" className="display text-[1.6rem]">Workforce hours</h2>
+        <p className="flex gap-4 text-sm"><Link href="/admin/scheduler" className="underline">Scheduler</Link><Link href="/admin/hours" className="underline">Hours report</Link></p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {tiles.map(([k, v, hint]) => (
+          <Link key={k} href={k === "Awaiting hours" || k === "This month" ? "/admin/hours?p=month" : k === "Shifts today" ? "/admin/scheduler" : "/admin/hours"} className="rounded-[20px] bg-paper p-5 ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]">
+            <p className="text-sm text-ink-soft">{k}</p>
+            <p className={`display mt-2 text-[1.9rem] leading-none ${k === "Awaiting hours" && v !== "0" ? "text-danger" : ""}`}>{v}</p>
+            <p className="mt-2 text-xs text-ink-soft">{hint}</p>
+          </Link>
+        ))}
+      </div>
+      <div className="mt-4 overflow-x-auto rounded-[20px] bg-paper ring-1 ring-line">
+        {top.length ? (
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead>
+              <tr className="text-xs uppercase tracking-wide text-ink-soft">
+                <th scope="col" className="px-5 py-3 font-semibold">Employee</th>
+                <th scope="col" className="px-3 py-3 text-right font-semibold">This week</th>
+                <th scope="col" className="px-3 py-3 text-right font-semibold">Cumulative assigned</th>
+                <th scope="col" className="px-5 py-3 text-right font-semibold">Cumulative worked</th>
+              </tr>
+            </thead>
+            <tbody>
+              {top.map((r) => (
+                <tr key={r.employeeId} className="border-t border-line/70">
+                  <td className="px-5 py-2.5"><span className="font-semibold">{r.name}</span> <span className="text-xs text-ink-soft">{r.employeeNo}</span></td>
+                  <td className="px-3 py-2.5 text-right">{formatMinutes(r.period.worked)} / {formatMinutes(r.period.assigned)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatMinutes(r.cumulative.assigned)}</td>
+                  <td className="px-5 py-2.5 text-right font-semibold">{formatMinutes(r.cumulative.worked)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="px-5 py-6 text-sm text-ink-soft">No employees yet. Hired applicants appear here with their hours.</p>
+        )}
+      </div>
+    </section>
   );
 }

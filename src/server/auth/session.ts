@@ -174,7 +174,7 @@ export async function verifyOtp(target: string, purpose: "login" | "staff_mfa", 
 }
 
 /** Find or create the user for a verified phone/email and give them a role. */
-export async function upsertVerifiedUser(target: string, role: Role, name?: string | null) {
+export async function upsertVerifiedUser(target: string, role: Role, name?: string | null, grant = true) {
   const db = await getDb();
   const byEmail = target.includes("@");
   const col = byEmail ? schema.users.email : schema.users.phone;
@@ -188,7 +188,8 @@ export async function upsertVerifiedUser(target: string, role: Role, name?: stri
   } else if (name && !u.name) {
     await db.update(schema.users).set({ name }).where(eq(schema.users.id, u.id));
   }
-  // Portal roles are self-service; staff roles are never granted here.
-  if (!isStaffRole(role)) await grantRole(u.id, role);
+  // Portal roles are self-service; staff roles are never granted here, and
+  // neither is "employee" (only hiring grants it).
+  if (grant && !isStaffRole(role) && role !== "employee") await grantRole(u.id, role);
   return u;
 }

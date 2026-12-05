@@ -68,5 +68,5 @@ export const STATUS_TONE: Record<string, "neutral" | "info" | "success" | "warni
   new: "info", shortlisted: "info", interview: "info", assessment: "info", reference_checks: "info", offer: "warning",
   onboarding: "info", active: "success", withdrawn: "neutral", issued: "info", part_paid: "warning", sent: "info",
   declined: "danger", published: "success", hidden: "neutral", evidence_submitted: "warning", signed_off: "success",
-  issue: "danger", not_selected: "neutral", invited: "info", reschedule_requested: "warning",
+  issue: "danger", not_selected: "neutral", invited: "info", reschedule_requested: "warning", no_show: "danger",
 };

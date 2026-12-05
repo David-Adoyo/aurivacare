@@ -37,11 +37,11 @@ export const SUPER_ADMIN_LIMIT = 2;
 
 export const ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
   super_admin: "Everything, including accounts, roles and settings",
-  operations: "Bookings, quotes, work orders, complaints and settings",
+  operations: "Bookings, quotes, work orders, complaints, shifts and settings",
   partner_manager: "Partner verification, opportunities and work orders",
   recruitment: "Applications, vacancies and training",
   support: "Support inbox, complaints and reviews",
-  finance: "Payments, invoices and partner payouts",
+  finance: "Payments, invoices, partner payouts and employee hours",
   seo_editor: "SEO manager only",
   auditor: "Read-only view for checks; no recruitment or contact details",
 };
@@ -69,7 +69,8 @@ export type Resource =
   | "audit"
   | "users"
   | "letters"
-  | "contracts";
+  | "contracts"
+  | "scheduling"; // shifts, the scheduler and employee hours
 
 export type Action = "read" | "write" | "approve" | "reveal" | "export";
 
@@ -80,7 +81,7 @@ const RW: Action[] = ["read", "write"];
 export const MATRIX: Record<StaffRole, Matrix> = {
   super_admin: Object.fromEntries(
     (
-      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters", "contracts"] as Resource[]
+      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters", "contracts", "scheduling"] as Resource[]
     ).map((r) => [r, ["read", "write", "approve", "reveal", "export"] as Action[]]),
   ),
   operations: {
@@ -99,6 +100,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     invoices: R,
     letters: RW,
     contracts: RW,
+    scheduling: RW,
   },
   partner_manager: {
     dashboard: R,
@@ -137,6 +139,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     payouts: ["read", "write", "approve"],
     letters: R,
     contracts: R,
+    scheduling: ["read", "export"],
   },
   seo_editor: {
     seo: RW,
@@ -184,6 +187,8 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin/recruitment", label: "Recruitment", resource: "recruitment", group: "People" },
   { href: "/admin/vacancies", label: "Vacancies", resource: "vacancies", group: "People" },
   { href: "/admin/training", label: "Training", resource: "training", group: "People" },
+  { href: "/admin/scheduler", label: "Scheduler", resource: "scheduling", group: "Workforce" },
+  { href: "/admin/hours", label: "Hours", resource: "scheduling", group: "Workforce" },
   { href: "/admin/payments", label: "Payments", resource: "payments", group: "Finance" },
   { href: "/admin/invoices", label: "Invoices", resource: "invoices", group: "Finance" },
   { href: "/admin/payouts", label: "Payouts", resource: "payouts", group: "Finance" },

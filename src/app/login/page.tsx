@@ -15,6 +15,7 @@ export const instant = false;
 const TABS = [
   { as: "customer", label: "Customer", blurb: "Track bookings, accept quotes, pay invoices.", signup: { text: "New customer? Enter your number above to create your account, or start with a booking:", href: "/book", link: "Book a clean" } },
   { as: "partner", label: "Partner", blurb: "Opportunities, quotations and work orders.", signup: { text: "New cleaning company?", href: "/partners/register", link: "Register your company" } },
+  { as: "employee", label: "Employee", blurb: "Your shifts, clock in and out, and your hours.", signup: { text: "Not on the team yet?", href: "/careers/vacancies", link: "See open roles" } },
   { as: "applicant", label: "Applicant", blurb: "Your applications, interviews and training.", signup: { text: "Not applied yet?", href: "/careers/vacancies", link: "See open roles and apply" } },
 ];
 
@@ -59,7 +60,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-4 text-sm text-ink-soft">{tab!.blurb}</p>
           </>
           )}
-          {sp.reason === "role" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">You are signed in, but not as {tab ? `a ${tab.label.toLowerCase()}` : "a member of staff"}. Log in with the right account to continue.</p>}
+          {sp.reason === "role" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">You are signed in, but not as {tab ? `${/^[aeiou]/i.test(tab.label) ? "an" : "a"} ${tab.label.toLowerCase()}` : "a member of staff"}. Log in with the right account to continue.</p>}
           {sp.reason === "mfa" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">Staff areas need two-step verification. Please sign in again.</p>}
           <div className="mt-8 max-w-md">{as === "staff" ? <StaffLogin key="staff" next={next} /> : <PortalLogin key={as} as={as} next={next} />}</div>
           {tab && (

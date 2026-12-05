@@ -300,7 +300,7 @@ export async function adminSaveModule(_: ActionState, fd: FormData): Promise<Act
 export async function adminShift(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff("recruitment", "write");
   try {
-    await createShift(u, { employeeId: str(fd, "employeeId"), date: str(fd, "date"), start: str(fd, "start"), end: str(fd, "end"), area: str(fd, "area") });
+    await createShift(u, { employeeId: str(fd, "employeeId"), date: str(fd, "date"), start: str(fd, "start"), end: str(fd, "end"), area: str(fd, "area"), breakMinutes: Number(str(fd, "breakMinutes") || 0) });
   } catch (e) {
     return fail(e);
   }

@@ -179,12 +179,5 @@ export async function hire(actor: Actor, appId: string, startDate?: string) {
   return e;
 }
 
-export async function createShift(actor: Actor, s: { employeeId: string; date: string; start: string; end: string; area: string; bookingId?: string }) {
-  if (s.end <= s.start) throw new DomainError("The shift must end after it starts.");
-  const db = await getDb();
-  const [row] = await db.insert(schema.shifts).values({ ...s, bookingId: s.bookingId ?? null }).returning();
-  await audit(actor, "create", "shift", row.id);
-  const [e] = await db.select().from(schema.employees).where(eq(schema.employees.id, s.employeeId));
-  if (e) await notify({ userId: e.userId, channel: "in_app", template: "shift_new", subject: "New shift", body: `Shift on ${s.date}, ${s.start}–${s.end} in ${s.area}.` });
-  return row;
-}
+/** Shifts live in the scheduler; kept here so recruitment can still add one. */
+export { createShift } from "./scheduling";

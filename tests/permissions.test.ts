@@ -25,6 +25,14 @@ describe("permission matrix", () => {
   it("portal roles grant nothing in admin", () => {
     for (const r of ["customer", "partner", "applicant", "employee"]) expect(can([r], "dashboard")).toBe(false);
   });
+  it("scheduler and hours: super admin and operations edit, finance reads and exports", () => {
+    for (const r of STAFF_ROLES) {
+      expect(can([r], "scheduling")).toBe(["super_admin", "operations", "finance"].includes(r));
+      expect(can([r], "scheduling", "write")).toBe(r === "super_admin" || r === "operations");
+      expect(can([r], "scheduling", "export")).toBe(r === "super_admin" || r === "finance");
+    }
+    expect(can(["employee"], "scheduling")).toBe(false);
+  });
   it("only finance and super admin approve payouts", () => {
     for (const r of STAFF_ROLES) expect(can([r], "payouts", "approve")).toBe(r === "finance" || r === "super_admin");
   });

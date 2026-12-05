@@ -10,6 +10,7 @@ const PORTALS: [string, string][] = [
   ["/admin", "staff"],
   ["/account", "customer"],
   ["/partners/app", "partner"],
+  ["/careers/app/shifts", "employee"],
   ["/careers/app", "applicant"],
   ["/documents/letter", "staff"],
   ["/documents", "customer"],

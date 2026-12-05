@@ -737,6 +737,13 @@ export const shifts = pgTable("shifts", {
   start: text("start_time").notNull(),
   end: text("end_time").notNull(),
   area: text("area").notNull(),
-  status: text("status").notNull().default("scheduled"), // scheduled | completed | cancelled
+  status: text("status").notNull().default("scheduled"), // scheduled | in_progress | completed | cancelled | no_show
+  breakMinutes: integer("break_minutes").notNull().default(0),
+  clockInAt: ts("clock_in_at"),
+  clockOutAt: ts("clock_out_at"),
+  hoursSource: text("hours_source"), // clock | manual
+  notes: text("notes"),
+  createdBy: text("created_by"),
   createdAt: createdAt(),
-});
+  updatedAt: updatedAt(),
+}, (t) => [index("shifts_employee_date_idx").on(t.employeeId, t.date), index("shifts_date_idx").on(t.date)]);

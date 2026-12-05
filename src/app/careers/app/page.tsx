@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
-import { requireRole } from "@/server/auth/session";
+import { redirect } from "next/navigation";
+import { getSession, requireRole } from "@/server/auth/session";
 import { trainingFor } from "@/server/services/recruitment";
 import { Card, CardTitle, Empty, PageHead, Status } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
@@ -15,7 +16,10 @@ export const metadata: Metadata = { title: "Your applications", robots: { index:
 const PUBLIC_STAGES = ["new", "under_review", "shortlisted", "interview", "offer", "onboarding"] as const;
 
 export default async function ApplicantHome({ searchParams }: { searchParams: Promise<{ applied?: string }> }) {
+  const session = await getSession();
+  if (session?.roles.includes("employee") && !session.roles.includes("applicant")) redirect("/careers/app/shifts");
   const u = await requireRole("applicant", "/careers/app");
+  const isEmployee = u.roles.includes("employee");
   const sp = await searchParams;
   const db = await getDb();
   const apps = await db
@@ -36,6 +40,11 @@ export default async function ApplicantHome({ searchParams }: { searchParams: Pr
         </div>
       )}
       <PageHead eyebrow="Applicant" title="Your applications" />
+      {isEmployee && (
+        <Link href="/careers/app/shifts" className="mb-6 block rounded-[20px] bg-navy px-5 py-4 text-paper hover:opacity-95">
+          <span className="font-semibold">You are on the team.</span> See your shifts, clock in and out, and your hours →
+        </Link>
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           {apps.length === 0 && <Empty title="No applications yet" cta={{ href: "/careers/vacancies", label: "See open roles" }} />}

@@ -12,7 +12,8 @@ export async function GET() {
   const portals: { href: string; label: string }[] = [];
   if (u.roles.includes("customer")) portals.push({ href: "/account", label: "My bookings" });
   if (u.roles.includes("partner")) portals.push({ href: "/partners/app", label: "Partner portal" });
-  if (u.roles.includes("applicant") || u.roles.includes("employee")) portals.push({ href: "/careers/app", label: "My applications" });
+  if (u.roles.includes("employee")) portals.push({ href: "/careers/app/shifts", label: "My shifts" });
+  if (u.roles.includes("applicant")) portals.push({ href: "/careers/app", label: "My applications" });
   if (staffRoles(u).length > 0 && u.mfa) portals.push({ href: "/admin", label: "Admin" });
   if (portals.length === 0) portals.push({ href: "/account", label: "My account" });
   const first = (u.name ?? "").trim().split(/\s+/)[0] || null;

@@ -27,6 +27,8 @@ export const DEMO_PHONES = {
   partner: "+254700000202",
   partner2: "+254700000203",
   applicant: "+254700000303",
+  employee: "+254700000404",
+  employee2: "+254700000405",
 };
 
 export async function seedIfEmpty(db: Db) {
@@ -157,4 +159,25 @@ export async function seedIfEmpty(db: Db) {
     instructions: "Demo booking created by the seed.",
     isDemo: true,
   });
+
+  // Demo workforce: two employees with a spread of shifts around today (Nairobi).
+  const day = (n: number) => new Date(Date.now() + 3 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+  const at = (d: string, t: string) => new Date(`${d}T${t}:00+03:00`);
+  const staff = [] as { id: string }[];
+  for (const [i, [phone, name]] of ([[DEMO_PHONES.employee, "Demo Cleaner Wanjiku"], [DEMO_PHONES.employee2, "Demo Cleaner Otieno"]] as const).entries()) {
+    const [eu] = await db.insert(s.users).values({ phone, name, isDemo: true }).returning();
+    await db.insert(s.userRoles).values({ userId: eu.id, role: "employee" });
+    const [e] = await db.insert(s.employees).values({ userId: eu.id, employeeNo: `AUV-E90${i + 1}`, startDate: day(-30), status: "active" }).returning();
+    staff.push(e);
+  }
+  const shift = (employeeId: string, d: string, start: string, end: string, area: string, extra: Partial<typeof s.shifts.$inferInsert> = {}) => ({ employeeId, date: d, start, end, area, breakMinutes: 60, ...extra });
+  await db.insert(s.shifts).values([
+    shift(staff[0].id, day(-2), "08:00", "17:00", "Kilimani", { status: "completed", hoursSource: "clock", clockInAt: at(day(-2), "08:04"), clockOutAt: at(day(-2), "17:10") }),
+    shift(staff[0].id, day(-1), "08:00", "13:00", "Lavington", { breakMinutes: 0, status: "completed", hoursSource: "manual", clockInAt: at(day(-1), "08:00"), clockOutAt: at(day(-1), "12:30") }),
+    shift(staff[0].id, day(0), "08:00", "17:00", "Westlands"),
+    shift(staff[0].id, day(2), "09:00", "15:00", "Kileleshwa", { breakMinutes: 30 }),
+    shift(staff[1].id, day(-1), "07:00", "16:00", "Hurlingham"),
+    shift(staff[1].id, day(0), "10:00", "18:00", "Kilimani"),
+    shift(staff[1].id, day(1), "08:00", "17:00", "Westlands"),
+  ]);
 }
