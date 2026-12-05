@@ -32,7 +32,12 @@ export const metadata: Metadata = {
   },
   description:
     "Book vetted cleaning teams for homes, offices, gardens and post-construction handovers in Nairobi, or request a project quote. Pay by M-Pesa once confirmed.",
-  alternates: { canonical: "/" },
+  // No site-wide canonical: each page declares its own (a layout-level "/" would mark every page as a copy of the homepage).
+  // Search engine ownership tags, set from env so verification needs no code change.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
   openGraph: {
     type: "website",
     siteName: "AUVIRA",

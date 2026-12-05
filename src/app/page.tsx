@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { families, popular, serviceHref } from "@/config/services";
 import { getBusiness } from "@/server/business";
@@ -8,6 +9,8 @@ import { Notch } from "@/components/ui/Notch";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
 import { T } from "@/components/ui/T";
 import { ArrowRight, ArrowUpRight, Plus, Receipt, Shield, Wallet, WhatsApp } from "@/components/ui/icons";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /* Homepage: header → 1 Hero → 2 Services → 3 Standards → 4 Ecosystem → footer. */
 export default function HomePage() {

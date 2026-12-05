@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/", "/services", "/regular-cleaning", "/how-it-works", "/pricing", "/trust-and-safety", "/business",
     "/locations", "/locations/nairobi", "/about", "/help", "/contact",
-    "/partners", "/partners/register", "/careers", "/careers/vacancies", "/guides",
+    "/partners", "/careers", "/careers/vacancies", "/guides",
     ...(process.env.RECLEAN_PROMISE ? ["/our-promise"] : []),
     ...families.flatMap((f) => [`/services/${f.slug}`, ...f.services.map((s) => `/services/${f.slug}/${s.slug}`)]),
     ...guides.map((g) => `/guides/${g.slug}`),
