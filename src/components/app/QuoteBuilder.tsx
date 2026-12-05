@@ -11,7 +11,7 @@ const toCents = (v: string) => Math.round(Number(v.replace(/[^\d.]/g, "") || 0) 
 const qty = (v: string) => Number(v.replace(/[^\d.]/g, "") || 0);
 
 /** Itemised quotation form: rows post as line_* fields; totals are recomputed on the server. */
-export function QuoteBuilder({ vatRate, validUntil, firstLine, paymentTerms }: { vatRate: number; validUntil: string; firstLine?: string; paymentTerms?: string }) {
+export function QuoteBuilder({ vatRate, validUntil, firstLine, paymentTerms, depositPercent = 0 }: { vatRate: number; validUntil: string; firstLine?: string; paymentTerms?: string; depositPercent?: number }) {
   const [rows, setRows] = useState<Row[]>([{ key: 1, description: firstLine ?? "", quantity: "1", unit: "job", price: "" }]);
   const [next, setNext] = useState(2);
   const set = (key: number, patch: Partial<Row>) => setRows((r) => r.map((x) => (x.key === key ? { ...x, ...patch } : x)));
@@ -47,7 +47,13 @@ export function QuoteBuilder({ vatRate, validUntil, firstLine, paymentTerms }: {
         <dt className="font-bold">Total</dt><dd className="text-right text-lg font-bold text-lime">{kes(subtotal + vat)}</dd>
       </dl>
       <div className="grid grid-cols-2 gap-4">
-        <Input name="deposit" label="Deposit (KES)" inputMode="decimal" />
+        <Input
+          name="deposit"
+          label="Deposit (KES)"
+          inputMode="decimal"
+          note={depositPercent ? `blank = ${depositPercent}%` : "optional"}
+          hint={depositPercent ? `Leave blank for the standard ${depositPercent}% deposit${subtotal ? ` (${kes(Math.min(subtotal + vat, Math.ceil(((subtotal + vat) * depositPercent) / 10000) * 100))})` : ""}. Enter 0 for no deposit.` : undefined}
+        />
         <Input name="validUntil" type="date" label="Valid until" defaultValue={validUntil} required />
       </div>
       <Textarea name="scope" label="Scope of work" rows={3} required hint="What the team will do. Printed on the quotation." />

@@ -16,6 +16,7 @@ import { formatDate, formatKES, humanise, maskPhone, maskEmail } from "@/lib/for
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
 import { priceJob, type Condition } from "@/lib/pricing";
 import { getPricing } from "@/server/pricing";
+import { getBusiness } from "@/server/business";
 import { PriceBreakdown } from "@/components/app/PriceBreakdown";
 
 const CONTRACT_BASE = "/admin/contracts";
@@ -29,6 +30,7 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
   const db = await getDb();
   const [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id));
   if (!b) notFound();
+  const depositPct = (await getBusiness()).depositPercent();
   const history = await db.select().from(schema.statusHistory).where(eq(schema.statusHistory.entityId, b.id)).orderBy(asc(schema.statusHistory.createdAt));
   const fullContact = can(u.roles, "customer_contact", "read");
   const canReveal = can(u.roles, "customer_contact", "reveal");
@@ -93,7 +95,7 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
               <ActionForm action={adminPriceBooking} className="grid gap-4">
                 <input type="hidden" name="id" value={b.id} />
                 <Input name="price" label="Price (KES)" required inputMode="decimal" defaultValue={b.priceCents ? String(b.priceCents / 100) : indicative ? String(indicative / 100) : undefined} />
-                <Input name="deposit" label="Deposit (KES)" inputMode="decimal" />
+                <Input name="deposit" label="Deposit (KES)" inputMode="decimal" note={depositPct ? `blank = ${depositPct}%` : "optional"} hint={depositPct ? `Leave blank for the standard ${depositPct}% deposit, worked out from the price. Enter 0 for no deposit.` : undefined} />
                 <SubmitButton className="btn btn-lime">Send price to customer</SubmitButton>
               </ActionForm>
             </Card>

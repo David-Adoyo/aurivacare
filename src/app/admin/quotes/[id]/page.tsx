@@ -92,7 +92,7 @@ export default async function AdminQuote({ params }: { params: Promise<{ id: str
               <p className="-mt-2 mb-4 text-sm text-ink-soft">The customer gets a branded quotation to view, download and accept. A new quotation replaces any open one.</p>
               <ActionForm action={adminSendQuote}>
                 <input type="hidden" name="id" value={q.id} />
-                <QuoteBuilder vatRate={vatRate()} validUntil={todayNairobi(validDays)} firstLine={q.projectType} paymentTerms={b.str("DEPOSIT_POLICY") ?? undefined} />
+                <QuoteBuilder vatRate={vatRate()} validUntil={todayNairobi(validDays)} firstLine={q.projectType} paymentTerms={b.str("DEPOSIT_POLICY") ?? undefined} depositPercent={b.depositPercent()} />
               </ActionForm>
               {q.status === "submitted" && (
                 <ActionForm action={adminQuoteStatus} className="mt-3">

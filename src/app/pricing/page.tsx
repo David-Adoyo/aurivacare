@@ -71,7 +71,7 @@ export default async function Pricing() {
           id="faq-pricing"
           items={[
             ["How do I pay?", "By M-Pesa. Accept the price in your account and approve the prompt on your phone. Card payments are not available yet."],
-            ["Is there a deposit?", "Some bookings and projects need a deposit to secure the date. If so, it is shown with your confirmed price before you accept."],
+            ["Is there a deposit?", b.depositPercent() ? `Yes. Once you accept the agreed price, a ${b.depositPercent()}% deposit by M-Pesa secures your date. The deposit and the balance are both shown with your price before you accept.` : "No deposit is needed. You pay the confirmed price by M-Pesa after you accept it."],
             ["Do you issue invoices?", "Yes. Every accepted booking gets an invoice in your account. Businesses can add a KRA PIN for eTIMS invoicing."],
             ["What is your cancellation policy?", b.str("CANCELLATION_POLICY") ?? "Our cancellation policy is set out in our terms and shown before you book."],
           ]}

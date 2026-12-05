@@ -11,6 +11,8 @@ import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
 import { findService } from "@/config/services";
 import { formatKES } from "@/lib/format";
 import { priceJob } from "@/lib/pricing";
+import { resolveDeposit, standardDeposit } from "@/lib/deposit";
+import { getBusiness } from "../business";
 import { getPricing } from "../pricing";
 import type { bookingSchema, quoteSchema } from "@/lib/schemas";
 import type { z } from "zod";
@@ -56,6 +58,8 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
   // Flexible dates are priced as weekdays; a weekend slot chosen later is re-priced by staff.
   const instant = !!price && price.review.length === 0;
   const priceCents = price ? price.totalKes * 100 : null;
+  // An instant price is agreed straight away, so its standard deposit is too.
+  const depositCents = instant && priceCents ? standardDeposit(priceCents, (await getBusiness()).depositPercent()) : null;
   const [b] = await db
     .insert(schema.bookings)
     .values({
@@ -85,6 +89,7 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
       onsiteName: input.onsiteName || null,
       onsitePhone: input.onsitePhone && input.onsitePhone !== "invalid" ? input.onsitePhone : null,
       priceCents, // instant price, or an estimate until operations confirms it
+      depositCents,
       priceBreakdown: price,
       priceSource: price ? (instant ? "instant" : "estimate") : null,
     })
@@ -131,8 +136,9 @@ export async function transitionBooking(actor: Actor, bookingId: string, to: Boo
 }
 
 /** Operations confirms the price → booking is "quoted" and waits for the customer to accept. */
-export async function priceBooking(actor: Actor, bookingId: string, priceCents: number, depositCents: number | null) {
+export async function priceBooking(actor: Actor, bookingId: string, priceCents: number, typedDeposit: number | null) {
   if (!Number.isInteger(priceCents) || priceCents <= 0) throw new DomainError("Enter a price above zero.");
+  const depositCents = resolveDeposit(priceCents, typedDeposit, (await getBusiness()).depositPercent());
   if (depositCents != null && (depositCents < 0 || depositCents > priceCents)) throw new DomainError("The deposit must be between zero and the price.");
   const db = await getDb();
   await db.update(schema.bookings).set({ priceCents, depositCents, priceSource: "staff" }).where(eq(schema.bookings.id, bookingId));
@@ -142,7 +148,7 @@ export async function priceBooking(actor: Actor, bookingId: string, priceCents: 
     channel: "in_app",
     template: "booking_priced",
     subject: `Price confirmed for ${b.ref}`,
-    body: `Your price for ${b.ref} is ${formatKES(priceCents)}. Review and accept it in your account.`,
+    body: `Your price for ${b.ref} is ${formatKES(priceCents)}${depositCents ? `, with a ${formatKES(depositCents)} deposit to secure your date` : ""}. Review and accept it in your account.`,
   });
   return b;
 }
@@ -262,6 +268,7 @@ export async function sendQuote(
   const amountCents = subtotal !== null ? subtotal + vat : q.amountCents ?? 0;
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new DomainError("Enter a quote amount above zero.");
   if (q.depositCents && (q.depositCents < 0 || q.depositCents > amountCents)) throw new DomainError("The deposit cannot be more than the total.");
+  const depositCents = resolveDeposit(amountCents, q.depositCents, (await getBusiness()).depositPercent());
   const db = await getDb();
   const [qr] = await db.select().from(schema.quoteRequests).where(eq(schema.quoteRequests.id, quoteRequestId));
   if (!qr) throw new DomainError("Quote request not found.", "not_found");
@@ -278,7 +285,7 @@ export async function sendQuote(
       amountCents,
       subtotalCents: subtotal,
       vatCents: vat,
-      depositCents: q.depositCents ?? null,
+      depositCents,
       scope: q.scope,
       exclusions: q.exclusions ?? null,
       paymentTerms: q.paymentTerms ?? null,
@@ -295,7 +302,7 @@ export async function sendQuote(
     { id: qr.customerId, phone: qr.contactPhone, email: qr.contactEmail },
     "quote_sent",
     `Your AUVIRA quotation ${number}`,
-    `Your quotation ${number} for ${qr.ref} is ready: ${formatKES(amountCents)}, valid until ${q.validUntil}. View and download it in your account.`,
+    `Your quotation ${number} for ${qr.ref} is ready: ${formatKES(amountCents)}${depositCents ? ` (deposit ${formatKES(depositCents)} on acceptance)` : ""}, valid until ${q.validUntil}. View and download it in your account.`,
   );
   return quote;
 }

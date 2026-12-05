@@ -29,6 +29,7 @@ export type TokenKey =
   | "RECLEAN_PROMISE_SHORT"
   | "CANCELLATION_POLICY"
   | "DEPOSIT_POLICY"
+  | "DEPOSIT_PERCENT"
   | "SUPPLIES_POLICY"
   | "INSURANCE_COVER"
   | "ROUTING_MODEL"
@@ -63,7 +64,8 @@ export const businessDefaults: BusinessValues = {
   RECLEAN_PROMISE: null, // hidden until set
   RECLEAN_PROMISE_SHORT: null,
   CANCELLATION_POLICY: "Cancel or reschedule free of charge up to 24 hours before your visit. Within 24 hours, 50% of the visit price is charged. If the team has set off, or cannot get in or start because no one is on site, the full price is charged.",
-  DEPOSIT_POLICY: "Standard bookings are paid in full by M-Pesa once you accept the confirmed price, before the visit. Projects and quotations need a 50% deposit on acceptance to secure the date; the balance is due within 7 days of completion.",
+  DEPOSIT_POLICY: "Once you accept the agreed price, a 40% deposit by M-Pesa secures your date. For standard bookings the balance is paid before the visit; for projects and quotations it is due within 7 days of completion.",
+  DEPOSIT_PERCENT: 40,
   SUPPLIES_POLICY: "Our teams bring professional cleaning products and standard equipment. Tell us if you would like us to use your own products, or if any surface needs special care.",
   INSURANCE_COVER: null, // hide insurance claims until set
   ROUTING_MODEL: "admin-mediated",
@@ -154,6 +156,7 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
       { key: "LAUNCH_SERVICES", label: "Instant booking", kind: "services", hint: "Ticked services can be booked and paid online. Everything else goes to the quote form." },
       { key: "LEAD_TIME_DAYS", label: "Minimum notice (days)", kind: "number", hint: "How many days ahead the earliest booking date is." },
       { key: "CONFIRM_SLA", label: "Confirmation promise", kind: "text", placeholder: "We confirm within 2 working hours" },
+      { key: "DEPOSIT_PERCENT", label: "Standard deposit (%)", kind: "number", hint: "Applied automatically to every agreed price: instant bookings, staff-priced bookings and quotations. Staff can override it on one job. 0 = no deposit. Update the deposit policy text below to match." },
       { key: "PAYBILL_OR_TILL", label: "M-Pesa till or paybill", kind: "text", hint: "Shown to customers. Live payments also need the Daraja keys on Vercel." },
     ],
   },
@@ -214,6 +217,11 @@ export function makeBusiness(v: BusinessValues) {
     },
     areas(): string[] {
       return Array.isArray(v.SERVICE_AREAS) ? v.SERVICE_AREAS : [];
+    },
+    /** Standard deposit percentage (0–100). */
+    depositPercent(): number {
+      const n = Number(v.DEPOSIT_PERCENT);
+      return Number.isFinite(n) && n >= 0 ? Math.min(Math.floor(n), 100) : 0;
     },
     leadDays(): number {
       const n = Number(v.LEAD_TIME_DAYS);

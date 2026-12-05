@@ -39,6 +39,7 @@ describe("bookings → invoice → M-Pesa", () => {
     expect(b.status).toBe("quoted"); // an ordinary job is priced instantly by the pricing rules
     expect(b.priceSource).toBe("instant");
     expect(b.priceCents).toBeGreaterThan(0);
+    expect(b.depositCents).toBe(Math.ceil((b.priceCents! * 0.4) / 100) * 100); // standard 40% on the agreed instant price
 
     await priceBooking(ops, b.id, 650000, 200000);
     const inv = await acceptBookingPrice(user, b.id);
@@ -126,6 +127,7 @@ describe("quotes", () => {
     }));
     expect(qr.buyerKraPin).toBe("P051234567X");
     const q = await sendQuote(ops, qr.id, { amountCents: 25000000, scope: "Four floors", validUntil: "2099-01-01" });
+    expect(q.depositCents).toBe(10000000); // blank deposit → standard 40%
     const inv = await respondToQuote(user, q.id, true);
     expect(inv?.totalCents).toBe(25000000);
     await expect(respondToQuote(user, q.id, true)).rejects.toThrow(/no longer open/);

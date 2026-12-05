@@ -383,6 +383,10 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
         const s = findService(slug)?.service;
         return !!s && !s.quoteOnly && !s.regulated;
       });
+    } else if (f.kind === "number" && raw && f.key === "DEPOSIT_PERCENT") {
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 0 || n > 100) errors[f.key] = "Enter a whole percentage from 0 to 100.";
+      else v = n;
     } else if (f.kind === "number" && raw) {
       const n = Number(raw);
       if (!Number.isInteger(n) || n < 0 || n > (f.key === "QUOTE_VALID_DAYS" || f.key === "CONTRACT_NOTICE_DAYS" ? 365 : 60)) errors[f.key] = `Enter a whole number of days (0–${f.key === "QUOTE_VALID_DAYS" || f.key === "CONTRACT_NOTICE_DAYS" ? 365 : 60}).`;
