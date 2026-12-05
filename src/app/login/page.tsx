@@ -3,25 +3,30 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
 import { PortalLogin, StaffLogin } from "./LoginFlow";
-import { DEMO_PASSWORD, DEMO_PHONES, DEMO_STAFF } from "@/server/db/seed";
+import { eq } from "drizzle-orm";
+import { DEMO_PHONES } from "@/server/db/seed";
+import { getDb, schema } from "@/server/db";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
 export const instant = false;
 
+// Public account types. Staff sign-in is not listed anywhere on the site:
+// it is reached only from the admin link (/admin → /login?as=staff).
 const TABS = [
-  { as: "customer", label: "Customer", blurb: "Track bookings, accept quotes, pay invoices." },
-  { as: "partner", label: "Partner", blurb: "Opportunities, quotations and work orders." },
-  { as: "applicant", label: "Applicant", blurb: "Your applications, interviews and training." },
-  { as: "staff", label: "Staff", blurb: "AUVIRA CARE team. Password plus a second-step code." },
+  { as: "customer", label: "Customer", blurb: "Track bookings, accept quotes, pay invoices.", signup: { text: "New customer? Enter your number above to create your account, or start with a booking:", href: "/book", link: "Book a clean" } },
+  { as: "partner", label: "Partner", blurb: "Opportunities, quotations and work orders.", signup: { text: "New cleaning company?", href: "/partners/register", link: "Register your company" } },
+  { as: "applicant", label: "Applicant", blurb: "Your applications, interviews and training.", signup: { text: "Not applied yet?", href: "/careers/vacancies", link: "See open roles and apply" } },
 ];
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await connection();
   const sp = await searchParams;
-  const as = TABS.some((t) => t.as === sp.as) ? sp.as! : "customer";
+  const staff = sp.as === "staff";
+  const as = staff ? "staff" : TABS.some((t) => t.as === sp.as) ? sp.as! : "customer";
   const next = sp.next ?? "";
-  const tab = TABS.find((t) => t.as === as)!;
-  const demo = process.env.APP_ENV !== "production";
+  const tab = TABS.find((t) => t.as === as);
+  // Demo phone numbers only where demo data exists (local and previews).
+  const demo = process.env.APP_ENV !== "production" && !staff && (await (await getDb()).select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.isDemo, true)).limit(1)).length > 0;
   return (
     <section className="px-[var(--gutter)] pt-[calc(64px+var(--gutter))] pb-16">
       <div className="mx-auto grid max-w-[1280px] overflow-hidden rounded-[28px] bg-paper ring-1 ring-line lg:grid-cols-[1fr_1.1fr]">
@@ -34,7 +39,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
         </div>
         <div className="p-6 sm:p-12">
-          <h1 className="display text-[2.2rem] leading-tight">Log in</h1>
+          <h1 className="display text-[2.2rem] leading-tight">{staff ? "Staff sign in" : "Log in or sign up"}</h1>
+          {staff ? (
+            <p className="mt-4 text-sm text-ink-soft">AUVIRA CARE team only. Password plus a second-step code sent to your work email.</p>
+          ) : (
+          <>
           <nav aria-label="Account type" className="mt-6 flex flex-wrap gap-2">
             {TABS.map((t) => (
               <Link
@@ -47,10 +56,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </Link>
             ))}
           </nav>
-          <p className="mt-4 text-sm text-ink-soft">{tab.blurb}</p>
-          {sp.reason === "role" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">You are signed in, but not as a {tab.label.toLowerCase()}. Log in with the right account to continue.</p>}
+          <p className="mt-4 text-sm text-ink-soft">{tab!.blurb}</p>
+          </>
+          )}
+          {sp.reason === "role" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">You are signed in, but not as {tab ? `a ${tab.label.toLowerCase()}` : "a member of staff"}. Log in with the right account to continue.</p>}
           {sp.reason === "mfa" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">Staff areas need two-step verification. Please sign in again.</p>}
           <div className="mt-8 max-w-md">{as === "staff" ? <StaffLogin key="staff" next={next} /> : <PortalLogin key={as} as={as} next={next} />}</div>
+          {tab && (
+            <p className="mt-6 max-w-md text-sm text-ink-soft">
+              {tab.signup.text} <Link href={tab.signup.href} className="font-semibold text-ink underline underline-offset-4">{tab.signup.link}</Link>.
+            </p>
+          )}
 
           {demo && (
             <details className="mt-10 max-w-md rounded-[14px] bg-mist p-4 text-sm">
@@ -60,12 +76,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 <li>Verified partner: <code>{DEMO_PHONES.partner}</code></li>
                 <li>Partner awaiting review: <code>{DEMO_PHONES.partner2}</code></li>
                 <li>Applicant: <code>{DEMO_PHONES.applicant}</code></li>
-              </ul>
-              <p className="mt-3 font-semibold">Staff (password <code>{DEMO_PASSWORD}</code>)</p>
-              <ul className="mt-1 grid gap-1 text-ink-soft">
-                {DEMO_STAFF.map((s) => (
-                  <li key={s.email}><code>{s.email}</code> · {s.role.replace("_", " ")}</li>
-                ))}
               </ul>
             </details>
           )}

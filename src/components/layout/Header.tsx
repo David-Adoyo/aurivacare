@@ -15,11 +15,16 @@ const nav = [
   { href: "/careers", label: "Careers" },
 ];
 
+// Staff sign-in is deliberately not listed; the team uses the admin link.
 const logins = [
-  { href: "/account", label: "Customer", hint: "Bookings, quotes, invoices" },
-  { href: "/partners/app", label: "Partner", hint: "Opportunities and contracts" },
-  { href: "/careers/app", label: "Applicant", hint: "Application status" },
-  { href: "/admin", label: "Staff", hint: "AUVIRA CARE team" },
+  { href: "/login?as=customer", label: "Customer", hint: "Bookings, quotes, invoices" },
+  { href: "/login?as=partner", label: "Partner", hint: "Opportunities and contracts" },
+  { href: "/login?as=applicant", label: "Applicant", hint: "Application status" },
+];
+const signups = [
+  { href: "/book", label: "Book a clean", hint: "Creates your customer account" },
+  { href: "/partners/register", label: "Register your company", hint: "Join the partner network" },
+  { href: "/careers/vacancies", label: "Apply for a job", hint: "Cleaning careers" },
 ];
 
 type Me = { name: string | null; portals: { href: string; label: string }[] } | null;
@@ -183,15 +188,19 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
               )}
               {login && !me && (
                 <div className="absolute right-0 top-[calc(100%+10px)] w-72 rounded-[20px] bg-paper p-2 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line">
-                  <p className="label px-3 pt-2 pb-1 text-ink-soft">Log in as</p>
-                  {logins.map((l) => (
-                    <Link key={l.href} href={l.href} className="group flex items-center justify-between rounded-[14px] px-3 py-2.5 hover:bg-mist">
-                      <span>
-                        <span className="block font-semibold">{l.label}</span>
-                        <span className="block text-sm text-ink-soft">{l.hint}</span>
-                      </span>
-                      <ArrowRight width={16} height={16} className="opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
-                    </Link>
+                  {([["Log in as", logins], ["New here? Sign up", signups]] as const).map(([title, items], g) => (
+                    <div key={title} className={g ? "mt-1 border-t border-line pt-1" : ""}>
+                      <p className="label px-3 pt-2 pb-1 text-ink-soft">{title}</p>
+                      {items.map((l) => (
+                        <Link key={l.href} href={l.href} onClick={() => setLogin(false)} className="group flex items-center justify-between rounded-[14px] px-3 py-2 hover:bg-mist">
+                          <span>
+                            <span className="block font-semibold">{l.label}</span>
+                            <span className="block text-sm text-ink-soft">{l.hint}</span>
+                          </span>
+                          <ArrowRight width={16} height={16} className="opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                        </Link>
+                      ))}
+                    </div>
                   ))}
                 </div>
               )}
@@ -322,6 +331,14 @@ function MobileSheet({ onClose, whatsapp, phone, me }: { onClose: () => void; wh
             <div className="mt-3 grid grid-cols-2 gap-2">
               {logins.map((l) => (
                 <Link key={l.href} href={l.href} onClick={onClose} className="flex min-h-12 items-center rounded-[14px] bg-mist px-4 font-semibold">
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+            <p className="label mt-6 text-ink-soft">Sign up</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {signups.map((l) => (
+                <Link key={l.href} href={l.href} onClick={onClose} className="flex min-h-12 items-center rounded-[14px] px-4 font-semibold ring-1 ring-line">
                   {l.label}
                 </Link>
               ))}

@@ -58,3 +58,6 @@
 - Standard terms and notice days are in Admin → Settings → Quotations and letters (`CONTRACT_TERMS`, `CONTRACT_NOTICE_DAYS`).
 - One-time bookings now require the customer to confirm that they, or a named person they trust (name and mobile), will be at the property for the whole visit. Staff see this as "On site" on the booking.
 - Migration `0005_contracts_onsite` adds the `cleaning_contracts` table (RLS on) and the new booking and invoice columns; it applies on the first request after deploy.
+
+## Staff sign-in
+Staff sign-in is not linked anywhere on the public site. The team signs in at `/admin`, which redirects to the staff sign-in page (`/login?as=staff`). Bookmark it. The public "Log in" menu and page offer only customer, partner and applicant sign-in and sign-up.
