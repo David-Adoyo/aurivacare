@@ -7,6 +7,7 @@ import { StickyBar } from "@/components/layout/StickyBar";
 import { RevealObserver } from "@/components/ui/Reveal";
 import { businessDefaults, searchIndexing } from "@/config/business";
 import { getBusiness } from "@/server/business";
+import { localBusinessJsonLd } from "@/lib/structured-data";
 
 const interTight = Inter_Tight({
   variable: "--font-inter-tight",
@@ -56,14 +57,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// Organization schema: only confirmed facts (name, url). No ratings, no numbers.
-const orgJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "AUVIRA",
-  url: `https://${domain}`,
-  slogan: "Professional cleaning. Trusted people. Better spaces.",
-};
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const b = await getBusiness();
@@ -75,7 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <StickyBar whatsapp={b.whatsappHref()} />
         <RevealObserver />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(b.values, `https://${domain}`)).replace(/</g, "\\u003c") }} />
       </body>
     </html>
   );

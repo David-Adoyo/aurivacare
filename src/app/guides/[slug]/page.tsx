@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { guides } from "@/content/guides";
+import { businessId } from "@/lib/structured-data";
 import { CtaBand, JsonLd, PageHero, Prose, siteUrl } from "@/components/site/blocks";
 import { Blocks } from "@/components/site/BlockRenderer";
 import { findFamily, serviceHref } from "@/config/services";
@@ -26,7 +27,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const fam = findFamily(g.family);
   return (
     <>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.description, publisher: { "@type": "Organization", name: "AUVIRA", url: siteUrl() }, mainEntityOfPage: `${siteUrl()}/guides/${g.slug}` }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.description, publisher: { "@type": "Organization", "@id": businessId(siteUrl()), name: "AUVIRA", url: siteUrl(), logo: `${siteUrl()}/icon-512.png` }, mainEntityOfPage: `${siteUrl()}/guides/${g.slug}` }} />
       <PageHero eyebrow={`Guide · ${g.minutes} min read`} title={g.title} lead={g.description} crumbs={[{ href: "/guides", label: "Guides" }, { href: `/guides/${g.slug}`, label: g.title }]} tone="mist" />
       <article className="mx-auto max-w-[860px] px-5 py-16 sm:px-8">
         <Prose><Blocks body={g.body} /></Prose>

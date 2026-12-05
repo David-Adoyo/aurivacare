@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { families, findFamily, serviceHref } from "@/config/services";
 import { serviceCopy } from "@/content/services";
 import { getBusiness } from "@/server/business";
+import { businessId } from "@/lib/structured-data";
 import { Checklist, CtaBand, Faq, JsonLd, NotchCard, PageHero, Section, siteUrl } from "@/components/site/blocks";
 
 // Known params are prerendered; a refresh after an Admin save may render on request.
@@ -46,7 +47,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
           serviceType: s.name,
           description: c.lead,
           areaServed: { "@type": "City", name: "Nairobi" },
-          provider: { "@type": "Organization", name: "AUVIRA", url: siteUrl() },
+          provider: { "@type": "HouseCleaning", "@id": businessId(siteUrl()), name: "AUVIRA", url: siteUrl() },
           url: `${siteUrl()}${serviceHref(f.slug, s.slug)}`,
         }}
       />
