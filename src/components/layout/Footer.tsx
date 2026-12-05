@@ -79,7 +79,8 @@ export async function Footer() {
             </p>
             <dl className="mt-8 grid gap-1 text-sm text-white/80">
               <div className="flex gap-2"><dt className="font-semibold text-paper">Phone</dt><dd><T k="PHONE" /></dd></div>
-              <div className="flex gap-2"><dt className="font-semibold text-paper">Email</dt><dd><T k="SUPPORT_EMAIL" /></dd></div>
+              {b.str("SUPPORT_EMAIL") && <div className="flex gap-2"><dt className="font-semibold text-paper">Support</dt><dd><a href={`mailto:${b.str("SUPPORT_EMAIL")}`} className="hover:text-lime">{b.str("SUPPORT_EMAIL")}</a></dd></div>}
+              {b.str("INFO_EMAIL") && <div className="flex gap-2"><dt className="font-semibold text-paper">Enquiries</dt><dd><a href={`mailto:${b.str("INFO_EMAIL")}`} className="hover:text-lime">{b.str("INFO_EMAIL")}</a></dd></div>}
               <div className="flex gap-2"><dt className="font-semibold text-paper">Hours</dt><dd><T k="SUPPORT_HOURS" /></dd></div>
               {b.str("OFFICE_ADDRESS") && (
                 <div className="flex gap-2"><dt className="font-semibold text-paper">Office</dt><dd>{b.str("OFFICE_ADDRESS")}</dd></div>

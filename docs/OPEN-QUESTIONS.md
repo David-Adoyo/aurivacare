@@ -4,10 +4,10 @@
 Staff fill these in at **Admin → Settings → Business details**; saving updates the site straight away. Until set they show as `{{TOKEN}}` pills in previews and are hidden in production. The Admin dashboard and Settings page list whatever is still needed for launch. Defaults live in `src/config/business.ts`.
 
 - [ ] `LEGAL_ENTITY`, `KRA_PIN`: registered name and PIN (footer, invoices)
-- [ ] `DOMAIN`: `auvira.co.ke` is assumed, unconfirmed
+- [x] `DOMAIN`: `auvira.co.ke` (added to Vercel; DNS records still to be set at the registrar, see DEPLOYMENT.md)
 - [x] `PHONE`, `WHATSAPP`: +254 786 111 185
 - [x] `SUPPORT_HOURS`: Mon–Fri, 9am–5pm
-- [ ] `SUPPORT_EMAIL`
+- [x] `SUPPORT_EMAIL`: support@auvira.co.ke; `INFO_EMAIL`: info@auvira.co.ke (mailboxes not yet set up)
 - [ ] `OFFICE_ADDRESS`: only if real and public
 - [ ] Coverage areas (Admin → Settings): turn on the live out-of-area check in the booking panel
 - [x] `LAUNCH_SERVICES`: regular, deep, move-out, sofa & carpet, Airbnb turnover. Only these book instantly; everything else goes to `/quote`.

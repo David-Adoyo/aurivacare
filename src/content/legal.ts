@@ -9,7 +9,7 @@ import type { Block } from "./guides";
 export type LegalDoc = { slug: string; title: string; description: string; updated: string; body: Block[] };
 
 const UPDATED = "5 December 2026";
-const CONTACT = "You can reach us through the contact page on this website, by phone or WhatsApp on {{PHONE}} ({{SUPPORT_HOURS}}), or by replying to any message we send you.";
+const CONTACT = "You can reach us by email at {{SUPPORT_EMAIL}}, through the contact page on this website, by phone or WhatsApp on {{PHONE}} ({{SUPPORT_HOURS}}), or by replying to any message we send you.";
 
 export const legalDocs: LegalDoc[] = [
   {

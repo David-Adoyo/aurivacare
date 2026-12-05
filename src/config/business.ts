@@ -19,6 +19,7 @@ export type TokenKey =
   | "PHONE"
   | "WHATSAPP"
   | "SUPPORT_EMAIL"
+  | "INFO_EMAIL"
   | "SUPPORT_HOURS"
   | "OFFICE_ADDRESS"
   | "SERVICE_AREAS"
@@ -49,10 +50,11 @@ export type BusinessValues = Record<TokenKey, TokenValue>;
 export const businessDefaults: BusinessValues = {
   LEGAL_ENTITY: null,
   KRA_PIN: null,
-  DOMAIN: "auvira.co.ke", // assumed, unconfirmed (OPEN-QUESTIONS.md)
+  DOMAIN: "auvira.co.ke",
   PHONE: "+254 786 111 185",
   WHATSAPP: "+254 786 111 185",
-  SUPPORT_EMAIL: null,
+  SUPPORT_EMAIL: "support@auvira.co.ke",
+  INFO_EMAIL: "info@auvira.co.ke",
   SUPPORT_HOURS: "Mon–Fri, 9am–5pm",
   OFFICE_ADDRESS: null, // hidden when empty
   SERVICE_AREAS: null, // e.g. ["Kilimani", "Westlands", ...]
@@ -133,7 +135,8 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
     fields: [
       { key: "PHONE", label: "Phone", kind: "text", placeholder: "+254 7XX XXX XXX" },
       { key: "WHATSAPP", label: "WhatsApp number", kind: "text", placeholder: "+254 7XX XXX XXX", hint: "Every WhatsApp button on the site opens a chat with this number." },
-      { key: "SUPPORT_EMAIL", label: "Support email", kind: "text", placeholder: "hello@yourdomain.co.ke" },
+      { key: "SUPPORT_EMAIL", label: "Support email", kind: "text", placeholder: "support@auvira.co.ke", hint: "For customers with bookings, invoices and account questions. Printed on documents." },
+      { key: "INFO_EMAIL", label: "General enquiries email", kind: "text", placeholder: "info@auvira.co.ke", hint: "For general, business and partnership enquiries." },
       { key: "SUPPORT_HOURS", label: "Support hours", kind: "text", placeholder: "Mon–Sat, 7am–7pm" },
     ],
   },

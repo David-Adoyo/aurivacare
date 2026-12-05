@@ -397,7 +397,7 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
       else v = n;
     } else if ((f.key === "PHONE" || f.key === "WHATSAPP") && raw && !/^\+?[\d\s()-]{9,20}$/.test(raw)) {
       errors[f.key] = "Enter the number with its country code, e.g. +254 712 345 678.";
-    } else if (f.key === "SUPPORT_EMAIL" && raw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+    } else if ((f.key === "SUPPORT_EMAIL" || f.key === "INFO_EMAIL") && raw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
       errors[f.key] = "Enter a valid email address.";
     }
     values.push([f.key, v]);

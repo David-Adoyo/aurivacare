@@ -57,7 +57,7 @@ export default async function AdminSettings() {
                   return <Checks key={f.key} name={f.key} label={f.label} hint={hint} options={launchOptions} defaultValues={Array.isArray(b.values.LAUNCH_SERVICES) ? b.values.LAUNCH_SERVICES : []} className="sm:col-span-2" />;
                 if (f.kind === "textarea")
                   return <Textarea key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} className="sm:col-span-2" />;
-                return <Input key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} type={f.kind === "number" ? "number" : f.key === "SUPPORT_EMAIL" ? "email" : "text"} min={f.kind === "number" ? 0 : undefined} max={f.kind === "number" ? 60 : undefined} />;
+                return <Input key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} type={f.kind === "number" ? "number" : f.key === "SUPPORT_EMAIL" || f.key === "INFO_EMAIL" ? "email" : "text"} min={f.kind === "number" ? 0 : undefined} max={f.kind === "number" ? 60 : undefined} />;
               })}
             </fieldset>
           ))}

@@ -61,3 +61,18 @@
 
 ## Staff sign-in
 Staff sign-in is not linked anywhere on the public site. The team signs in at `/admin`, which redirects to the staff sign-in page (`/login?as=staff`). Bookmark it. The public "Log in" menu and page offer only customer, partner and applicant sign-in and sign-up.
+
+## Domain: auvira.co.ke
+The Vercel project is named `auvira`. `auvira.co.ke` and `www.auvira.co.ke` (which redirects to `auvira.co.ke`) are added to it; `aurivacare.vercel.app` keeps working. (`auvira.vercel.app` belongs to another Vercel account, so it cannot be used.) To make the domain live, add these records at the DNS host for auvira.co.ke:
+
+| Type | Name | Value |
+|---|---|---|
+| A | `@` | `216.198.79.1` |
+| CNAME | `www` | `94b08e43a6255231.vercel-dns-017.com.` |
+
+Vercel issues the HTTPS certificate on its own once the records resolve. Then set `PUBLIC_BASE_URL=https://auvira.co.ke` in Vercel if it is not already the default.
+
+## Email addresses
+- support@auvira.co.ke (customer support; printed on documents) and info@auvira.co.ke (general enquiries) are shown on the site. They are edited in Admin → Settings → Contact.
+- The mailboxes are not set up yet: until they are, mail sent to them is lost. Create them with the email host for auvira.co.ke (its MX records go in the same DNS zone as above).
+- To send email from the platform (sign-in codes, invoices), verify auvira.co.ke in Resend and set `EMAIL_FROM`, e.g. `AUVIRA <no-reply@auvira.co.ke>`, with `RESEND_API_KEY` in Vercel.

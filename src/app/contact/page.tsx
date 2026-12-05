@@ -24,7 +24,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
         <div className="grid h-fit gap-3">
           <a href={b.whatsappHref("Hello AUVIRA")} className="flex items-center gap-4 rounded-[20px] bg-navy p-5 text-paper on-dark"><WhatsApp /><span><span className="block font-semibold">WhatsApp</span><span className="text-sm text-paper/80"><T k="WHATSAPP" /></span></span></a>
           <a href={b.phoneHref()} className="flex items-center gap-4 rounded-[20px] bg-mist p-5"><Phone /><span><span className="block font-semibold">Phone</span><span className="text-sm text-ink-soft"><T k="PHONE" /></span></span></a>
-          <div className="rounded-[20px] bg-mist p-5 text-sm"><p className="font-semibold">Email</p><p className="text-ink-soft"><T k="SUPPORT_EMAIL" /></p><p className="mt-3 font-semibold">Hours</p><p className="text-ink-soft"><T k="SUPPORT_HOURS" /></p></div>
+          <div className="rounded-[20px] bg-mist p-5 text-sm">{b.str("SUPPORT_EMAIL") && <><p className="font-semibold">Customer support</p><p className="text-ink-soft"><a className="underline underline-offset-4" href={`mailto:${b.str("SUPPORT_EMAIL")}`}>{b.str("SUPPORT_EMAIL")}</a></p></>}{b.str("INFO_EMAIL") && <><p className="mt-3 font-semibold">General and business enquiries</p><p className="text-ink-soft"><a className="underline underline-offset-4" href={`mailto:${b.str("INFO_EMAIL")}`}>{b.str("INFO_EMAIL")}</a></p></>}<p className="mt-3 font-semibold">Hours</p><p className="text-ink-soft"><T k="SUPPORT_HOURS" /></p></div>
         </div>
         <div className="rounded-[28px] bg-paper p-6 ring-1 ring-line sm:p-8">
           <h2 className="display text-[1.9rem]">Send us a message</h2>
