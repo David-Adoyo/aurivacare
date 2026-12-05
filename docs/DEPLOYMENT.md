@@ -78,7 +78,7 @@ Vercel issues the HTTPS certificate on its own once the records resolve. Then se
 - To send email from the platform (sign-in codes, invoices), verify auvira.co.ke in Resend and set `EMAIL_FROM`, e.g. `AUVIRA <no-reply@auvira.co.ke>`, with `RESEND_API_KEY` in Vercel.
 
 ## All DNS records for auvira.co.ke
-Resend domain `auvira.co.ke` (eu-west-1) is created; `EMAIL_FROM=AUVIRA <no-reply@auvira.co.ke>` is set in Vercel. Add every record below at the DNS host, then click Verify in Resend and add `RESEND_API_KEY` (a sending key from Resend) in Vercel → Settings → Environment Variables, and redeploy.
+Resend domain `auvira.co.ke` (eu-west-1) is created; `EMAIL_FROM=AUVIRA <no-reply@auvira.co.ke>` is set in Vercel. `RESEND_API_KEY` (send-only key for auvira.co.ke, named "AUVIRA platform (Vercel)" in Resend) is stored in Vercel as a sensitive variable. `EMAIL_SENDING=paused` keeps email simulated (sign-in codes stay on screen in previews) until Resend shows the domain as verified; then delete `EMAIL_SENDING` in Vercel and redeploy. Sending before verification would fail and lock staff out of two-step sign-in.
 
 | Purpose | Type | Name | Value |
 |---|---|---|---|

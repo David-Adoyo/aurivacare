@@ -41,7 +41,8 @@ const africasTalking: Provider = {
 };
 
 function providerFor(channel: Channel): Provider | null {
-  if (channel === "email" && process.env.RESEND_API_KEY) return resend;
+  // EMAIL_SENDING=paused keeps email simulated (e.g. until the sending domain is verified in Resend).
+  if (channel === "email" && process.env.RESEND_API_KEY && process.env.EMAIL_SENDING !== "paused") return resend;
   if (channel === "sms" && process.env.AT_API_KEY && process.env.AT_USERNAME) return africasTalking;
   // WhatsApp Business API: awaiting credentials (WHATSAPP_TOKEN) — simulated until then.
   return null;
