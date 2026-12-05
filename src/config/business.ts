@@ -109,6 +109,14 @@ export const REQUIRED_TOKENS: TokenKey[] = [
 
 export const isProduction = process.env.APP_ENV === "production";
 
+/**
+ * Whether search engines may index the site. On in full production, or when
+ * SEARCH_INDEXING=on is set, which allows indexing before payments and SMS go live.
+ * Preview and local deployments are never indexed either way.
+ */
+export const searchIndexing = () =>
+  process.env.VERCEL_ENV !== "preview" && (process.env.APP_ENV === "production" || process.env.SEARCH_INDEXING === "on");
+
 export function isUnset(v: TokenValue | undefined): boolean {
   return v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 }

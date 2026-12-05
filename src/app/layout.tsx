@@ -5,7 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { StickyBar } from "@/components/layout/StickyBar";
 import { RevealObserver } from "@/components/ui/Reveal";
-import { businessDefaults } from "@/config/business";
+import { businessDefaults, searchIndexing } from "@/config/business";
 import { getBusiness } from "@/server/business";
 
 const interTight = Inter_Tight({
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
     description: "Professional cleaning. Trusted people. Better spaces.",
   },
   twitter: { card: "summary_large_image" },
-  // Non-production deployments must never be indexed.
-  robots: process.env.APP_ENV === "production" ? { index: true, follow: true } : { index: false, follow: false },
+  // Previews are never indexed; production only when switched on (see searchIndexing).
+  robots: searchIndexing() ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

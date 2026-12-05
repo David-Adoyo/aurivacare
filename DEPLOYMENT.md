@@ -21,3 +21,9 @@ If an email fails, it can be resent:
 - customers: "Email me a copy" on the invoice page.
 
 Every email is recorded in the audit log (`email_invoice` / `email_receipt`). PDFs can be downloaded at `/api/documents/invoice/<id>` and `/api/documents/receipt/<paymentId>`.
+
+## Search engine indexing
+
+Search engines may index the site when `APP_ENV=production`, or before that when `SEARCH_INDEXING=on`.
+`SEARCH_INDEXING=on` only changes `robots.txt` and the robots meta tag. Payments, SMS and demo logins stay as they are.
+Set it on the Production target only. Preview deployments are never indexed, and any `*.vercel.app` address sends `X-Robots-Tag: noindex`, so only auvira.co.ke appears in search results.
