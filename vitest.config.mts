@@ -14,6 +14,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(process.cwd(), "src"),
       "server-only": path.resolve(process.cwd(), "tests/stubs/empty.ts"),
+      "next/cache": path.resolve(process.cwd(), "tests/stubs/next-cache.ts"),
     },
   },
 });

@@ -30,14 +30,15 @@ const cb = (id: string, ok: boolean, amountKes?: number, receipt = "QAB1234XYZ")
 describe("bookings → invoice → M-Pesa", () => {
   it("runs the full lifecycle and applies a callback exactly once", async () => {
     const user = await customer();
-    const input = bookingSchema.parse({
+    const input = bookingSchema.parse({ onsiteConfirmed: "on",
       serviceSlug: "deep-cleaning", area: "Kilimani", address: "Block C, Flat 2, Argwings Kodhek Rd", propertyType: "Apartment",
       bedrooms: "2", bathrooms: "1", frequency: "one_time", date: "2027-01-10", timeWindow: "Any time",
       contactName: "Test Customer", contactPhone: "0700 000 101",
     });
     const b = await createBooking(user, input);
-    expect(b.status).toBe("submitted");
-    expect(b.priceCents).toBeNull(); // no rate card configured → price on quote
+    expect(b.status).toBe("quoted"); // an ordinary job is priced instantly by the pricing rules
+    expect(b.priceSource).toBe("instant");
+    expect(b.priceCents).toBeGreaterThan(0);
 
     await priceBooking(ops, b.id, 650000, 200000);
     const inv = await acceptBookingPrice(user, b.id);
@@ -62,13 +63,15 @@ describe("bookings → invoice → M-Pesa", () => {
     const [after] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, p2Inv));
     expect(after.paidCents).toBe(200000); // counted once
     expect(after.status).toBe("part_paid");
+    const [paid] = await db.select().from(schema.payments).where(eq(schema.payments.id, p.id));
+    expect(paid.receiptNumber).toMatch(/^AUV-RCT-\d{4}-\d{5}$/); // receipt numbered once, emailed automatically
     const events = await db.select().from(schema.paymentEvents).where(eq(schema.paymentEvents.checkoutRequestId, p.checkoutRequestId!));
     expect(events.map((e) => e.outcome).sort()).toEqual(["applied", "duplicate"]);
   });
 
   it("rejects a callback whose amount does not match", async () => {
     const user = await customer();
-    const input = bookingSchema.parse({
+    const input = bookingSchema.parse({ onsiteConfirmed: "on",
       serviceSlug: "regular-cleaning", area: "Kilimani", address: "House 4, Lenana Road", propertyType: "House",
       frequency: "one_time", date: "2027-02-01", contactName: "Test", contactPhone: "0700000101",
     });
@@ -86,13 +89,13 @@ describe("bookings → invoice → M-Pesa", () => {
   it("refuses illegal state transitions and quote-only services", async () => {
     const user = await customer();
     expect(bookingSchema.safeParse({ serviceSlug: "x", contactName: "T" }).success).toBe(false);
-    const ok = await createBooking(user, bookingSchema.parse({
+    const ok = await createBooking(user, bookingSchema.parse({ onsiteConfirmed: "on",
       serviceSlug: "deep-cleaning", area: "Kilimani", address: "Flat 9, Kindaruma Rd", propertyType: "Apartment",
       frequency: "one_time", flexible: "true", contactName: "Tester", contactPhone: "0700000101",
     }));
     await expect(transitionBooking(ops, ok.id, "completed")).rejects.toBeInstanceOf(DomainError);
     await expect(
-      createBooking(user, bookingSchema.parse({
+      createBooking(user, bookingSchema.parse({ onsiteConfirmed: "on",
         serviceSlug: "office-cleaning", area: "Upper Hill", address: "Office Park, 3rd floor", propertyType: "Office",
         frequency: "one_time", flexible: "true", contactName: "Tester", contactPhone: "0700000101",
       })),
@@ -101,7 +104,7 @@ describe("bookings → invoice → M-Pesa", () => {
 
   it("another customer cannot pay or accept someone else's invoice", async () => {
     const user = await customer();
-    const b = await createBooking(user, bookingSchema.parse({
+    const b = await createBooking(user, bookingSchema.parse({ onsiteConfirmed: "on",
       serviceSlug: "deep-cleaning", area: "Kilimani", address: "Flat 1, Ring Rd", propertyType: "Apartment",
       frequency: "one_time", flexible: "true", contactName: "Owner", contactPhone: "0700000101",
     }));

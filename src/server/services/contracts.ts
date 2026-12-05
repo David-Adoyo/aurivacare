@@ -272,6 +272,6 @@ export async function billContractMonth(actor: Actor, id: string, month: string)
     lines: [{ description: `${serviceName(c.serviceSlug)}, ${monthName(month)}: ${visits.length} visit${visits.length === 1 ? "" : "s"} (contract ${c.number})`, quantity: visits.length, unitCents: c.visitCents ?? 0 }],
   });
   await db.update(schema.invoices).set({ contractId: c.id, billingMonth: month }).where(eq(schema.invoices.id, inv.id));
-  await notifyUser(customerOf(c), "contract_invoice", `Invoice ${inv.number} for ${monthName(month)}`, `Your invoice for ${monthName(month)} under contract ${c.number} is ${formatKES(inv.totalCents)}. Pay it by M-Pesa from your account.`);
+  await notifyUser(customerOf(c), "contract_invoice", `Invoice ${inv.number} for ${monthName(month)}`, `Your invoice for ${monthName(month)} under contract ${c.number} is ${formatKES(inv.totalCents)}. Pay it by M-Pesa from your account.`, { email: false }); // the invoice email itself goes out automatically
   return inv;
 }

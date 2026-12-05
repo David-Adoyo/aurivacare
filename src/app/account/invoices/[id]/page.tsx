@@ -6,6 +6,8 @@ import { getDb, schema } from "@/server/db";
 import { requireRole } from "@/server/auth/session";
 import { Card, CardTitle, PageHead, Status } from "@/components/app/ui";
 import { PaymentPanel } from "./PaymentPanel";
+import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
+import { customerEmailCopy } from "@/server/actions/billing";
 import { formatDate, formatKES, maskPhone } from "@/lib/format";
 import { T } from "@/components/ui/T";
 import { Wordmark } from "@/components/ui/Wordmark";
@@ -28,7 +30,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const depositDue = booking?.depositCents && inv.paidCents === 0 ? Math.min(booking.depositCents, outstanding) : null;
   return (
     <>
-      <PageHead eyebrow="Invoice" title={inv.number} actions={<><Link href={`/documents/invoice/${inv.id}`} target="_blank" className="btn btn-ghost !min-h-11 text-sm">Download PDF</Link><Status s={inv.status} /></>} />
+      <PageHead eyebrow="Invoice" title={inv.number} actions={<><a href={`/api/documents/invoice/${inv.id}`} className="btn btn-ghost !min-h-11 text-sm">Download PDF</a><Link href={`/documents/invoice/${inv.id}`} target="_blank" className="btn btn-ghost !min-h-11 text-sm">Print view</Link><Status s={inv.status} /></>} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card as="article" className="print:ring-0">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
@@ -100,6 +102,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </div>
           )}
           <Card>
+            <CardTitle>By email</CardTitle>
+            <p className="text-sm text-ink-soft">
+              {inv.emailedAt ? <>We emailed this invoice to {inv.emailedTo} on {formatDate(inv.emailedAt, true)}.</> : <>We email your invoice as soon as it is issued, and a receipt for every payment.</>}
+            </p>
+            <ActionForm action={customerEmailCopy} className="mt-3 grid gap-2">
+              <input type="hidden" name="invoiceId" value={inv.id} />
+              <SubmitButton className="btn btn-ghost !min-h-11 text-sm" pendingLabel="Sending…">Email me a copy</SubmitButton>
+            </ActionForm>
+          </Card>
+          <Card>
             <CardTitle>Payments</CardTitle>
             {payments.length ? (
               <ul className="grid gap-3 text-sm">
@@ -108,6 +120,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     <span>
                       <span className="font-semibold">{formatKES(p.amountCents)}</span> · {formatDate(p.createdAt, true)}
                       {p.receipt && <span className="block text-xs text-ink-soft">M-Pesa {p.receipt}</span>}
+                      {p.status === "paid" && (
+                        <span className="mt-1 flex flex-wrap gap-x-3 text-xs font-semibold">
+                          <Link href={`/documents/receipt/${p.id}`} target="_blank" className="underline underline-offset-4">Receipt {p.receiptNumber ?? ""}</Link>
+                          <a href={`/api/documents/receipt/${p.id}`} className="underline underline-offset-4">PDF</a>
+                        </span>
+                      )}
                       {p.failureReason && <span className="block text-xs text-ink-soft">{p.failureReason}</span>}
                     </span>
                     <Status s={p.status} />

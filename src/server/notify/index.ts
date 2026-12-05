@@ -7,7 +7,19 @@ import { getDb, schema } from "../db";
  * "simulated": stored and shown in-app, never sent.
  */
 export type Channel = "sms" | "email" | "whatsapp" | "in_app";
-type Msg = { userId?: string | null; to?: string | null; channel: Channel; template: string; subject?: string; body: string };
+export type Attachment = { filename: string; content: Uint8Array };
+type Msg = {
+  userId?: string | null;
+  to?: string | null;
+  channel: Channel;
+  template: string;
+  subject?: string;
+  body: string;
+  /** Email only: rich version of `body`, file attachments and a reply-to address. */
+  html?: string;
+  attachments?: Attachment[];
+  replyTo?: string | null;
+};
 
 interface Provider {
   send(m: Msg): Promise<{ ok: boolean; ref?: string; error?: string }>;
@@ -16,10 +28,18 @@ interface Provider {
 const resend: Provider = {
   async send(m) {
     const from = process.env.EMAIL_FROM ?? "AUVIRA <onboarding@resend.dev>";
-    const r = await fetch("https://api.resend.com/emails", {
+    const r = await fetch(`${process.env.RESEND_API_BASE ?? "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: m.to, subject: m.subject ?? "AUVIRA", text: m.body }),
+      body: JSON.stringify({
+        from,
+        to: m.to,
+        subject: m.subject ?? "AUVIRA",
+        text: m.body,
+        ...(m.html ? { html: m.html } : {}),
+        ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+        ...(m.attachments?.length ? { attachments: m.attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })) } : {}),
+      }),
     });
     const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
     return r.ok ? { ok: true, ref: j.id } : { ok: false, error: j.message ?? `HTTP ${r.status}` };
@@ -52,7 +72,7 @@ export function channelLive(channel: Channel): boolean {
   return providerFor(channel) !== null;
 }
 
-export async function notify(m: Msg): Promise<{ status: string }> {
+export async function notify(m: Msg): Promise<{ status: string; error?: string }> {
   const db = await getDb();
   let status = "simulated";
   let providerRef: string | undefined;
@@ -67,8 +87,9 @@ export async function notify(m: Msg): Promise<{ status: string }> {
       providerRef = (e as Error).message;
     }
   } else if (m.channel === "in_app") status = "sent";
-  await db.insert(schema.notifications).values({ ...m, status, providerRef });
-  return { status };
+  const { userId, to, channel, template, subject, body } = m;
+  await db.insert(schema.notifications).values({ userId, to, channel, template, subject, body, status, providerRef });
+  return { status, error: status === "failed" ? providerRef : undefined };
 }
 
 /** Send to a user over their preferred channels + in-app. */
@@ -77,8 +98,9 @@ export async function notifyUser(
   template: string,
   subject: string,
   body: string,
+  opts: { email?: boolean } = {},
 ) {
   await notify({ userId: user.id, channel: "in_app", template, subject, body });
   if (user.phone && user.notifySms !== false) await notify({ userId: user.id, to: user.phone, channel: "sms", template, body: `AUVIRA: ${body}` });
-  if (user.email && user.notifyEmail !== false) await notify({ userId: user.id, to: user.email, channel: "email", template, subject, body });
+  if (opts.email !== false && user.email && user.notifyEmail !== false) await notify({ userId: user.id, to: user.email, channel: "email", template, subject, body });
 }

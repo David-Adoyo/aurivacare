@@ -427,6 +427,8 @@ export const invoices = pgTable("invoices", {
   etimsRef: text("etims_ref"),
   contractId: text("contract_id"),
   billingMonth: text("billing_month"), // YYYY-MM, for contract invoices
+  emailedAt: ts("emailed_at"), // last time the invoice was emailed to the customer
+  emailedTo: text("emailed_to"),
   issuedAt: createdAt(),
 });
 
@@ -472,7 +474,9 @@ export const payments = pgTable(
     status: text("status").notNull().default("pending"), // pending | paid | failed | cancelled | refunded
     checkoutRequestId: text("checkout_request_id").unique(),
     merchantRequestId: text("merchant_request_id"),
-    receipt: text("receipt"),
+    receipt: text("receipt"), // M-Pesa confirmation code
+    receiptNumber: text("receipt_number"), // unique index in 0007; our receipt number, AUV-RCT-YYYY-NNNNN
+    receiptEmailedAt: ts("receipt_emailed_at"),
     failureReason: text("failure_reason"),
     createdAt: createdAt(),
     confirmedAt: ts("confirmed_at"),

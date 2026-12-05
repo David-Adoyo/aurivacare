@@ -6,6 +6,7 @@ import { reference } from "../crypto";
 import { notify, notifyUser } from "../notify";
 import { paymentProvider, type StatusResult } from "../payments/provider";
 import { rateLimit } from "../ratelimit";
+import { inBackground, sendInvoiceEmail, sendReceiptEmail } from "../billing-mail";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
 import { findService } from "@/config/services";
 import { formatKES } from "@/lib/format";
@@ -410,6 +411,8 @@ export async function issueInvoice(
     .returning();
   await db.insert(schema.invoiceLines).values(inv.lines.map((l) => ({ ...l, invoiceId: invoice.id, vatRate: rate })));
   await audit(actor, "create", "invoice", invoice.id, { number: invoice.number, total: invoice.totalCents });
+  // Automatic: the customer gets the invoice by email (PDF attached) with no staff step.
+  inBackground(`invoice ${invoice.number}`, () => sendInvoiceEmail(invoice.id));
   return invoice;
 }
 
@@ -552,13 +555,18 @@ async function applyResult(checkoutRequestId: string, st: StatusResult, paidCent
       })
       .where(eq(schema.invoices.id, p.invoiceId))
       .returning();
+    // Our own receipt number, then the receipt goes out by email automatically.
+    const year = new Date().getFullYear();
+    const receiptNumber = `AUV-RCT-${year}-${String(await nextNumber(`receipt-${year}`)).padStart(5, "0")}`;
+    await db.update(schema.payments).set({ receiptNumber }).where(eq(schema.payments.id, p.id));
     await notify({
       userId: p.customerId,
       channel: "in_app",
       template: "payment_received",
       subject: "Payment received",
-      body: `We received ${formatKES(p.amountCents)} for invoice ${inv.number}${st.receipt ? ` (M-Pesa ${st.receipt})` : ""}. Thank you.`,
+      body: `We received ${formatKES(p.amountCents)} for invoice ${inv.number}${st.receipt ? ` (M-Pesa ${st.receipt})` : ""}. Receipt ${receiptNumber} is on its way to your email. Thank you.`,
     });
+    inBackground(`receipt ${receiptNumber}`, () => sendReceiptEmail(p.id));
   } else {
     await notify({ userId: p.customerId, channel: "in_app", template: "payment_failed", subject: "Payment not completed", body: `Your M-Pesa payment was not completed${st.reason ? `: ${st.reason}` : ""}. You can try again from your account.` });
   }
