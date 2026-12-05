@@ -18,7 +18,7 @@ export default async function PartnerRegister() {
       <div className="mx-auto max-w-[1180px]">
         <header className="mb-10 mt-6 max-w-2xl">
           <p className="label text-ink-soft">Partner registration</p>
-          <h1 className="display h2 mt-3">Join the AUVIRA CARE partner network.</h1>
+          <h1 className="display h2 mt-3">Join the AUVIRA partner network.</h1>
           <p className="mt-4 text-ink-soft">For registered cleaning, facilities and waste companies in Nairobi. Verification takes a few working days once your documents are in.</p>
         </header>
         <RegisterForm

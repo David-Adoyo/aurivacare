@@ -34,14 +34,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="absolute inset-0 opacity-75"><PhotoSlot slot="about" sizes="40vw" showLabel={false} /></div>
           <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent" />
           <div className="on-dark absolute inset-x-0 bottom-0 p-10 text-paper">
-            <p className="label text-lime">AUVIRA CARE</p>
+            <p className="label text-lime">AUVIRA</p>
             <p className="display mt-4 text-[2.4rem] leading-[1.05]">Professional cleaning.<br />Trusted people.<br />Better spaces.</p>
           </div>
         </div>
         <div className="p-6 sm:p-12">
           <h1 className="display text-[2.2rem] leading-tight">{staff ? "Staff sign in" : "Log in or sign up"}</h1>
           {staff ? (
-            <p className="mt-4 text-sm text-ink-soft">AUVIRA CARE team only. Password plus a second-step code sent to your work email.</p>
+            <p className="mt-4 text-sm text-ink-soft">AUVIRA team only. Password plus a second-step code sent to your work email.</p>
           ) : (
           <>
           <nav aria-label="Account type" className="mt-6 flex flex-wrap gap-2">

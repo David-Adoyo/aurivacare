@@ -7,7 +7,7 @@ import { T } from "@/components/ui/T";
 import { getBusiness } from "@/server/business";
 import { Phone, WhatsApp } from "@/components/ui/icons";
 
-export const metadata: Metadata = { title: "Contact", description: "Contact AUVIRA CARE by phone, WhatsApp, email or the contact form.", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = { title: "Contact", description: "Contact AUVIRA by phone, WhatsApp, email or the contact form.", alternates: { canonical: "/contact" } };
 
 async function Form({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   await connection();
@@ -22,7 +22,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
       <PageHero eyebrow="Contact" title="Talk to a person." lead="Questions about a booking, a quote or working with us? We reply as quickly as we can." crumbs={[{ href: "/contact", label: "Contact" }]} tone="mist" />
       <section className="mx-auto grid max-w-[1320px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:px-[clamp(32px,6vw,112px)]">
         <div className="grid h-fit gap-3">
-          <a href={b.whatsappHref("Hello AUVIRA CARE")} className="flex items-center gap-4 rounded-[20px] bg-navy p-5 text-paper on-dark"><WhatsApp /><span><span className="block font-semibold">WhatsApp</span><span className="text-sm text-paper/80"><T k="WHATSAPP" /></span></span></a>
+          <a href={b.whatsappHref("Hello AUVIRA")} className="flex items-center gap-4 rounded-[20px] bg-navy p-5 text-paper on-dark"><WhatsApp /><span><span className="block font-semibold">WhatsApp</span><span className="text-sm text-paper/80"><T k="WHATSAPP" /></span></span></a>
           <a href={b.phoneHref()} className="flex items-center gap-4 rounded-[20px] bg-mist p-5"><Phone /><span><span className="block font-semibold">Phone</span><span className="text-sm text-ink-soft"><T k="PHONE" /></span></span></a>
           <div className="rounded-[20px] bg-mist p-5 text-sm"><p className="font-semibold">Email</p><p className="text-ink-soft"><T k="SUPPORT_EMAIL" /></p><p className="mt-3 font-semibold">Hours</p><p className="text-ink-soft"><T k="SUPPORT_HOURS" /></p></div>
         </div>

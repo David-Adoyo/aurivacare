@@ -117,7 +117,7 @@ export const LETTER_TEMPLATES: LetterTemplate[] = [
     subject: "Booking confirmation: {{booking.ref}}",
     body: `Dear {{customer.first_name}},
 
-Thank you for choosing AUVIRA CARE. This letter confirms your booking.
+Thank you for choosing AUVIRA. This letter confirms your booking.
 
 - **Service:** {{booking.service}}
 - **Date:** {{booking.date}}
@@ -139,7 +139,7 @@ We look forward to caring for your space.`,
     subject: "Thank you: {{booking.service}} completed",
     body: `Dear {{customer.first_name}},
 
-Thank you for trusting AUVIRA CARE with the {{booking.service}} at {{booking.address}} on {{booking.date}}.
+Thank you for trusting AUVIRA with the {{booking.service}} at {{booking.address}} on {{booking.date}}.
 
 Every job is checked against the same standard before we sign it off. If anything is not as it should be, tell us within 24 hours through your booking page or on {{company.phone}}, and we will put it right.
 
@@ -153,7 +153,7 @@ A short review in your account helps other customers and helps our team improve.
     subject: "Quotation {{quote.number}}: {{quote.project}}",
     body: `Dear {{client.first_name}},
 
-Thank you for inviting AUVIRA CARE to quote for {{quote.project}} at {{client.address}}.
+Thank you for inviting AUVIRA to quote for {{quote.project}} at {{client.address}}.
 
 Please find enclosed our quotation **{{quote.number}}** for **{{quote.total}}**. It sets out the scope of work, what is and is not included, and our terms. The quotation is valid until {{quote.valid_until}}.
 
@@ -161,7 +161,7 @@ In summary, our team will:
 
 {{quote.scope}}
 
-To go ahead, accept the quotation online in your AUVIRA CARE account, or sign and return the acceptance section of the quotation. A deposit of {{quote.deposit}} is due on acceptance.
+To go ahead, accept the quotation online in your AUVIRA account, or sign and return the acceptance section of the quotation. A deposit of {{quote.deposit}} is due on acceptance.
 
 If you would like to adjust the scope or arrange a site visit, contact me on {{company.phone}}.`,
   },
@@ -223,7 +223,7 @@ Thank you for your patience while we looked into this. Your feedback helps us ho
     subject: "Interview invitation: {{vacancy.title}}",
     body: `Dear {{applicant.first_name}},
 
-Thank you for applying for the position of {{vacancy.title}} with AUVIRA CARE. We are pleased to invite you to an interview.
+Thank you for applying for the position of {{vacancy.title}} with AUVIRA. We are pleased to invite you to an interview.
 
 - **Date:** {{interview.date}}
 - **Time:** {{interview.time}}
@@ -232,7 +232,7 @@ Thank you for applying for the position of {{vacancy.title}} with AUVIRA CARE. W
 
 Please bring your national ID, any certificates relevant to the role, and the contact details of two referees.
 
-AUVIRA CARE never charges a fee to apply, be interviewed or be hired. If anyone asks you for money, please report it to us on {{company.phone}}.
+AUVIRA never charges a fee to apply, be interviewed or be hired. If anyone asks you for money, please report it to us on {{company.phone}}.
 
 Please confirm your attendance by calling {{company.phone}} or replying to this letter.`,
   },
@@ -284,7 +284,7 @@ We wish you every success.`,
     subject: "Partner verification approved: {{partner.name}}",
     body: `Dear {{partner.contact_first_name}},
 
-I am pleased to confirm that **{{partner.name}}** has been verified as an AUVIRA CARE partner.
+I am pleased to confirm that **{{partner.name}}** has been verified as an AUVIRA partner.
 
 Through the partner portal you can now:
 
@@ -292,7 +292,7 @@ Through the partner portal you can now:
 - receive work orders for the jobs you are awarded;
 - submit completion evidence and receive payouts.
 
-Every job is carried out to the AUVIRA CARE standard. Please keep your company documents current; we will ask you to renew any that expire.
+Every job is carried out to the AUVIRA standard. Please keep your company documents current; we will ask you to renew any that expire.
 
 Welcome aboard. We look forward to working with you.`,
   },
@@ -304,7 +304,7 @@ Welcome aboard. We look forward to working with you.`,
     subject: "Documents needed to complete verification",
     body: `Dear {{partner.contact_first_name}},
 
-Thank you for registering {{partner.name}} as an AUVIRA CARE partner.
+Thank you for registering {{partner.name}} as an AUVIRA partner.
 
 To complete verification, please upload the following through the partner portal:
 
@@ -318,10 +318,10 @@ Once we have them, we aim to complete our review within five working days. If yo
     name: "Letter of introduction",
     description: "Introduces the company to a client, landlord or institution.",
     context: "none",
-    subject: "Introducing AUVIRA CARE",
+    subject: "Introducing AUVIRA",
     body: `To whom it may concern,
 
-AUVIRA CARE is a professional cleaning and property care company based in Nairobi. We provide residential, commercial, post-construction, outdoor and specialist cleaning for homes, offices, schools, clinics and property managers.
+AUVIRA is a professional cleaning and property care company based in Nairobi. We provide residential, commercial, post-construction, outdoor and specialist cleaning for homes, offices, schools, clinics and property managers.
 
 Our teams are vetted and trained to one standard. Every job is confirmed in writing before payment and signed off with evidence on completion.
 
@@ -332,7 +332,7 @@ For more information, contact us on {{company.phone}} or {{company.email}}.`,
   {
     key: "blank-letter",
     name: "Blank letterhead",
-    description: "A letter on AUVIRA CARE letterhead to write from scratch.",
+    description: "A letter on AUVIRA letterhead to write from scratch.",
     context: "none",
     subject: "[Subject]",
     body: `Dear [name],

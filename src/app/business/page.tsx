@@ -23,7 +23,7 @@ export default function Business() {
         </div>
       </Section>
       <Section id="faq" title="Questions">
-        <Faq id="faq-business" items={[["Can you cover several sites?", "Yes. We scope each site and can consolidate them on one contract and invoice."], ["Do you sign NDAs and site inductions?", "Yes. Add requirements such as inductions, method statements or insurance certificates to your quote request."], ["Who supervises the work?", "AUVIRA CARE operations. Where a partner company delivers, AUVIRA CARE awards the work, checks the evidence and signs it off."]]} />
+        <Faq id="faq-business" items={[["Can you cover several sites?", "Yes. We scope each site and can consolidate them on one contract and invoice."], ["Do you sign NDAs and site inductions?", "Yes. Add requirements such as inductions, method statements or insurance certificates to your quote request."], ["Who supervises the work?", "AUVIRA operations. Where a partner company delivers, AUVIRA awards the work, checks the evidence and signs it off."]]} />
       </Section>
       <CtaBand title="Tell us about your sites." primary={{ href: "/quote", label: "Request a quote" }} />
     </>

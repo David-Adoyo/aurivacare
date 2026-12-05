@@ -54,7 +54,7 @@ export function RegisterForm({ families, areas, signedIn, initial }: { families:
                 <Input name="contactEmail" type="email" label="Email" className="sm:col-span-2" autoComplete="email" />
               </div>
               <Textarea name="references" label="Client references" placeholder="Two recent clients we may contact, with permission." />
-              <Toggle name="terms" label={<>I accept the <a className="underline" href="/legal/partner-terms" target="_blank">partner terms</a>, including that AUVIRA CARE manages the client relationship and client details are shared only after award.</>} />
+              <Toggle name="terms" label={<>I accept the <a className="underline" href="/legal/partner-terms" target="_blank">partner terms</a>, including that AUVIRA manages the client relationship and client details are shared only after award.</>} />
               <p className="text-xs text-ink-soft">Next you will upload your registration, KRA, tax compliance and permit documents. Insurance and licences unlock extra badges.</p>
             </>
           ),

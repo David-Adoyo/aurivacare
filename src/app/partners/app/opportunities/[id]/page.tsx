@@ -51,7 +51,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
               {workOrder && <Link href={`/partners/app/work-orders/${workOrder.id}`} className="btn btn-lime mt-5 !min-h-11">Open work order {workOrder.ref}</Link>}
             </Card>
           ) : (
-            <p className="rounded-[14px] bg-mist px-4 py-3 text-sm text-ink-soft">Client identity and the exact address are shared only with the partner AUVIRA CARE awards this job to.</p>
+            <p className="rounded-[14px] bg-mist px-4 py-3 text-sm text-ink-soft">Client identity and the exact address are shared only with the partner AUVIRA awards this job to.</p>
           )}
           {awardedToOther && <p className="rounded-[14px] bg-mist px-4 py-3 text-sm">This opportunity was awarded to another partner. Thank you for quoting.</p>}
         </div>

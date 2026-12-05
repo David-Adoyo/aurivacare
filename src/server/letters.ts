@@ -56,7 +56,7 @@ function companyFields(b: Business): Record<string, string> {
   const domain = b.str("DOMAIN");
   return {
     today: formatDate(new Date()),
-    "company.name": b.str("LEGAL_ENTITY") ?? "AUVIRA CARE",
+    "company.name": b.str("LEGAL_ENTITY") ?? "AUVIRA",
     "company.phone": b.str("PHONE") ?? "",
     "company.email": b.str("SUPPORT_EMAIL") ?? "",
     "company.website": domain ? `www.${domain.replace(/^www\./, "")}` : "",
@@ -224,7 +224,7 @@ export function sampleLetterData(context: LetterContext, b: Business): LetterDat
     booking: { "customer.name": "Wanjiku Kamau", "customer.first_name": "Wanjiku", "booking.ref": "AUV-7K2M9Q", "booking.service": "Deep cleaning", "booking.date": "12 Jan 2027", "booking.time": "Morning (8am–12pm)", "booking.address": "Apartment 4B, Riverside Drive, Kileleshwa", "booking.price": "KES 12,500", "booking.deposit": "KES 3,000", "policy.cancellation": b.str("CANCELLATION_POLICY") ?? "" },
     quote: { "client.name": "James Otieno", "client.first_name": "James", "client.organisation": "Acacia Properties Ltd", "client.address": "Westlands Business Park, Westlands", "quote.number": "AUV-QUO-2027-00012", "quote.ref": "AUV-Q4T8LP", "quote.project": "Post-construction cleaning", "quote.scope": "Full post-construction clean of four office floors, including window glass, floors and washrooms.", "quote.total": "KES 248,000", "quote.deposit": "KES 74,400", "quote.valid_until": "15 Feb 2027", "quote.start_date": "1 Feb 2027", "quote.access": "Weekdays 7am–6pm" },
     complaint: { "customer.name": "Wanjiku Kamau", "customer.first_name": "Wanjiku", "complaint.ref": "CMP-3F9A21C0", "complaint.kind": "quality issue", "complaint.date": "13 Jan 2027", "complaint.resolution": "Our team returned on 14 January and re-cleaned the kitchen and bathrooms at no charge.", "booking.ref": "AUV-7K2M9Q", "booking.service": "Deep cleaning", "booking.date": "12 Jan 2027" },
-    application: { "applicant.name": "Grace Achieng", "applicant.first_name": "Grace", "application.ref": "APP-5H2K8R", "vacancy.title": "Residential Cleaning Specialist", "vacancy.type": "Full time", "vacancy.pay": "KES 28,000 per month", "interview.date": "20 Jan 2027", "interview.time": "10:00", "interview.mode": "In person", "interview.location": "AUVIRA CARE office, Kilimani" },
+    application: { "applicant.name": "Grace Achieng", "applicant.first_name": "Grace", "application.ref": "APP-5H2K8R", "vacancy.title": "Residential Cleaning Specialist", "vacancy.type": "Full time", "vacancy.pay": "KES 28,000 per month", "interview.date": "20 Jan 2027", "interview.time": "10:00", "interview.mode": "In person", "interview.location": "AUVIRA office, Kilimani" },
     partner: { "partner.name": "Sparkle Pro Services Ltd", "partner.contact": "Peter Mwangi", "partner.contact_first_name": "Peter", "partner.registration": "PVT-2019-0456", "partner.kra_pin": "P051234567X" },
     none: {},
   };

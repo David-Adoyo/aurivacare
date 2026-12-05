@@ -16,7 +16,7 @@ export default async function Nairobi() {
   const areas = b.areas();
   return (
     <>
-      <PageHero eyebrow="Nairobi" title="Cleaning and property care in Nairobi." lead="From apartments in Kilimani to offices in Upper Hill and sites on Mombasa Road, AUVIRA CARE brings vetted teams and one standard to every space." crumbs={[{ href: "/locations", label: "Locations" }, { href: "/locations/nairobi", label: "Nairobi" }]} image="hero" actions={<Link href="/book" className="btn btn-lime">Book in Nairobi</Link>} />
+      <PageHero eyebrow="Nairobi" title="Cleaning and property care in Nairobi." lead="From apartments in Kilimani to offices in Upper Hill and sites on Mombasa Road, AUVIRA brings vetted teams and one standard to every space." crumbs={[{ href: "/locations", label: "Locations" }, { href: "/locations/nairobi", label: "Nairobi" }]} image="hero" actions={<Link href="/book" className="btn btn-lime">Book in Nairobi</Link>} />
       <Section id="areas" title="Estates we serve" intro="Coverage is confirmed area by area. If yours is not listed, enter it when you book and we will let you know.">
         {areas.length ? <ul className="flex flex-wrap gap-2">{areas.map((a) => <li key={a} className="rounded-full bg-mist px-4 py-2 text-sm font-semibold">{a}</li>)}</ul> : <p className="text-ink-soft"><T k="SERVICE_AREAS" /></p>}
       </Section>

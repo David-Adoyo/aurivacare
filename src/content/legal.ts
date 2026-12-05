@@ -1,10 +1,9 @@
 import type { Block } from "./guides";
 
 /**
- * Legal documents shown under /legal/*. Drafted for AUVIRA CARE's model
+ * Legal documents shown under /legal/*. Drafted for AUVIRA's model
  * (managed cleaning in Nairobi, M-Pesa payments, verified partners) under
- * Kenyan law. They should still be reviewed by a Kenyan advocate before the
- * "awaiting legal review" banner is removed. Only {{TOKENS}} that have a
+ * Kenyan law. A review by a Kenyan advocate is still recommended. Only {{TOKENS}} that have a
  * default value are used, so nothing renders blank.
  */
 export type LegalDoc = { slug: string; title: string; description: string; updated: string; body: Block[] };
@@ -16,13 +15,13 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "terms",
     title: "Customer terms",
-    description: "The terms that apply when you book, request a quote or take a cleaning contract with AUVIRA CARE in Nairobi.",
+    description: "The terms that apply when you book, request a quote or take a cleaning contract with AUVIRA in Nairobi.",
     updated: UPDATED,
     body: [
       {
         h: "1. About these terms",
         p: [
-          "These terms apply to every service provided by AUVIRA CARE (\"AUVIRA CARE\", \"we\", \"us\") to you (\"you\", \"the customer\"), whether booked online, through our team, by quotation or under a regular cleaning contract. By submitting a booking, accepting a price or quotation, or accepting a contract, you agree to these terms.",
+          "These terms apply to every service provided by AUVIRA (\"we\", \"us\") to you (\"you\", \"the customer\"), whether booked online, through our team, by quotation or under a regular cleaning contract. By submitting a booking, accepting a price or quotation, or accepting a contract, you agree to these terms.",
           "Our Cancellation policy, Privacy notice and Cookie notice form part of these terms. Where a written quotation or contract signed or accepted by you contains specific terms, those specific terms apply to that job in addition to these terms, and prevail if they conflict.",
           "We may update these terms from time to time. The version published on this page when you accept a price, quotation or contract is the version that applies to that job.",
         ],
@@ -31,7 +30,7 @@ export const legalDocs: LegalDoc[] = [
         h: "2. Bookings, quotes and when a contract is formed",
         list: [
           "A booking request or quote request is an enquiry. It does not bind either of us until we confirm a price and you accept it.",
-          "A contract is formed when you accept a confirmed price, a written quotation or a regular cleaning contract in your AUVIRA CARE account, or confirm it to us in writing (including by SMS, WhatsApp or email).",
+          "A contract is formed when you accept a confirmed price, a written quotation or a regular cleaning contract in your AUVIRA account, or confirm it to us in writing (including by SMS, WhatsApp or email).",
           "Prices are based on the information you give us about the property: size, number of rooms, condition, access and any special requirements. If the property on the day differs materially from what was described, we may adjust the price, reduce the scope to fit the agreed price, or reschedule. We will tell you before doing extra work.",
           "We may decline or cancel any booking at our discretion, including where the property is unsafe, outside our service area, or the work falls outside our services. If we cancel, we refund anything you have paid for that visit in full.",
           "Booking dates and time windows are subject to availability. We aim to arrive within the agreed window; traffic, weather and security conditions in Nairobi can cause delays, and a reasonable delay is not a breach of these terms.",
@@ -50,7 +49,7 @@ export const legalDocs: LegalDoc[] = [
         list: [
           "All prices are in Kenya shillings (KES). Prices include VAT where VAT applies and is shown on your invoice.",
           "Payment terms: {{DEPOSIT_POLICY}}",
-          "We accept payment by M-Pesa and by other methods we agree with you in writing. We never ask for your M-Pesa PIN. Only pay to the till, paybill or account shown in your AUVIRA CARE account or on our invoice.",
+          "We accept payment by M-Pesa and by other methods we agree with you in writing. We never ask for your M-Pesa PIN. Only pay to the till, paybill or account shown in your AUVIRA account or on our invoice.",
           "Regular cleaning contracts are invoiced monthly for the visits scheduled in that month, at the agreed price per visit. Monthly invoices are due within 7 days of issue unless your contract says otherwise.",
           "If an invoice is not paid when due, we may suspend further visits until it is paid, and we may recover reasonable costs of collecting overdue amounts. We may also set off any amount you owe us against any refund due to you.",
           "Prices for future visits under a contract are fixed for the term of the contract. Prices for new bookings and renewals may change; we will always show you the price before you accept.",
@@ -74,7 +73,7 @@ export const legalDocs: LegalDoc[] = [
       {
         h: "7. Our team and our standards",
         list: [
-          "We provide trained, vetted cleaners who are either employed by AUVIRA CARE or engaged through verified partner companies. We decide which team members attend, and we may change the team for any visit.",
+          "We provide trained, vetted cleaners who are either employed by AUVIRA or engaged through verified partner companies. We decide which team members attend, and we may change the team for any visit.",
           "{{SUPPLIES_POLICY}}",
           "We may take before and after photos of the areas we clean, for quality control and to resolve disputes. We do not photograph people, documents or personal items, and photos are handled under our Privacy notice.",
           "Some results cannot be guaranteed: permanent stains, ageing, wear, discolouration, etching, rust, mould staining, and damage that existed before the visit may not be removable. We will do what is reasonable for the service booked.",
@@ -101,7 +100,7 @@ export const legalDocs: LegalDoc[] = [
       {
         h: "10. Our staff and non-solicitation",
         p: [
-          "We invest in recruiting, vetting, training and insuring our team. While you use our services, and for 12 months after your last visit, you agree not to hire, engage or pay any AUVIRA CARE cleaner or partner team member directly for cleaning or domestic work, or ask them to work for you outside AUVIRA CARE. If you do, you agree to pay AUVIRA CARE a placement fee equal to three months of the gross pay offered to that person, or KES 60,000, whichever is higher.",
+          "We invest in recruiting, vetting, training and insuring our team. While you use our services, and for 12 months after your last visit, you agree not to hire, engage or pay any AUVIRA cleaner or partner team member directly for cleaning or domestic work, or ask them to work for you outside AUVIRA. If you do, you agree to pay AUVIRA a placement fee equal to three months of the gross pay offered to that person, or KES 60,000, whichever is higher.",
           "Please do not pay tips, extra charges or any money directly to team members for additional work; arrange extra work through us so it is covered by these terms.",
         ],
       },
@@ -118,7 +117,7 @@ export const legalDocs: LegalDoc[] = [
       {
         h: "12. Your account",
         p: [
-          "You are responsible for keeping access to your phone number and AUVIRA CARE account secure. We may treat instructions given through your account, or from the phone number linked to it, as given by you. Tell us immediately if you think someone else has access.",
+          "You are responsible for keeping access to your phone number and AUVIRA account secure. We may treat instructions given through your account, or from the phone number linked to it, as given by you. Tell us immediately if you think someone else has access.",
         ],
       },
       {
@@ -144,7 +143,7 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "cancellation",
     title: "Cancellation policy",
-    description: "How to cancel or reschedule an AUVIRA CARE cleaning visit, what is charged, and how refunds work.",
+    description: "How to cancel or reschedule an AUVIRA cleaning visit, what is charged, and how refunds work.",
     updated: UPDATED,
     body: [
       {
@@ -154,7 +153,7 @@ export const legalDocs: LegalDoc[] = [
       {
         h: "How to cancel or reschedule",
         p: [
-          "Open the booking in your AUVIRA CARE account and choose cancel or reschedule, or contact us on {{PHONE}} ({{SUPPORT_HOURS}}). The time we receive your request is the time that counts for this policy. Requests sent outside our support hours are treated as received when our support line next opens.",
+          "Open the booking in your AUVIRA account and choose cancel or reschedule, or contact us on {{PHONE}} ({{SUPPORT_HOURS}}). The time we receive your request is the time that counts for this policy. Requests sent outside our support hours are treated as received when our support line next opens.",
         ],
       },
       {
@@ -213,13 +212,13 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "privacy",
     title: "Privacy notice",
-    description: "How AUVIRA CARE collects, uses, shares and protects personal data under Kenya's Data Protection Act, 2019.",
+    description: "How AUVIRA collects, uses, shares and protects personal data under Kenya's Data Protection Act, 2019.",
     updated: UPDATED,
     body: [
       {
         h: "1. Who we are",
         p: [
-          "AUVIRA CARE provides residential, commercial and specialist cleaning services in Nairobi and its surroundings. For the personal data described in this notice, AUVIRA CARE is the data controller under the Data Protection Act, 2019 (\"the Act\").",
+          "AUVIRA provides residential, commercial and specialist cleaning services in Nairobi and its surroundings. For the personal data described in this notice, AUVIRA is the data controller under the Data Protection Act, 2019 (\"the Act\").",
           "This notice applies to customers, people who visit our website, people named as on-site contacts, partner company representatives, and anyone who contacts us. Job applicants should also read our Applicant privacy notice.",
         ],
       },
@@ -305,7 +304,7 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "cookies",
     title: "Cookie notice",
-    description: "The cookies and similar technologies AUVIRA CARE uses, and how to control them.",
+    description: "The cookies and similar technologies AUVIRA uses, and how to control them.",
     updated: UPDATED,
     body: [
       {
@@ -318,7 +317,7 @@ export const legalDocs: LegalDoc[] = [
           "We keep cookies to the minimum needed to run the site securely. We currently use one strictly necessary cookie:",
         ],
         list: [
-          "auvira_session: keeps you signed in to your AUVIRA CARE account. It is set only when you sign in, is HTTP-only (scripts on the page cannot read it), is sent only over secure connections, and expires after 14 days for customer accounts, or a few hours for staff accounts, or when you sign out.",
+          "auvira_session: keeps you signed in to your AUVIRA account. It is set only when you sign in, is HTTP-only (scripts on the page cannot read it), is sent only over secure connections, and expires after 14 days for customer accounts, or a few hours for staff accounts, or when you sign out.",
         ],
       },
       {
@@ -345,32 +344,32 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "applicant-privacy",
     title: "Applicant privacy notice",
-    description: "How AUVIRA CARE handles the personal data of people who apply to work with us.",
+    description: "How AUVIRA handles the personal data of people who apply to work with us.",
     updated: UPDATED,
     body: [
-      { h: "Who this is for", p: ["This notice applies to anyone who applies for a role with AUVIRA CARE through our careers pages or our team. AUVIRA CARE is the data controller for your application data under the Data Protection Act, 2019."] },
+      { h: "Who this is for", p: ["This notice applies to anyone who applies for a role with AUVIRA through our careers pages or our team. AUVIRA is the data controller for your application data under the Data Protection Act, 2019."] },
       { h: "What we collect", list: ["Contact details, areas you can work in and availability", "Experience, skills, languages, training and references you give us", "Your CV and any documents you upload", "Interview notes, assessment results and scorecards", "Where you reach the final stage and agree to it: identity details and a certificate of good conduct, for vetting"] },
       { h: "Why we use it", list: ["To assess your application and contact you about it", "To verify your identity, references and suitability for work in customers' homes and premises, which is essential for our customers' safety", "To make and record offers of employment or engagement", "To keep fair and consistent hiring records and defend any claims"] },
-      { h: "Who can see it", p: ["Only AUVIRA CARE's recruitment team and super administrators. Other staff, partners and customers cannot see applicant data. Referees are contacted only with your agreement."] },
+      { h: "Who can see it", p: ["Only AUVIRA's recruitment team and super administrators. Other staff, partners and customers cannot see applicant data. Referees are contacted only with your agreement."] },
       { h: "How long we keep it", p: ["If you are not successful, we keep your application for 12 months so we can consider you for other roles, then delete it. You can ask us to delete it sooner. If you join us, your application becomes part of your employment record."] },
       { h: "Your rights", p: ["You can access, correct or ask us to delete your application data, or withdraw your application at any time, by contacting us. You may also complain to the Office of the Data Protection Commissioner."] },
-      { h: "No fees, ever", p: ["AUVIRA CARE never charges applicants for applications, interviews, training, uniforms or placement. If anyone asks you for money in our name, do not pay, and report it to us on {{PHONE}}."] },
+      { h: "No fees, ever", p: ["AUVIRA never charges applicants for applications, interviews, training, uniforms or placement. If anyone asks you for money in our name, do not pay, and report it to us on {{PHONE}}."] },
     ],
   },
   {
     slug: "partner-terms",
     title: "Partner terms",
-    description: "Terms for cleaning and specialist companies working in the AUVIRA CARE partner network.",
+    description: "Terms for cleaning and specialist companies working in the AUVIRA partner network.",
     updated: UPDATED,
     body: [
-      { h: "1. Relationship", p: ["AUVIRA CARE contracts with the client, sets the scope and price, and engages verified partner companies (\"partners\") to deliver specific jobs. Partners are independent contractors, not employees or agents of AUVIRA CARE, and may not bind AUVIRA CARE or make commitments to clients on its behalf. Jobs are offered at AUVIRA CARE's discretion and there is no guarantee of a minimum volume of work."] },
-      { h: "2. Verification and badges", list: ["Partners must keep their business registration, KRA PIN and tax compliance, county permits, and any licences their services need (for example NEMA licences for waste handling) valid at all times.", "Partners must vet their own staff, including a certificate of good conduct, and pay them at least the statutory minimum wage with statutory deductions.", "Badges and eligibility lapse automatically when documents expire, and AUVIRA CARE may suspend a partner at any time pending review."] },
-      { h: "3. Client relationship and non-circumvention", p: ["Clients introduced through AUVIRA CARE remain AUVIRA CARE's clients. During the partnership and for 12 months after it ends, partners must not offer, quote for or provide services directly to any client introduced by AUVIRA CARE, or solicit them. If they do, the partner must pay AUVIRA CARE a fee equal to the value of the work done for that client in the 12 months after the breach, without affecting AUVIRA CARE's other rights."] },
+      { h: "1. Relationship", p: ["AUVIRA contracts with the client, sets the scope and price, and engages verified partner companies (\"partners\") to deliver specific jobs. Partners are independent contractors, not employees or agents of AUVIRA, and may not bind AUVIRA or make commitments to clients on its behalf. Jobs are offered at AUVIRA's discretion and there is no guarantee of a minimum volume of work."] },
+      { h: "2. Verification and badges", list: ["Partners must keep their business registration, KRA PIN and tax compliance, county permits, and any licences their services need (for example NEMA licences for waste handling) valid at all times.", "Partners must vet their own staff, including a certificate of good conduct, and pay them at least the statutory minimum wage with statutory deductions.", "Badges and eligibility lapse automatically when documents expire, and AUVIRA may suspend a partner at any time pending review."] },
+      { h: "3. Client relationship and non-circumvention", p: ["Clients introduced through AUVIRA remain AUVIRA's clients. During the partnership and for 12 months after it ends, partners must not offer, quote for or provide services directly to any client introduced by AUVIRA, or solicit them. If they do, the partner must pay AUVIRA a fee equal to the value of the work done for that client in the 12 months after the breach, without affecting AUVIRA's other rights."] },
       { h: "4. Confidentiality and data", p: ["Client details are shared only when a job is awarded and only for that job. Partners must keep them confidential, use them only to deliver the job, protect them under the Data Protection Act, 2019, and delete them when the job is closed unless the law requires otherwise."] },
-      { h: "5. Standards, evidence and supervision", list: ["Partners follow AUVIRA CARE's scope, checklists, safety rules and code of conduct, and wear identification on site.", "Partners check in and out on the platform and upload before and after evidence. For waste, partners upload disposal receipts from licensed facilities.", "AUVIRA CARE reviews and signs off each job. Work that does not meet the standard must be put right at the partner's cost before sign-off."] },
-      { h: "6. Payment", list: ["Partner payment for each job is the amount stated in the award, less any agreed commission.", "Payouts follow AUVIRA CARE's sign-off and receipt of a valid partner invoice (eTIMS-compliant where applicable), and are made within 14 days of both.", "AUVIRA CARE may withhold or set off amounts for rework, client refunds caused by the partner, damage claims or breaches of these terms."] },
-      { h: "7. Insurance, liability and indemnity", p: ["Partners are responsible for their staff, equipment and work, and must hold appropriate public liability and work injury benefits (WIBA) cover. Partners indemnify AUVIRA CARE against claims, losses and costs arising from their acts or omissions, their staff, or breach of these terms."] },
-      { h: "8. Ending the partnership", p: ["Either side may end the partnership with 30 days' written notice. AUVIRA CARE may end it immediately for serious misconduct, safety breaches, dishonesty, non-circumvention or confidentiality breaches, or lapsed compliance documents. Jobs in progress must be completed or handed over as AUVIRA CARE directs."] },
+      { h: "5. Standards, evidence and supervision", list: ["Partners follow AUVIRA's scope, checklists, safety rules and code of conduct, and wear identification on site.", "Partners check in and out on the platform and upload before and after evidence. For waste, partners upload disposal receipts from licensed facilities.", "AUVIRA reviews and signs off each job. Work that does not meet the standard must be put right at the partner's cost before sign-off."] },
+      { h: "6. Payment", list: ["Partner payment for each job is the amount stated in the award, less any agreed commission.", "Payouts follow AUVIRA's sign-off and receipt of a valid partner invoice (eTIMS-compliant where applicable), and are made within 14 days of both.", "AUVIRA may withhold or set off amounts for rework, client refunds caused by the partner, damage claims or breaches of these terms."] },
+      { h: "7. Insurance, liability and indemnity", p: ["Partners are responsible for their staff, equipment and work, and must hold appropriate public liability and work injury benefits (WIBA) cover. Partners indemnify AUVIRA against claims, losses and costs arising from their acts or omissions, their staff, or breach of these terms."] },
+      { h: "8. Ending the partnership", p: ["Either side may end the partnership with 30 days' written notice. AUVIRA may end it immediately for serious misconduct, safety breaches, dishonesty, non-circumvention or confidentiality breaches, or lapsed compliance documents. Jobs in progress must be completed or handed over as AUVIRA directs."] },
       { h: "9. Law and disputes", p: ["These terms are governed by the laws of Kenya. Disputes are first referred to mediation in Nairobi and, if unresolved within 30 days, to arbitration in Nairobi under the Arbitration Act, 1995, by a single arbitrator."] },
     ],
   },

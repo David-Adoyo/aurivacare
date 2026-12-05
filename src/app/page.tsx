@@ -42,7 +42,7 @@ async function Hero() {
   const pathways = [
     { href: "/business", title: "For Property & Business Managers", line: "Scheduled and multi-site cleaning with one invoice." },
     { href: "/partners", title: "For Cleaning Companies", line: "Access vetted contract opportunities." },
-    { href: "/careers", title: "For Cleaning Professionals", line: "Apply to join the AUVIRA CARE team." },
+    { href: "/careers", title: "For Cleaning Professionals", line: "Apply to join the AUVIRA team." },
   ];
   const promise = b.str("RECLEAN_PROMISE_SHORT");
   const trust = [
@@ -66,7 +66,7 @@ async function Hero() {
               A better standard of clean. <span className="block">For every kind of space.</span>
             </h1>
             <p className="mt-6 max-w-[44ch] text-[0.98rem] leading-relaxed text-paper/85 sm:text-[1.05rem]">
-              From beautifully kept homes to offices, gardens and post-construction handovers, AUVIRA CARE brings vetted
+              From beautifully kept homes to offices, gardens and post-construction handovers, AUVIRA brings vetted
               cleaning teams to your door. Book in minutes or request a project quote.
             </p>
             <p className="mt-8 hidden items-center gap-3 text-[0.8rem] text-paper/75 lg:flex">
@@ -84,7 +84,7 @@ async function Hero() {
         </div>
 
         {/* Pathways — glass pills along the bottom edge (desktop) */}
-        <nav aria-label="Other ways to work with AUVIRA CARE" className="absolute inset-x-0 bottom-0 hidden pb-6 pl-[clamp(32px,4vw,64px)] pr-[132px] lg:block">
+        <nav aria-label="Other ways to work with AUVIRA" className="absolute inset-x-0 bottom-0 hidden pb-6 pl-[clamp(32px,4vw,64px)] pr-[132px] lg:block">
           <ul className="grid grid-cols-3 gap-3">
             {pathways.map((p) => (
               <li key={p.href}>
@@ -125,7 +125,7 @@ async function Hero() {
       </div>
 
       {/* Trust strip — feature statements only, never numbers */}
-      <ul aria-label="Why AUVIRA CARE" className={`${inner} mt-6 grid gap-x-8 gap-y-1 py-2 sm:grid-cols-2 lg:mt-8 lg:flex lg:justify-center lg:gap-x-12`}>
+      <ul aria-label="Why AUVIRA" className={`${inner} mt-6 grid gap-x-8 gap-y-1 py-2 sm:grid-cols-2 lg:mt-8 lg:flex lg:justify-center lg:gap-x-12`}>
         {trust.map((t) => {
           const body = (
             <>
@@ -148,7 +148,7 @@ async function Hero() {
       </ul>
 
       {/* Mobile pathways */}
-      <nav aria-label="Other ways to work with AUVIRA CARE" className="mt-4 grid gap-2 lg:hidden">
+      <nav aria-label="Other ways to work with AUVIRA" className="mt-4 grid gap-2 lg:hidden">
         {pathways.map((p) => (
           <Link key={p.href} href={p.href} className="flex min-h-[68px] items-center justify-between gap-4 rounded-[20px] bg-mist px-5 py-3">
             <span>
@@ -247,7 +247,7 @@ function Standards() {
               One standard, held on every job.
             </h2>
             <p className="mt-6 max-w-[46ch] text-[1.02rem] leading-relaxed">
-              Every AUVIRA CARE cleaner is identity-checked and trained. Every partner company is verified before receiving
+              Every AUVIRA cleaner is identity-checked and trained. Every partner company is verified before receiving
               work. We follow safe chemical handling and lawful waste disposal, and we refer hazardous work to licensed
               specialists.
             </p>
@@ -277,7 +277,7 @@ function Standards() {
   );
 }
 
-/* ───────────────────────── 4 · The AUVIRA CARE ecosystem ───────────────────────── */
+/* ───────────────────────── 4 · The AUVIRA ecosystem ───────────────────────── */
 
 const audiences = [
   {
@@ -358,7 +358,7 @@ async function Ecosystem() {
 
   return (
     <section aria-labelledby="eco-title" className="pt-24 lg:pt-40">
-      <Intro id="eco-title" title="One standard. Three ways to work with AUVIRA CARE.">
+      <Intro id="eco-title" title="One standard. Three ways to work with AUVIRA.">
         <p>Customers, partner companies and cleaning professionals each have their own account, agreement and dashboard.</p>
       </Intro>
 
@@ -425,7 +425,7 @@ async function Ecosystem() {
                 <Link href="/book" className="btn btn-ink h-14 !px-7">
                   Book a Clean <ArrowRight width={18} height={18} />
                 </Link>
-                <a href={b.whatsappHref("Hello AUVIRA CARE, I'd like to book a clean.")} className="btn btn-ghost h-14 !px-7 hover:!bg-ink/5">
+                <a href={b.whatsappHref("Hello AUVIRA, I'd like to book a clean.")} className="btn btn-ghost h-14 !px-7 hover:!bg-ink/5">
                   <WhatsApp width={18} height={18} /> Talk to us on WhatsApp
                 </a>
               </div>

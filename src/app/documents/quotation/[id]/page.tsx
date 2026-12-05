@@ -33,7 +33,7 @@ export default async function QuotationDocument({ params }: { params: Promise<{ 
   const stamp = { accepted: "Accepted", declined: "Declined", expired: "Expired" }[quote.status as "accepted" | "declined" | "expired"];
   const back = staff ? { href: `/admin/quotes/${qr.id}`, label: "Back to quote request" } : { href: `/account/quotes/${qr.id}`, label: "Back to your quote" };
   return (
-    <DocPage b={b} back={back} title={`${number} AUVIRA CARE quotation`}>
+    <DocPage b={b} back={back} title={`${number} AUVIRA quotation`}>
       <DocSheet b={b} docLabel="Quotation" reference={quote.number ?? undefined}>
         {stamp && (
           <p className={`absolute right-[16mm] top-[40mm] rotate-[-8deg] rounded-[6px] border-[2.5px] px-3 py-1 text-[13pt] font-extrabold uppercase tracking-[0.18em] ${quote.status === "accepted" ? "border-[#6f7a0f] text-[#6f7a0f]" : "border-ink-soft/60 text-ink-soft/70"}`}>
@@ -129,7 +129,7 @@ export default async function QuotationDocument({ params }: { params: Promise<{ 
               <p className="text-ink-soft">Accepted by the client</p>
               <div className="mt-[11mm] border-b border-ink/60" />
               <p className="mt-1.5 grid grid-cols-2 gap-4 text-ink-soft"><span>Name and signature</span><span>Date</span></p>
-              <p className="mt-2 text-[8pt] text-ink-soft">Or accept online in your AUVIRA CARE account.</p>
+              <p className="mt-2 text-[8pt] text-ink-soft">Or accept online in your AUVIRA account.</p>
             </div>
           }
         />

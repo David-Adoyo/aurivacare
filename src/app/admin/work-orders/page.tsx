@@ -21,7 +21,7 @@ export default async function AdminWorkOrders() {
           head={["Ref", "Partner", "Scheduled", "Checked in", "Status"]}
           rows={rows.map(({ w, p }) => [
             <Link key="r" className="font-semibold hover:underline" href={`/admin/work-orders/${w.id}`}>{w.ref}</Link>,
-            p?.name ?? "AUVIRA CARE team",
+            p?.name ?? "AUVIRA team",
             w.scheduledDate ? formatDate(w.scheduledDate) : "—",
             w.checkInAt ? formatDate(w.checkInAt, true) : "—",
             <Status key="s" s={w.status} />,

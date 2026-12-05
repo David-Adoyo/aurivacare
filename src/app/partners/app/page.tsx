@@ -44,7 +44,7 @@ export default async function PartnerHome({ searchParams }: { searchParams: Prom
           <Card>
             <CardTitle>Open opportunities</CardTitle>
             {p.status !== "verified" ? (
-              <Empty title="Available after verification">AUVIRA CARE shares anonymised, area-level details. Client names and exact addresses are shared only with the partner awarded the job.</Empty>
+              <Empty title="Available after verification">AUVIRA shares anonymised, area-level details. Client names and exact addresses are shared only with the partner awarded the job.</Empty>
             ) : opps.length ? (
               <ul className="grid gap-3">
                 {opps.map((o) => (

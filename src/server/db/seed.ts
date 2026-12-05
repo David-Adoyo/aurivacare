@@ -121,8 +121,8 @@ export async function seedIfEmpty(db: Db) {
     title: "Residential Cleaning Professional (demo listing)",
     employmentType: "FULL_TIME",
     areas: ["Kilimani", "Westlands", "Lavington"],
-    summary: "Demo listing for preview only. Clean homes and apartments to the AUVIRA CARE standard as part of a small team.",
-    responsibilities: "Deliver regular and deep cleans using the AUVIRA CARE method\nLook after equipment and supplies\nComplete job checklists and before/after photos",
+    summary: "Demo listing for preview only. Clean homes and apartments to the AUVIRA standard as part of a small team.",
+    responsibilities: "Deliver regular and deep cleans using the AUVIRA method\nLook after equipment and supplies\nComplete job checklists and before/after photos",
     requirements: "At least one year of cleaning experience, or willingness to complete our training\nReliable, punctual and respectful in clients' homes\nComfortable using a smartphone for job checklists",
     requiresReferences: true,
     status: "open",
@@ -131,7 +131,7 @@ export async function seedIfEmpty(db: Db) {
   });
 
   await db.insert(s.trainingModules).values([
-    { title: "The AUVIRA CARE method", summary: "Top-to-bottom, dry-to-wet, clean-to-dirty.", body: "Work top to bottom so dust falls onto surfaces you have not cleaned yet. Dry methods before wet. Move from the cleanest area to the dirtiest so you never carry soil back.\n\nFinish every room with a walk-through against the checklist.", position: 1 },
+    { title: "The AUVIRA method", summary: "Top-to-bottom, dry-to-wet, clean-to-dirty.", body: "Work top to bottom so dust falls onto surfaces you have not cleaned yet. Dry methods before wet. Move from the cleanest area to the dirtiest so you never carry soil back.\n\nFinish every room with a walk-through against the checklist.", position: 1 },
     { title: "Safe chemical handling", summary: "Labels, dilution, PPE and the safety data sheet.", body: "Read the label and the safety data sheet before use. Dilute exactly as directed. Never mix products, especially bleach and ammonia or acids. Wear gloves and eye protection where the label says so. Store products closed, upright and away from food.", position: 2 },
     { title: "Colour-coded cloths", summary: "Prevent cross-contamination.", body: "Blue: general surfaces. Green: kitchens and food areas. Yellow: washroom basins and fittings. Red: toilets and urinals only. Never use a red cloth anywhere else.", position: 3 },
     { title: "In clients' homes", summary: "Respect, privacy and reporting.", body: "Arrive on time, introduce yourself and confirm the job. Do not open private drawers or documents. Report any damage immediately, even if small, through the app. Take before and after photos only of the areas you cleaned.", position: 4 },

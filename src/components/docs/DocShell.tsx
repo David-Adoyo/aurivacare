@@ -7,7 +7,7 @@ import { PrintButton } from "./PrintButton";
 export function companyLines(b: Business) {
   const domain = b.str("DOMAIN");
   return {
-    name: b.str("LEGAL_ENTITY") ?? "AUVIRA CARE",
+    name: b.str("LEGAL_ENTITY") ?? "AUVIRA",
     lines: [b.str("OFFICE_ADDRESS"), b.str("PHONE"), b.str("SUPPORT_EMAIL"), domain ? `www.${domain.replace(/^www\./, "")}` : null].filter(Boolean) as string[],
     kraPin: b.str("KRA_PIN"),
     website: domain ? `www.${domain.replace(/^www\./, "")}` : null,
@@ -48,7 +48,7 @@ export function DocSheet({ b, docLabel, reference, children }: { b: Business; do
           <span className="inline-flex items-center gap-[0.5em] whitespace-nowrap text-[15pt] font-extrabold tracking-[0.22em]">
             <Mark className="h-[1.45em] w-[1.45em]" />
             <span>
-              AUVIRA <span className="font-display text-[1.14em] font-normal italic tracking-[0.02em] opacity-85">Care</span>
+              AUVIRA
             </span>
           </span>
           <p className="mt-2 text-[8.5pt] tracking-wide text-ink-soft">Professional cleaning. Trusted people. Better spaces.</p>

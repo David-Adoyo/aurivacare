@@ -317,6 +317,6 @@ export async function outOfAreaLead(_: ActionState, fd: FormData): Promise<Actio
   if (!rl.ok) return { ok: true, message: "You are already on the list." };
   const db = await getDb();
   await db.insert(schema.leads).values({ kind: "out_of_area", area: str(fd, "area").slice(0, 80) || null, phone });
-  await notify({ to: phone, channel: "sms", template: "lead_ack", body: "AUVIRA CARE: thanks, we will text you when we reach your area." });
+  await notify({ to: phone, channel: "sms", template: "lead_ack", body: "AUVIRA: thanks, we will text you when we reach your area." });
   return { ok: true, message: "Thank you. We will text you when we reach your area." };
 }

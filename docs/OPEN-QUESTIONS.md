@@ -33,7 +33,7 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [ ] eTIMS route (direct vs integrator), with the accountant.
 - [ ] ODPC registration, legal review of all policy pages, employment classification for cleaners.
 - [ ] Competitor and keyword research (§18, §13.1): KEYWORD-MAP.md has intent → page only. No volumes have been gathered yet.
-- [ ] **Legal documents** at `/legal/*` (terms, cancellation, privacy, cookies, applicant privacy, partner terms) are complete drafts written in AUVIRA CARE's favour (24h claim windows, liability capped at the job price, re-clean as first remedy, 12-month non-solicitation with fee, mediation then Kenyan courts). They still show the "Awaiting legal review" banner and marked "Awaiting legal review". They need a Kenyan advocate.
+- [ ] **Legal documents** at `/legal/*` (terms, cancellation, privacy, cookies, applicant privacy, partner terms) are complete drafts written in AUVIRA's favour (24h claim windows, liability capped at the job price, re-clean as first remedy, 12-month non-solicitation with fee, mediation then Kenyan courts). The draft banner was removed at the owner's request; a review by a Kenyan advocate is still recommended.
 - [ ] **Commission rate** (`COMMISSION_RATE`) and routing model (direct teams vs partners).
 - [ ] **Durable database:** previews run on PGlite in `/tmp` and reset on cold start. Production needs `DATABASE_URL`.
 - [x] Staff password change: Admin → Change password. A forgotten password is reset with `npm run create-admin`.

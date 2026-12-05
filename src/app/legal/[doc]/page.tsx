@@ -26,9 +26,6 @@ export default async function LegalPage({ params }: { params: Promise<{ doc: str
     <>
       <PageHero eyebrow="Legal" title={d.title} crumbs={[{ href: `/legal/${d.slug}`, label: d.title }]} tone="mist" />
       <article className="mx-auto max-w-[860px] px-5 py-16 sm:px-8">
-        <p role="note" className="mb-10 rounded-[20px] border-2 border-dashed border-danger/50 bg-danger-soft p-5 text-sm font-semibold text-danger">
-          Draft: awaiting legal review. This document has not yet been approved by an advocate and should not be relied on.
-        </p>
         <p className="mb-8 text-sm text-ink-soft">Last updated: {d.updated}</p>
         <Prose><Blocks body={d.body} /></Prose>
         <nav aria-label="Other legal documents" className="mt-14 border-t border-line pt-8">

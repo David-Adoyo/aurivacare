@@ -1,4 +1,4 @@
-# AUVIRA CARE
+# AUVIRA
 
 Premium cleaning and property-care platform for Nairobi: a public website, customer booking and quotes with M-Pesa, a partner marketplace, recruitment, and an 8-role admin area.
 

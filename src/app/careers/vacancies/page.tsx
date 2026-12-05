@@ -7,7 +7,7 @@ import { openVacancies } from "@/server/services/recruitment";
 import { formatDate, humanise } from "@/lib/format";
 import { ArrowRight } from "@/components/ui/icons";
 
-export const metadata: Metadata = { title: "Open vacancies", description: "Current cleaning and property-care vacancies at AUVIRA CARE in Nairobi.", alternates: { canonical: "/careers/vacancies" } };
+export const metadata: Metadata = { title: "Open vacancies", description: "Current cleaning and property-care vacancies at AUVIRA in Nairobi.", alternates: { canonical: "/careers/vacancies" } };
 
 async function List() {
   await connection();

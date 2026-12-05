@@ -26,7 +26,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const fam = findFamily(g.family);
   return (
     <>
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.description, publisher: { "@type": "Organization", name: "AUVIRA CARE", url: siteUrl() }, mainEntityOfPage: `${siteUrl()}/guides/${g.slug}` }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.description, publisher: { "@type": "Organization", name: "AUVIRA", url: siteUrl() }, mainEntityOfPage: `${siteUrl()}/guides/${g.slug}` }} />
       <PageHero eyebrow={`Guide · ${g.minutes} min read`} title={g.title} lead={g.description} crumbs={[{ href: "/guides", label: "Guides" }, { href: `/guides/${g.slug}`, label: g.title }]} tone="mist" />
       <article className="mx-auto max-w-[860px] px-5 py-16 sm:px-8">
         <Prose><Blocks body={g.body} /></Prose>

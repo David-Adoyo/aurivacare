@@ -15,11 +15,11 @@ interface Provider {
 
 const resend: Provider = {
   async send(m) {
-    const from = process.env.EMAIL_FROM ?? "AUVIRA CARE <onboarding@resend.dev>";
+    const from = process.env.EMAIL_FROM ?? "AUVIRA <onboarding@resend.dev>";
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: m.to, subject: m.subject ?? "AUVIRA CARE", text: m.body }),
+      body: JSON.stringify({ from, to: m.to, subject: m.subject ?? "AUVIRA", text: m.body }),
     });
     const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
     return r.ok ? { ok: true, ref: j.id } : { ok: false, error: j.message ?? `HTTP ${r.status}` };
@@ -78,6 +78,6 @@ export async function notifyUser(
   body: string,
 ) {
   await notify({ userId: user.id, channel: "in_app", template, subject, body });
-  if (user.phone && user.notifySms !== false) await notify({ userId: user.id, to: user.phone, channel: "sms", template, body: `AUVIRA CARE: ${body}` });
+  if (user.phone && user.notifySms !== false) await notify({ userId: user.id, to: user.phone, channel: "sms", template, body: `AUVIRA: ${body}` });
   if (user.email && user.notifyEmail !== false) await notify({ userId: user.id, to: user.email, channel: "email", template, subject, body });
 }

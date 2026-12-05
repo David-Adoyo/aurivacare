@@ -5,7 +5,7 @@ import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "How AUVIRA CARE prices cleaning in Nairobi: confirmed before you pay, based on the space, the service and any extras. M-Pesa accepted.",
+  description: "How AUVIRA prices cleaning in Nairobi: confirmed before you pay, based on the space, the service and any extras. M-Pesa accepted.",
   alternates: { canonical: "/pricing" },
 };
 

@@ -144,7 +144,7 @@ export const propertyTypes = [
 
 /**
  * Area suggestions for the "Where?" field. This is a geography list for
- * autocomplete only: it does NOT mean AUVIRA CARE serves these places. Coverage
+ * autocomplete only: it does NOT mean AUVIRA serves these places. Coverage
  * comes exclusively from {{SERVICE_AREAS}}.
  */
 export const kenyaAreas = [

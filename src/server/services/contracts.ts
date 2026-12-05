@@ -141,7 +141,7 @@ export async function offerContract(actor: Actor, id: string, o: ContractOffer) 
   await notifyUser(
     customerOf(c),
     "contract_offered",
-    `Your AUVIRA CARE contract ${number}`,
+    `Your AUVIRA contract ${number}`,
     `Your regular cleaning contract is ready: ${formatKES(o.visitCents)} per visit, about ${formatKES(set.monthlyCents)} a month, for ${o.termMonths} months from ${o.startDate}. Review and accept it in your account.`,
   );
   return done;

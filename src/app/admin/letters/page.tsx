@@ -26,7 +26,7 @@ export default async function LettersAdmin() {
   return (
     <>
       <PageHead eyebrow="System" title="Letter templates">
-        Branded letters on AUVIRA CARE letterhead. Each one fills in from the record you open it from, can be edited before printing, and saves as a PDF. Change the standard wording here.
+        Branded letters on AUVIRA letterhead. Each one fills in from the record you open it from, can be edited before printing, and saves as a PDF. Change the standard wording here.
       </PageHead>
       <div className="grid gap-6">
         {ORDER.filter((c) => all.some((t) => t.context === c)).map((c) => (

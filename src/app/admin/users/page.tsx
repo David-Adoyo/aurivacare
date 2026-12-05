@@ -65,7 +65,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHead eyebrow="System" title="Accounts and roles">
-        Every account on AUVIRA CARE: staff, customers, partners, applicants and employees. Open an account to see its activity, change staff roles or sign it out everywhere. Viewing this list is recorded in the audit log.
+        Every account on AUVIRA: staff, customers, partners, applicants and employees. Open an account to see its activity, change staff roles or sign it out everywhere. Viewing this list is recorded in the audit log.
       </PageHead>
 
       <nav aria-label="Account types" className="no-scrollbar mb-5 flex gap-2 overflow-x-auto">

@@ -26,7 +26,7 @@ const cols: { title: string; links: [string, string][] }[] = [
     ],
   },
   {
-    title: "Join AUVIRA CARE",
+    title: "Join AUVIRA",
     links: [
       ["Become a partner", "/partners"],
       ["Partner log in", "/partners/app"],
@@ -64,14 +64,14 @@ export async function Footer() {
         {/* Top band */}
         <div className="flex flex-col items-start justify-between gap-6 border-b border-white/12 px-6 py-10 sm:px-10 md:flex-row md:items-center lg:px-16">
           <p className="display h3 max-w-xl">Need a hand choosing? <span className="text-lime">Talk to us on WhatsApp.</span></p>
-          <a href={b.whatsappHref("Hello AUVIRA CARE, I need help choosing a service.")} className="btn btn-lime">
+          <a href={b.whatsappHref("Hello AUVIRA, I need help choosing a service.")} className="btn btn-lime">
             <WhatsApp width={18} height={18} /> Talk to us on WhatsApp
           </a>
         </div>
 
         <div className="grid gap-12 px-6 py-14 sm:px-10 lg:grid-cols-[1.1fr_3fr] lg:px-16">
           <div>
-            <Link href="/" aria-label="AUVIRA CARE home" className="text-[1.6rem]">
+            <Link href="/" aria-label="AUVIRA home" className="text-[1.6rem]">
               <Wordmark tone="light" />
             </Link>
             <p className="mt-5 max-w-xs text-[0.95rem] leading-relaxed text-white/80">
@@ -127,7 +127,7 @@ export async function Footer() {
         {/* Bottom row */}
         <div className="flex flex-col gap-4 border-t border-white/12 px-6 py-6 text-[0.8rem] text-white/80 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-16">
           <p>
-            © <CurrentYear /> AUVIRA CARE. All rights reserved.
+            © <CurrentYear /> AUVIRA. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <span className="inline-flex items-center gap-2">

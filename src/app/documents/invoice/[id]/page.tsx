@@ -30,7 +30,7 @@ export default async function InvoiceDocument({ params }: { params: Promise<{ id
   const till = b.str("PAYBILL_OR_TILL");
   const back = staff ? { href: "/admin/invoices", label: "Back to invoices" } : { href: `/account/invoices/${inv.id}`, label: "Back to invoice" };
   return (
-    <DocPage b={b} back={back} title={`${inv.number} AUVIRA CARE ${settled ? "receipt" : "invoice"}`}>
+    <DocPage b={b} back={back} title={`${inv.number} AUVIRA ${settled ? "receipt" : "invoice"}`}>
       <DocSheet b={b} docLabel={settled ? "Invoice and receipt" : "Invoice"} reference={inv.number}>
         {(settled || inv.status === "void") && (
           <p className={`absolute right-[16mm] top-[40mm] rotate-[-8deg] rounded-[6px] border-[2.5px] px-3 py-1 text-[13pt] font-extrabold uppercase tracking-[0.18em] ${settled ? "border-[#6f7a0f] text-[#6f7a0f]" : "border-danger/70 text-danger/80"}`}>
@@ -108,10 +108,10 @@ export default async function InvoiceDocument({ params }: { params: Promise<{ id
         {!settled && inv.status !== "void" && (
           <div className="mt-[7mm] break-inside-avoid rounded-[10px] border-2 border-lime p-[5mm] text-[9.5pt]">
             <p className="font-bold">How to pay</p>
-            <p className="mt-1">Pay by M-Pesa from your AUVIRA CARE account: open this invoice and approve the prompt on your phone.{till ? ` Or pay to ${till}, using ${inv.number} as the account number.` : ""}</p>
+            <p className="mt-1">Pay by M-Pesa from your AUVIRA account: open this invoice and approve the prompt on your phone.{till ? ` Or pay to ${till}, using ${inv.number} as the account number.` : ""}</p>
           </div>
         )}
-        <p className="mt-[8mm] text-[9pt] text-ink-soft">Thank you for choosing AUVIRA CARE.</p>
+        <p className="mt-[8mm] text-[9pt] text-ink-soft">Thank you for choosing AUVIRA.</p>
       </DocSheet>
     </DocPage>
   );

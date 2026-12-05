@@ -1,7 +1,7 @@
 /**
  * Image slots. Current images were generated in Figma (file "AUVIRA — Website
  * Photography") as PLACEHOLDERS. They are AI-generated, must never be
- * presented as real AUVIRA CARE staff, customers or jobs, and are replaced by the
+ * presented as real AUVIRA staff, customers or jobs, and are replaced by the
  * commissioned shoot before launch ({{PHOTO_SHOOT}} in OPEN-QUESTIONS.md).
  * They carry no on-page tag; `aiGenerated: true` below tracks which to replace.
  */

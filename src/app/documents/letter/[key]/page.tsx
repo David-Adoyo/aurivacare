@@ -29,7 +29,7 @@ export default async function LetterDocument({ params, searchParams }: { params:
     <DocPage
       b={b}
       back={back}
-      title={`${t.name}${data.reference && !sample ? ` ${data.reference}` : ""} AUVIRA CARE`}
+      title={`${t.name}${data.reference && !sample ? ` ${data.reference}` : ""} AUVIRA`}
       note={
         <p className="rounded-[14px] bg-paper px-4 py-3 text-sm ring-1 ring-line">
           {sample ? <><span className="font-semibold">Preview with example details.</span> Open letters from a booking, quote, applicant, partner or complaint to fill in real details. </> : null}

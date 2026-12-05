@@ -31,7 +31,7 @@ export default async function ContractDocument({ params }: { params: Promise<{ i
   const stamp = { active: "Accepted", paused: "Paused", ended: "Ended", cancelled: "Cancelled", declined: "Declined" }[c.status as "active"];
   const back = staff ? { href: `/admin/contracts/${c.id}`, label: "Back to contract" } : { href: `/account/contracts/${c.id}`, label: "Back to your contract" };
   return (
-    <DocPage b={b} back={back} title={`${c.number} AUVIRA CARE cleaning contract`}>
+    <DocPage b={b} back={back} title={`${c.number} AUVIRA cleaning contract`}>
       <DocSheet b={b} docLabel="Cleaning contract" reference={c.number}>
         {stamp && (
           <p className={`absolute right-[16mm] top-[40mm] rotate-[-8deg] rounded-[6px] border-[2.5px] px-3 py-1 text-[13pt] font-extrabold uppercase tracking-[0.18em] ${c.status === "active" ? "border-[#6f7a0f] text-[#6f7a0f]" : "border-ink-soft/60 text-ink-soft/70"}`}>
@@ -118,7 +118,7 @@ export default async function ContractDocument({ params }: { params: Promise<{ i
                 <>
                   <div className="mt-[11mm] border-b border-ink/60" />
                   <p className="mt-1.5 grid grid-cols-2 gap-4 text-ink-soft"><span>Name and signature</span><span>Date</span></p>
-                  <p className="mt-2 text-[8pt] text-ink-soft">Or accept online in your AUVIRA CARE account.</p>
+                  <p className="mt-2 text-[8pt] text-ink-soft">Or accept online in your AUVIRA account.</p>
                 </>
               )}
             </div>

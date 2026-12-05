@@ -102,7 +102,7 @@ const log = (...a) => console.log("•", ...a);
   await adm.screenshot({ path: `${S}/admin-letters.png`, fullPage: true });
   await adm.goto(B + "/admin/letters/quotation-cover");
   const body = adm.locator("textarea[name=body]");
-  await body.fill((await body.inputValue()).replace("Thank you for inviting AUVIRA CARE", "Many thanks for inviting AUVIRA CARE"));
+  await body.fill((await body.inputValue()).replace("Thank you for inviting AUVIRA", "Many thanks for inviting AUVIRA"));
   await adm.getByRole("button", { name: "Save wording" }).click();
   await adm.getByText("Template saved").first().waitFor();
   await adm.goto(B + cover);
