@@ -22,7 +22,7 @@ export default async function AdminTraining() {
   return (
     <>
       <PageHead eyebrow="People" title="Training modules" />
-      <div className="grid gap-6 xl:grid-cols-[1fr_460px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_460px]">
         <Card className="h-fit">
           <Table head={["#", "Module", "Completions"]} rows={rows.map(({ m, done }) => [m.position, <span key="t"><span className="font-semibold">{m.title}</span><span className="block text-xs text-ink-soft">{m.summary}</span></span>, done])} />
         </Card>

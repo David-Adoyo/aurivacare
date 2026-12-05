@@ -38,7 +38,7 @@ export default async function AdminQuote({ params }: { params: Promise<{ id: str
   return (
     <>
       <PageHead eyebrow={`Quote request ${q.ref}`} title={q.projectType} actions={<Status s={q.status} />} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Request</CardTitle>

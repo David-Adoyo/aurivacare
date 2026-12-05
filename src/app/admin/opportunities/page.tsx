@@ -25,7 +25,7 @@ export default async function AdminOpportunities() {
   return (
     <>
       <PageHead eyebrow="Partners" title="Opportunities" />
-      <div className="grid gap-6 xl:grid-cols-[1fr_440px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
         <Card>
           <Table
             head={["Ref", "Service", "Area", "Quotes close", "Quotes", "Status"]}

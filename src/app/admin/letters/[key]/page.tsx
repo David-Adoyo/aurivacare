@@ -26,7 +26,7 @@ export default async function EditLetter({ params }: { params: Promise<{ key: st
       <PageHead eyebrow={`Letter templates · ${CONTEXT_LABELS[t.context]}`} title={t.name} actions={t.edited ? <Pill tone="success">Edited</Pill> : <Pill>Original wording</Pill>}>
         {t.description}
       </PageHead>
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <ActionForm action={adminLetterTemplate} className="grid gap-4">
             <input type="hidden" name="key" value={t.key} />

@@ -27,7 +27,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <PageHead eyebrow="Work order" title={wo.ref} actions={<Status s={wo.status} />} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Job</CardTitle>

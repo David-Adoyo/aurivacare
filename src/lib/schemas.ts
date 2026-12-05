@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalisePhone } from "./format";
+import { ACCESS_OPTIONS, CONTRACT_FREQUENCIES, CONTRACT_SERVICES, WEEKDAYS, type ContractFrequency } from "./contracts";
 
 /** Checkbox → boolean ("on"/"true"/true only; "false" stays false, unlike z.coerce.boolean). */
 const checkbox = z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean());
@@ -29,9 +30,9 @@ const optionalEmail = z
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date.");
 const optDate = z.union([date, z.literal("")]).optional().transform((v) => v || undefined);
 const intOpt = (max: number) =>
-  z.union([z.coerce.number().int().min(0).max(max), z.literal("")]).optional().transform((v) => (v === "" || v === undefined ? undefined : v));
+  z.union([z.literal(""), z.coerce.number().int().min(0).max(max)]).optional().transform((v) => (v === "" || v === undefined ? undefined : v));
 
-export const FREQUENCIES = ["one_time", "weekly", "fortnightly", "monthly"] as const;
+export const FREQUENCIES = ["one_time", "weekly", "fortnightly", "monthly"] as const; // bookings are one-time; regular cleaning uses contracts
 export const TIME_WINDOWS = ["Morning (8am–12pm)", "Afternoon (12pm–4pm)", "Evening (4pm–7pm)", "Any time"] as const;
 export const ADDONS = ["Inside oven", "Inside fridge", "Interior windows", "Balcony", "Laundry & ironing", "Inside cabinets", "Wall spot-cleaning"] as const;
 
@@ -43,7 +44,7 @@ export const bookingSchema = z.object({
   bedrooms: intOpt(20),
   bathrooms: intOpt(20),
   sizeSqm: intOpt(100000),
-  frequency: z.enum(FREQUENCIES),
+  frequency: z.enum(FREQUENCIES).default("one_time"),
   date: optDate,
   flexible: checkbox,
   timeWindow: z.string().max(40).optional(),
@@ -52,8 +53,41 @@ export const bookingSchema = z.object({
   contactName: z.string().trim().min(2, "Enter your name.").max(100),
   contactPhone: phone,
   contactEmail: optionalEmail,
-}).refine((b) => b.flexible || !!b.date, { path: ["date"], message: "Choose a date or select Flexible." });
+  onsiteConfirmed: z.preprocess((v) => v === true || v === "on" || v === "true", z.literal(true, { message: "Please confirm that you, or someone you trust, will be there for the whole visit." })),
+  onsiteName: z.string().trim().max(100).optional(),
+  onsitePhone: z.string().trim().max(20).optional().transform((v) => (v ? normalisePhone(v) ?? "invalid" : undefined)),
+})
+  .refine((b) => b.flexible || !!b.date, { path: ["date"], message: "Choose a date or select Flexible." })
+  .refine((b) => b.onsitePhone !== "invalid", { path: ["onsitePhone"], message: "Enter a Kenyan mobile number, e.g. 0712 345 678." })
+  .refine((b) => !b.onsitePhone || !!b.onsiteName, { path: ["onsiteName"], message: "Enter the name of the person who will be there." });
 export type BookingInput = z.input<typeof bookingSchema>;
+
+export const contractRequestSchema = z
+  .object({
+    serviceSlug: z.enum(CONTRACT_SERVICES, { message: "Choose a service." }),
+    organisation: z.string().trim().max(160).optional(),
+    propertyType: z.string().min(1, "Choose a property type."),
+    bedrooms: intOpt(50),
+    bathrooms: intOpt(50),
+    sizeSqm: intOpt(1_000_000),
+    area: z.string().trim().min(2, "Enter the area or estate.").max(80),
+    address: z.string().trim().min(5, "Enter the full address, building and unit.").max(300),
+    frequency: z.enum(CONTRACT_FREQUENCIES.map((f) => f.value) as [ContractFrequency, ...ContractFrequency[]], { message: "Choose how often." }),
+    visitDays: z.array(z.enum(WEEKDAYS)).default([]),
+    timeWindow: z.string().max(40).optional(),
+    termMonths: z.enum(["3", "6", "12"], { message: "Choose a contract length." }).transform(Number),
+    startDate: date,
+    access: z.enum(ACCESS_OPTIONS.map((a) => a.value) as [string, ...string[]], { message: "Tell us who lets the team in." }),
+    onsiteName: z.string().trim().max(100).optional(),
+    onsitePhone: z.string().trim().max(20).optional().transform((v) => (v ? normalisePhone(v) ?? "invalid" : undefined)),
+    customerNotes: z.string().trim().max(2000).optional(),
+    contactName: z.string().trim().min(2, "Enter your name.").max(100),
+    contactPhone: phone,
+    contactEmail: optionalEmail,
+  })
+  .refine((c) => c.access !== "onsite_contact" || !!c.onsiteName, { path: ["onsiteName"], message: "Enter the name of the person who will be there." })
+  .refine((c) => c.access !== "onsite_contact" || (!!c.onsitePhone && c.onsitePhone !== "invalid"), { path: ["onsitePhone"], message: "Enter their Kenyan mobile number." })
+  .refine((c) => c.onsitePhone !== "invalid", { path: ["onsitePhone"], message: "Enter a Kenyan mobile number, e.g. 0712 345 678." });
 
 export const REQUIREMENTS = ["eTIMS invoice", "Written contract", "Insurance certificates", "Method statement", "Site induction", "Out-of-hours working"] as const;
 

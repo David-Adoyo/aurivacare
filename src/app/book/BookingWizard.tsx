@@ -6,7 +6,6 @@ import { Checks, Input, Select, Textarea, Toggle } from "@/components/app/fields
 import { submitBooking } from "@/server/actions/customer";
 import { ADDONS, TIME_WINDOWS, bookingSchema } from "@/lib/schemas";
 import { propertyTypes, kenyaAreas } from "@/config/services";
-import { humanise } from "@/lib/format";
 
 type Opt = { value: string; label: string; group: string };
 
@@ -52,27 +51,32 @@ export function BookingWizard({
         },
         {
           title: "Date and time",
-          fields: ["frequency", "date", "flexible", "timeWindow"],
+          fields: ["frequency", "date", "flexible", "timeWindow", "onsiteConfirmed", "onsiteName", "onsitePhone"],
           render: () => (
             <>
-              <Checks
-                name="frequency"
-                type="radio"
-                label="How often?"
-                required
-                defaultValues={["one_time"]}
-                options={[
-                  { value: "one_time", label: "One-time" },
-                  { value: "weekly", label: "Weekly" },
-                  { value: "fortnightly", label: "Every two weeks" },
-                  { value: "monthly", label: "Monthly" },
-                ]}
-              />
+              <input type="hidden" name="frequency" value="one_time" />
+              <p className="rounded-[16px] bg-mist px-4 py-3 text-sm">
+                This books a <span className="font-semibold">one-time clean</span>. Need cleaning every week or month?{" "}
+                <Link href="/regular-cleaning" className="font-semibold underline underline-offset-4">Set up a regular cleaning contract</Link>.
+              </p>
               <div className="grid gap-5 sm:grid-cols-2">
                 <Input name="date" type="date" label="Preferred date" min={minDate} defaultValue={initial.date} required />
                 <Select name="timeWindow" label="Time window" options={[...TIME_WINDOWS]} defaultValue="Any time" />
               </div>
               <Toggle name="flexible" defaultChecked={initial.flexible} label="I'm flexible on the date: suggest the best slot" />
+              <div className="rounded-[20px] border border-lime-deep/40 bg-lime-soft/50 p-5">
+                <p className="font-semibold">Someone needs to be there for the clean</p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  For one-time cleans, please book a day when you, or an adult you trust, can be at the property for the whole visit: to let the team in, point out
+                  priorities, and walk through the finished work with the team leader before they leave. Anything missed is fixed on the spot, which avoids
+                  disagreements later. If nobody is there when the team arrives, the visit cannot go ahead and we will rebook it with you.
+                </p>
+                <Toggle name="onsiteConfirmed" label="I confirm that I, or someone I trust, will be at the property for the whole visit." />
+                <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                  <Input name="onsiteName" label="Person on site, if not you" autoComplete="off" />
+                  <Input name="onsitePhone" label="Their mobile number" inputMode="tel" placeholder="0712 345 678" autoComplete="off" />
+                </div>
+              </div>
             </>
           ),
         },
@@ -101,7 +105,8 @@ export function BookingWizard({
                 <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[140px_1fr]">
                   <dt className="text-ink-soft">Service</dt><dd className="font-semibold">{label(s.serviceSlug)}</dd>
                   <dt className="text-ink-soft">Where</dt><dd className="font-semibold">{String(s.area ?? "—")} · {String(s.propertyType ?? "")}</dd>
-                  <dt className="text-ink-soft">When</dt><dd className="font-semibold">{s.date ? String(s.date) : "Flexible"} · {String(s.timeWindow || "Any time")} · {humanise(String(s.frequency ?? "one_time"))}</dd>
+                  <dt className="text-ink-soft">When</dt><dd className="font-semibold">{s.date ? String(s.date) : "Flexible"} · {String(s.timeWindow || "Any time")} · One-time</dd>
+                  <dt className="text-ink-soft">On site</dt><dd className="font-semibold">{s.onsiteName ? `${String(s.onsiteName)}${s.onsitePhone ? `, ${String(s.onsitePhone)}` : ""}` : "You"}, for the whole visit</dd>
                   {Array.isArray(s.addons) && s.addons.length > 0 && (<><dt className="text-ink-soft">Add-ons</dt><dd className="font-semibold">{s.addons.join(", ")}</dd></>)}
                   <dt className="text-ink-soft">Price</dt><dd className="font-semibold">Confirmed by our team before anything is charged</dd>
                 </dl>

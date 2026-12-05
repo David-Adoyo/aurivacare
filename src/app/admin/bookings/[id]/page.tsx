@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { LetterLinks } from "@/components/app/LetterLinks";
 import { notFound } from "next/navigation";
@@ -14,6 +15,8 @@ import { findService } from "@/config/services";
 import { formatDate, formatKES, humanise, maskPhone, maskEmail } from "@/lib/format";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
 import { estimateCents } from "@/server/services/commerce";
+
+const CONTRACT_BASE = "/admin/contracts";
 
 export const metadata: Metadata = { title: "Booking · Admin", robots: { index: false } };
 
@@ -33,7 +36,7 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
   return (
     <>
       <PageHead eyebrow={`Booking ${b.ref}`} title={findService(b.serviceSlug)?.service.name ?? humanise(b.serviceSlug)} actions={<Status s={b.status} />} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Job</CardTitle>
@@ -43,7 +46,8 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
                 ["Address", fullContact ? b.address : "Hidden for your role"],
                 ["Property", [b.propertyType, b.bedrooms != null && `${b.bedrooms} bed`, b.bathrooms != null && `${b.bathrooms} bath`, b.sizeSqm && `${b.sizeSqm} m²`].filter(Boolean).join(" · ")],
                 ["When", `${b.date ? formatDate(b.date) : "Flexible"}${b.timeWindow ? ` · ${b.timeWindow}` : ""}`],
-                ["Frequency", humanise(b.frequency)],
+                [b.contractId ? "Contract" : "Frequency", b.contractId ? <Link key="c" href={`${CONTRACT_BASE}/${b.contractId}`} className="underline underline-offset-4">Regular cleaning visit</Link> : "One-time"],
+                ["On site", b.onsiteName ? `${b.onsiteName}${b.onsitePhone ? `, ${fullContact ? b.onsitePhone : maskPhone(b.onsitePhone)}` : ""}` : b.onsiteConfirmed ? "The customer" : "Not confirmed"],
                 ["Add-ons", b.addons.join(", ") || "None"],
                 ["Instructions", b.instructions],
                 ["Price", formatKES(b.priceCents)],

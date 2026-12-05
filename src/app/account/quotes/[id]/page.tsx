@@ -32,7 +32,7 @@ export default async function QuoteDetail({ params, searchParams }: { params: Pr
         </div>
       )}
       <PageHead eyebrow={`Quote request ${q.ref}`} title={q.projectType} actions={<Status s={q.status === "published" ? "under_review" : q.status} />} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           {open && (
             <Card className="!bg-navy text-paper on-dark ring-0">

@@ -36,7 +36,7 @@ export default async function ApplicantHome({ searchParams }: { searchParams: Pr
         </div>
       )}
       <PageHead eyebrow="Applicant" title="Your applications" />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           {apps.length === 0 && <Empty title="No applications yet" cta={{ href: "/careers/vacancies", label: "See open roles" }} />}
           {apps.map(({ a, v }) => {

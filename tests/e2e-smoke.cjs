@@ -19,9 +19,13 @@ const log = (...a) => console.log("•", ...a);
   await c.getByRole("button", { name: /Continue/ }).click();
   await c.getByText("I'm flexible on the date").click();
   await c.getByRole("button", { name: /Continue/ }).click();
+  // One-time cleans need someone on site: the step will not continue until confirmed.
+  log("on-site rule blocks the step:", await c.getByText("will be there for the whole visit").first().isVisible());
+  await c.getByText("I confirm that I, or someone I trust").click();
+  await c.getByRole("button", { name: /Continue/ }).click();
   await c.getByRole("button", { name: /Continue/ }).click();
   await c.getByLabel("Your name").fill("Smoke Tester");
-  await c.getByLabel("Mobile number").fill("0711000222");
+  await c.locator("#contactPhone").fill("0711000222");
   await c.screenshot({ path: `${S}/book-review.png`, fullPage: true });
   await c.locator('button[type=submit]').last().click();
   await c.waitForTimeout(4000); await c.screenshot({ path: `${S}/after-submit.png`, fullPage: true });

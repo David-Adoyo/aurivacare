@@ -68,7 +68,8 @@ export type Resource =
   | "flags"
   | "audit"
   | "users"
-  | "letters";
+  | "letters"
+  | "contracts";
 
 export type Action = "read" | "write" | "approve" | "reveal" | "export";
 
@@ -79,7 +80,7 @@ const RW: Action[] = ["read", "write"];
 export const MATRIX: Record<StaffRole, Matrix> = {
   super_admin: Object.fromEntries(
     (
-      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters"] as Resource[]
+      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters", "contracts"] as Resource[]
     ).map((r) => [r, ["read", "write", "approve", "reveal", "export"] as Action[]]),
   ),
   operations: {
@@ -97,6 +98,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     payments: R,
     invoices: R,
     letters: RW,
+    contracts: RW,
   },
   partner_manager: {
     dashboard: R,
@@ -125,6 +127,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     payments: R,
     invoices: R,
     letters: RW,
+    contracts: R,
   },
   finance: {
     dashboard: R,
@@ -133,6 +136,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     invoices: ["read", "write", "export"],
     payouts: ["read", "write", "approve"],
     letters: R,
+    contracts: R,
   },
   seo_editor: {
     seo: RW,
@@ -155,6 +159,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     flags: R,
     audit: R,
     letters: R,
+    contracts: R,
     // no recruitment, no customer_contact
   },
 };
@@ -172,6 +177,7 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin", label: "Dashboard", resource: "dashboard", group: "Overview" },
   { href: "/admin/bookings", label: "Bookings", resource: "bookings", group: "Operations" },
   { href: "/admin/quotes", label: "Quote requests", resource: "quotes", group: "Operations" },
+  { href: "/admin/contracts", label: "Cleaning contracts", resource: "contracts", group: "Operations" },
   { href: "/admin/work-orders", label: "Work orders", resource: "work_orders", group: "Operations" },
   { href: "/admin/opportunities", label: "Opportunities", resource: "opportunities", group: "Partners" },
   { href: "/admin/partners", label: "Partner verification", resource: "partners", group: "Partners" },

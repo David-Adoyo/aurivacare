@@ -50,7 +50,7 @@ export default async function AdminAccount({ params }: { params: Promise<{ id: s
         {roleList.length ? roleList.map((r) => ROLE_LABELS[r] ?? r).join(" · ") : "No role"}
       </PageHead>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="grid h-fit gap-6">
           <Card>
             <CardTitle>Details</CardTitle>

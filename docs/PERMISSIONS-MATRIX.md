@@ -9,10 +9,12 @@ Every admin page calls `guard(resource)` and every admin server action re-checks
 | audit | RWAVX |  |  |  |  |  |  | R |
 | bookings | RWAVX | RW | R |  | R | R |  | R |
 | complaints | RWAVX | RW |  |  | RW |  |  | R |
+| contracts | RWAVX | RW |  |  | R | R |  | R |
 | customer_contact | RWAVX | R |  |  | V |  |  |  |
 | dashboard | RWAVX | R | R | R | R | R |  | R |
 | flags | RWAVX |  |  |  |  |  |  | R |
 | invoices | RWAVX | R |  |  | R | RWX |  | R |
+| letters | RWAVX | RW | RW | RW | RW | R |  | R |
 | opportunities | RWAVX | RWA | RWA |  |  |  |  | R |
 | partners | RWAVX | R | RWA |  |  |  |  | R |
 | payments | RWAVX | R |  |  | R | RWA |  | R |

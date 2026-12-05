@@ -6,20 +6,22 @@ import { requireRole } from "@/server/auth/session";
 import { Card, CardTitle, Empty, PageHead, Status, Table } from "@/components/app/ui";
 import { findService } from "@/config/services";
 import { formatDate, formatKES } from "@/lib/format";
+import { CONTRACT_STATUS_LABEL, frequencyOf } from "@/lib/contracts";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
 
 export default async function AccountHome() {
   const u = await requireRole("customer", "/account");
   const db = await getDb();
-  const [bookings, quotes, invoices, notes] = await Promise.all([
+  const [bookings, quotes, invoices, notes, contracts] = await Promise.all([
     db.select().from(schema.bookings).where(eq(schema.bookings.customerId, u.id)).orderBy(desc(schema.bookings.createdAt)),
     db.select().from(schema.quoteRequests).where(eq(schema.quoteRequests.customerId, u.id)).orderBy(desc(schema.quoteRequests.createdAt)),
     db.select().from(schema.invoices).where(eq(schema.invoices.customerId, u.id)).orderBy(desc(schema.invoices.issuedAt)),
     db.select().from(schema.notifications).where(eq(schema.notifications.userId, u.id)).orderBy(desc(schema.notifications.createdAt)).limit(8),
+    db.select().from(schema.cleaningContracts).where(eq(schema.cleaningContracts.customerId, u.id)).orderBy(desc(schema.cleaningContracts.createdAt)),
   ]);
   const notesInApp = notes.filter((n) => n.channel === "in_app");
-  const needsAction = bookings.filter((b) => b.status === "quoted").length + invoices.filter((i) => i.status !== "paid" && i.status !== "void").length;
+  const needsAction = contracts.filter((c) => c.status === "offered").length + bookings.filter((b) => b.status === "quoted").length + invoices.filter((i) => i.status !== "paid" && i.status !== "void").length;
   return (
     <>
       <PageHead
@@ -28,13 +30,14 @@ export default async function AccountHome() {
         actions={
           <>
             <Link href="/book" className="btn btn-lime !min-h-11">Book a clean</Link>
+            <Link href="/regular-cleaning" className="btn btn-ghost !min-h-11">Regular cleaning</Link>
             <Link href="/quote" className="btn btn-ghost !min-h-11">Request a quote</Link>
           </>
         }
       >
         {needsAction > 0 ? `${needsAction} item${needsAction > 1 ? "s" : ""} need${needsAction > 1 ? "" : "s"} your attention.` : "Everything is up to date."}
       </PageHead>
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Bookings</CardTitle>
@@ -53,6 +56,21 @@ export default async function AccountHome() {
               <Empty title="No bookings yet" cta={{ href: "/book", label: "Book your first clean" }}>Book a home or Airbnb clean in four short steps.</Empty>
             )}
           </Card>
+          {contracts.length > 0 && (
+            <Card>
+              <CardTitle>Regular cleaning contracts</CardTitle>
+              <Table
+                head={["Reference", "Service", "How often", "Price", "Status"]}
+                rows={contracts.map((c) => [
+                  <Link key="r" href={`/account/contracts/${c.id}`} className="font-semibold hover:underline">{c.number ?? c.ref}</Link>,
+                  findService(c.serviceSlug)?.service.name ?? c.serviceSlug,
+                  frequencyOf(c.frequency)?.label ?? c.frequency,
+                  c.visitCents ? `${formatKES(c.visitCents)} / visit` : "Being prepared",
+                  <Status key="s" s={c.status === "requested" ? "under_review" : c.status === "offered" ? "quoted" : c.status} label={CONTRACT_STATUS_LABEL[c.status]} />,
+                ])}
+              />
+            </Card>
+          )}
           <Card>
             <CardTitle>Quote requests</CardTitle>
             <Table

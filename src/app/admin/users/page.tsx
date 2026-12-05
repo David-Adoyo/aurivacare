@@ -81,7 +81,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
         ))}
       </nav>
 
-      <div className={`grid gap-6 ${tab === "staff" ? "xl:grid-cols-[1fr_400px]" : ""}`}>
+      <div className={`grid gap-6 ${tab === "staff" ? "xl:grid-cols-[minmax(0,1fr)_400px]" : ""}`}>
         <Card>
           <form className="mb-4 flex gap-2" role="search">
             {tab !== "all" && <input type="hidden" name="type" value={tab} />}

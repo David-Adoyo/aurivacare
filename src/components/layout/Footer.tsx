@@ -17,6 +17,7 @@ const cols: { title: string; links: [string, string][] }[] = [
     title: "Customers",
     links: [
       ["Book a clean", "/book"],
+      ["Regular cleaning", "/regular-cleaning"],
       ["Request a quote", "/quote"],
       ["Pricing", "/pricing"],
       ["Our promise", "/our-promise"],

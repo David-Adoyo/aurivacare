@@ -33,7 +33,7 @@ export default async function AdminPartner({ params }: { params: Promise<{ id: s
   return (
     <>
       <PageHead eyebrow="Partner" title={p.name} actions={<Status s={p.status} />} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Company</CardTitle>

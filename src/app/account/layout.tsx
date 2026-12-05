@@ -6,6 +6,7 @@ export const instant = false;
 const nav = [
   { href: "/account", label: "Overview" },
   { href: "/book", label: "Book a clean" },
+  { href: "/regular-cleaning", label: "Regular cleaning" },
   { href: "/quote", label: "Request a quote" },
   { href: "/account/settings", label: "Settings" },
 ];

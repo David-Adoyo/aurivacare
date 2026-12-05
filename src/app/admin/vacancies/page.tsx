@@ -22,7 +22,7 @@ export default async function AdminVacancies({ searchParams }: { searchParams: P
   return (
     <>
       <PageHead eyebrow="People" title="Vacancies">Only publish real, approved roles. The careers page shows an honest &ldquo;no openings&rdquo; state when nothing is open.</PageHead>
-      <div className="grid gap-6 xl:grid-cols-[1fr_520px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
         <Card className="h-fit">
           <Table
             head={["Title", "Type", "Posted", "Status", ""]}

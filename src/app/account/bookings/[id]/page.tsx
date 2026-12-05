@@ -13,6 +13,8 @@ import { formatDate, formatKES, humanise, todayNairobi } from "@/lib/format";
 import { TIME_WINDOWS } from "@/lib/schemas";
 import { T } from "@/components/ui/T";
 
+const CONTRACT_BASE = "/account/contracts";
+
 export const metadata: Metadata = { title: "Booking", robots: { index: false } };
 
 export default async function BookingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
@@ -39,7 +41,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
         </div>
       )}
       <PageHead eyebrow={`Booking ${b.ref}`} title={svc?.service.name ?? humanise(b.serviceSlug)} actions={<Status s={b.status} />} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           {b.status === "quoted" && b.priceCents != null && (
             <Card className="!bg-navy text-paper on-dark ring-0">
@@ -59,7 +61,8 @@ export default async function BookingDetail({ params, searchParams }: { params: 
                 ["Where", `${b.address}, ${b.area}`],
                 ["Property", [b.propertyType, b.bedrooms != null && `${b.bedrooms} bed`, b.bathrooms != null && `${b.bathrooms} bath`, b.sizeSqm && `${b.sizeSqm} m²`].filter(Boolean).join(" · ")],
                 ["When", `${b.date ? formatDate(b.date) : "Flexible date"}${b.timeWindow ? ` · ${b.timeWindow}` : ""}`],
-                ["Frequency", humanise(b.frequency)],
+                [b.contractId ? "Contract" : "Frequency", b.contractId ? <Link key="c" href={`${CONTRACT_BASE}/${b.contractId}`} className="underline underline-offset-4">Regular cleaning visit</Link> : "One-time"],
+                ["On site", b.onsiteName ? `${b.onsiteName}${b.onsitePhone ? `, ${b.onsitePhone}` : ""}` : b.onsiteConfirmed ? `${b.contactName} (customer)` : "Not confirmed"],
                 ["Add-ons", b.addons.length ? b.addons.join(", ") : "None"],
                 ["Instructions", b.instructions],
                 ["Price", b.status === "submitted" ? "Being confirmed by our team" : formatKES(b.priceCents)],

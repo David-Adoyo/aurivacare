@@ -8,7 +8,7 @@ import { siteUrl } from "@/components/site/blocks";
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   const paths = [
-    "/", "/services", "/how-it-works", "/pricing", "/trust-and-safety", "/business",
+    "/", "/services", "/regular-cleaning", "/how-it-works", "/pricing", "/trust-and-safety", "/business",
     "/locations", "/locations/nairobi", "/about", "/help", "/contact",
     "/partners", "/partners/register", "/careers", "/careers/vacancies", "/guides",
     ...(process.env.RECLEAN_PROMISE ? ["/our-promise"] : []),

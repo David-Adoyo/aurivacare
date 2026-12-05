@@ -72,6 +72,9 @@ export async function createBooking(user: Owner, input: z.output<typeof bookingS
       contactName: input.contactName,
       contactPhone: input.contactPhone,
       contactEmail: input.contactEmail ?? null,
+      onsiteConfirmed: input.onsiteConfirmed,
+      onsiteName: input.onsiteName || null,
+      onsitePhone: input.onsitePhone && input.onsitePhone !== "invalid" ? input.onsitePhone : null,
       priceCents, // indicative only until confirmed by operations
     })
     .returning();

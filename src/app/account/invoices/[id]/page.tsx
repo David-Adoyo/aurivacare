@@ -29,7 +29,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHead eyebrow="Invoice" title={inv.number} actions={<><Link href={`/documents/invoice/${inv.id}`} target="_blank" className="btn btn-ghost !min-h-11 text-sm">Download PDF</Link><Status s={inv.status} /></>} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card as="article" className="print:ring-0">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
             <div className="text-[1.3rem]"><Wordmark /></div>

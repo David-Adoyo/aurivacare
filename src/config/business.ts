@@ -39,7 +39,9 @@ export type TokenKey =
   | "SIGNATORY_NAME"
   | "SIGNATORY_TITLE"
   | "QUOTE_TERMS"
-  | "QUOTE_VALID_DAYS";
+  | "QUOTE_VALID_DAYS"
+  | "CONTRACT_TERMS"
+  | "CONTRACT_NOTICE_DAYS";
 
 export type TokenValue = string | number | string[] | null;
 export type BusinessValues = Record<TokenKey, TokenValue>;
@@ -76,6 +78,15 @@ export const businessDefaults: BusinessValues = {
     "Work is scheduled once this quotation is accepted and any deposit shown is received.",
     "Additional work outside the scope above is quoted separately before it starts.",
     "The balance is due on completion, payable by M-Pesa against our invoice.",
+  ].join("\n"),
+  CONTRACT_NOTICE_DAYS: 30,
+  CONTRACT_TERMS: [
+    "Visits take place on the agreed days and time window. Public holidays move to the next working day unless agreed otherwise.",
+    "Someone authorised must be at the property, or the agreed access arrangement must be in place, for every visit.",
+    "Each month is invoiced in advance and is payable by M-Pesa within 7 days of the invoice.",
+    "A visit missed because the team could not get in counts as completed; a visit we miss is moved or credited.",
+    "Either side may end the contract early with written notice; the notice period is shown on this contract.",
+    "The agreed price is fixed for the term. Changes to scope or frequency are agreed in writing first.",
   ].join("\n"),
 };
 
@@ -142,6 +153,8 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
       { key: "SIGNATORY_TITLE", label: "Signatory job title", kind: "text", placeholder: "Operations Manager" },
       { key: "QUOTE_VALID_DAYS", label: "Quotations valid for (days)", kind: "number", hint: "Sets the default expiry date on new quotations." },
       { key: "QUOTE_TERMS", label: "Quotation terms", kind: "textarea", hint: "One term per line. Printed on every quotation." },
+      { key: "CONTRACT_TERMS", label: "Cleaning contract terms", kind: "textarea", hint: "One term per line. Printed on every regular cleaning contract." },
+      { key: "CONTRACT_NOTICE_DAYS", label: "Contract notice period (days)", kind: "number", hint: "Notice either side gives to end a contract early." },
     ],
   },
   {

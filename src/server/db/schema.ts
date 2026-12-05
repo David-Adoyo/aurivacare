@@ -246,6 +246,10 @@ export const bookings = pgTable(
     assignedEmployeeId: text("assigned_employee_id"),
     workOrderId: text("work_order_id"),
     recurringPlanId: text("recurring_plan_id"),
+    contractId: text("contract_id"),
+    onsiteConfirmed: boolean("onsite_confirmed").notNull().default(false),
+    onsiteName: text("onsite_name"),
+    onsitePhone: text("onsite_phone"),
     quoteRequestId: text("quote_request_id"),
     isDemo: demo(),
     createdAt: createdAt(),
@@ -278,6 +282,47 @@ export const statusHistory = pgTable(
   },
   (t) => [index("status_history_entity_idx").on(t.entity, t.entityId)],
 );
+
+/** Regular cleaning on a contract: requested by a customer, offered by staff, accepted online. */
+export const cleaningContracts = pgTable("cleaning_contracts", {
+  id: id(),
+  ref: text("ref").notNull().unique(),
+  number: text("number").unique(), // AUV-CON-YYYY-00001, set when offered
+  customerId: text("customer_id").notNull().references(() => users.id),
+  status: text("status").notNull().default("requested"), // requested | offered | active | paused | declined | cancelled | ended
+  serviceSlug: text("service_slug").notNull(),
+  organisation: text("organisation"),
+  propertyType: text("property_type").notNull(),
+  bedrooms: integer("bedrooms"),
+  bathrooms: integer("bathrooms"),
+  sizeSqm: integer("size_sqm"),
+  area: text("area").notNull(),
+  address: text("address").notNull(),
+  frequency: text("frequency").notNull(),
+  visitDays: jsonb("visit_days").$type<string[]>().notNull().default([]),
+  timeWindow: text("time_window"),
+  termMonths: integer("term_months").notNull(),
+  startDate: text("start_date"),
+  endDate: text("end_date"),
+  access: text("access").notNull(),
+  onsiteName: text("onsite_name"),
+  onsitePhone: text("onsite_phone"),
+  contactName: text("contact_name").notNull(),
+  contactPhone: text("contact_phone").notNull(),
+  contactEmail: text("contact_email"),
+  customerNotes: text("customer_notes"),
+  scope: text("scope"),
+  visitCents: integer("visit_cents"),
+  monthlyCents: integer("monthly_cents"),
+  extraTerms: text("extra_terms"),
+  offeredAt: ts("offered_at"),
+  acceptedAt: ts("accepted_at"),
+  acceptedName: text("accepted_name"),
+  endedReason: text("ended_reason"),
+  isDemo: demo(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
 
 export const quoteRequests = pgTable("quote_requests", {
   id: id(),
@@ -365,6 +410,8 @@ export const invoices = pgTable("invoices", {
   status: text("status").notNull().default("issued"), // issued | part_paid | paid | void
   etimsStatus: text("etims_status").notNull().default("pending"), // pending | exported | submitted | failed
   etimsRef: text("etims_ref"),
+  contractId: text("contract_id"),
+  billingMonth: text("billing_month"), // YYYY-MM, for contract invoices
   issuedAt: createdAt(),
 });
 

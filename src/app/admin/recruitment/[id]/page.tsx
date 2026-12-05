@@ -33,7 +33,7 @@ export default async function AdminApplicant({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHead eyebrow={`${v.title} · ${a.ref}`} title={a.fullName} actions={<Status s={a.stage} />} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Application</CardTitle>

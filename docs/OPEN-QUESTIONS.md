@@ -15,6 +15,7 @@ Staff fill these in at **Admin → Settings → Business details**; saving updat
 - [ ] `RECLEAN_PROMISE` (+ short form): the trust-strip item and `/our-promise` link stay hidden until set
 - [ ] `SIGNATORY_NAME`, `SIGNATORY_TITLE`: who signs quotations and letters (blank shows "Authorised signatory")
 - [ ] `QUOTE_TERMS`, `QUOTE_VALID_DAYS`: standard quotation terms (defaults provided) and validity (30 days)
+- [ ] `CONTRACT_TERMS`, `CONTRACT_NOTICE_DAYS`: standard terms printed on regular cleaning contracts (defaults provided) and notice to end early (30 days). Have them reviewed with the legal drafts.
 - [ ] Letter wording (Admin → Letter templates): review the 13 default templates, especially the offer of employment
 - [ ] `INSURANCE_COVER`, `COMMISSION_MODEL`, `PAYBILL_OR_TILL`, `CARD_PROVIDER`, `LEAD_TIME_DAYS`, `CONFIRM_SLA`
 

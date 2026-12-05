@@ -64,7 +64,7 @@ export default async function AdminSettings() {
           {write && <SubmitButton className="btn btn-lime w-fit">Save business details</SubmitButton>}
         </ActionForm>
       </Card>
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardTitle>Rate card (KES)</CardTitle>
           <p className="-mt-2 mb-4 text-sm text-ink-soft">Indicative prices that operations confirms. Leave a service blank to keep it &ldquo;price on quote&rdquo;.</p>

@@ -34,7 +34,7 @@ export default async function AdminOpportunity({ params }: { params: Promise<{ i
   return (
     <>
       <PageHead eyebrow={`Opportunity ${o.ref}`} title={`${findService(o.serviceSlug)?.service.name ?? o.serviceSlug} · ${o.area}`} actions={<Status s={o.status} />} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Partner quotations ({quotes.length})</CardTitle>

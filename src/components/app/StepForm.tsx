@@ -121,11 +121,11 @@ export function StepForm({
               <span />
             )}
             {last ? (
-              <button type="submit" className="btn btn-lime" disabled={pending}>
+              <button key="submit" type="submit" className="btn btn-lime" disabled={pending}>
                 {pending ? "Sending…" : state?.data?.needCode ? "Verify and submit" : submitLabel} <ArrowRight width={18} height={18} />
               </button>
             ) : (
-              <button type="button" onClick={next} className="btn btn-ink">
+              <button key="next" type="button" onClick={next} className="btn btn-ink">
                 Continue <ArrowRight width={18} height={18} />
               </button>
             )}

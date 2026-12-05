@@ -23,7 +23,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
   return (
     <>
       <PageHead eyebrow={`Opportunity ${o.ref}`} title={`${o.serviceName} · ${o.area}`} actions={<Status s={awardedToMe ? "awarded" : o.status} label={awardedToMe ? "Awarded to you" : undefined} />} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Brief</CardTitle>

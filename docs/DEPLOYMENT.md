@@ -49,3 +49,12 @@
 - Admin → System → Accounts & roles lists every account (staff, customers, partners, applicants, employees) with search. Opening one shows its details, linked bookings, quotes, partner company, applications and recent activity; super admins can add or remove staff roles and sign the account out everywhere. Viewing accounts is audit-logged.
 - Staff accounts (Finance, Operations, Support, etc.) are created under Accounts & roles → Staff.
 - At most **2 super administrators** can exist. The app hides the option once two exist, and a database trigger (migration 0004) refuses a third from any route, including `npm run create-admin` and direct SQL. To replace one, remove the role from an existing super admin first.
+
+## Regular cleaning contracts
+- Customers request a contract at `/regular-cleaning` (service, property, how often, days, term of 3/6/12 months, start date, and who will be on site). Requests show as "Contract requests" on the admin dashboard.
+- Operations prices it in Admin → Operations → Cleaning contracts: price per visit, schedule, scope and any extra terms. "Send contract" numbers it (`AUV-CON-YYYY-NNNNN`) and the customer reviews the PDF and accepts online by typing their name.
+- Once active, Operations schedules visits (1–8 weeks at a time); each visit is a normal booking linked to the contract. Finance (or a super admin) issues one invoice per month for that month's visits; a month cannot be invoiced twice.
+- Pausing, cancelling or ending a contract cancels its future scheduled visits. Cancel and end need a reason.
+- Standard terms and notice days are in Admin → Settings → Quotations and letters (`CONTRACT_TERMS`, `CONTRACT_NOTICE_DAYS`).
+- One-time bookings now require the customer to confirm that they, or a named person they trust (name and mobile), will be at the property for the whole visit. Staff see this as "On site" on the booking.
+- Migration `0005_contracts_onsite` adds the `cleaning_contracts` table (RLS on) and the new booking and invoice columns; it applies on the first request after deploy.

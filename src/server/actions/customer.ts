@@ -14,7 +14,8 @@ import {
   handleMpesaCallback, DomainError,
 } from "../services/commerce";
 import { simulatorDecide } from "../payments/provider";
-import { bookingSchema, contactSchema, formToObject, quoteSchema, ADDONS, REQUIREMENTS } from "@/lib/schemas";
+import { bookingSchema, contactSchema, contractRequestSchema, formToObject, quoteSchema, ADDONS, REQUIREMENTS } from "@/lib/schemas";
+import { createContractRequest, respondToContract } from "../services/contracts";
 import { normalisePhone, todayNairobi } from "@/lib/format";
 import { getBusiness } from "@/server/business";
 import type { ActionState } from "@/lib/action";
@@ -78,6 +79,40 @@ export async function submitQuote(_: ActionState, fd: FormData): Promise<ActionS
     return fail(e);
   }
   redirect(`/account/quotes/${id}?new=1`);
+}
+
+export async function submitContractRequest(_: ActionState, fd: FormData): Promise<ActionState> {
+  let id: string;
+  try {
+    const input = contractRequestSchema.parse(formToObject(fd, ["visitDays"]));
+    if (input.startDate < todayNairobi((await getBusiness()).leadDays())) return { ok: false, errors: { startDate: "Choose a later start date." } };
+    const u = await verifiedUser(fd, input.contactPhone, "customer", input.contactName);
+    if ("state" in u) return u.state;
+    const rl = await rateLimit(`contract:${u.id}`, 5, 3600);
+    if (!rl.ok) return { ok: false, message: "Too many requests. Please contact us directly." };
+    const c = await createContractRequest(u, input);
+    id = c.id;
+  } catch (e) {
+    return fail(e);
+  }
+  redirect(`/account/contracts/${id}?new=1`);
+}
+
+export async function respondContract(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireUser();
+  const id = str(fd, "contractId");
+  const accept = str(fd, "decision") === "accept";
+  try {
+    if (accept && str(fd, "agree") !== "on") {
+      const message = "Tick the box to confirm you agree to the contract terms.";
+      return { ok: false, message, errors: { agree: message } };
+    }
+    await respondToContract(u, id, accept, str(fd, "signedName"));
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/account", "layout");
+  redirect(`/account/contracts/${id}?done=${accept ? "accepted" : "declined"}`);
 }
 
 void ADDONS;

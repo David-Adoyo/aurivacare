@@ -19,6 +19,7 @@ import { BUSINESS_TAG } from "../business";
 import { BUSINESS_FIELDS, type TokenValue } from "@/config/business";
 import { findService } from "@/config/services";
 import { findLetterTemplate } from "@/content/letters";
+import { billContractMonth, offerContract, scheduleVisits, setContractStatus } from "../services/contracts";
 import { canUseLetters } from "../letters";
 
 const ok = (message: string, path?: string): ActionState => {
@@ -392,7 +393,7 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
       });
     } else if (f.kind === "number" && raw) {
       const n = Number(raw);
-      if (!Number.isInteger(n) || n < 0 || n > (f.key === "QUOTE_VALID_DAYS" ? 365 : 60)) errors[f.key] = `Enter a whole number of days (0–${f.key === "QUOTE_VALID_DAYS" ? 365 : 60}).`;
+      if (!Number.isInteger(n) || n < 0 || n > (f.key === "QUOTE_VALID_DAYS" || f.key === "CONTRACT_NOTICE_DAYS" ? 365 : 60)) errors[f.key] = `Enter a whole number of days (0–${f.key === "QUOTE_VALID_DAYS" || f.key === "CONTRACT_NOTICE_DAYS" ? 365 : 60}).`;
       else v = n;
     } else if ((f.key === "PHONE" || f.key === "WHATSAPP") && raw && !/^\+?[\d\s()-]{9,20}$/.test(raw)) {
       errors[f.key] = "Enter the number with its country code, e.g. +254 712 345 678.";
@@ -534,3 +535,62 @@ export async function adminEndSessions(_: ActionState, fd: FormData): Promise<Ac
 }
 
 void DomainError;
+
+/* Contracts */
+export async function adminOfferContract(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("contracts", "write");
+  const id = str(fd, "contractId");
+  const errors: Record<string, string> = {};
+  const visitCents = cents(fd, "visitPrice");
+  if (!visitCents || visitCents <= 0) errors.visitPrice = "Enter the price per visit in KES.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str(fd, "startDate"))) errors.startDate = "Choose a start date.";
+  if (str(fd, "scope").length < 10) errors.scope = "Describe what each visit includes.";
+  if (Object.keys(errors).length) return { ok: false, errors };
+  try {
+    await offerContract(u, id, {
+      visitCents: visitCents!,
+      frequency: str(fd, "frequency"),
+      visitDays: fd.getAll("visitDays").map(String),
+      timeWindow: str(fd, "timeWindow") || undefined,
+      termMonths: Number(str(fd, "termMonths")),
+      startDate: str(fd, "startDate"),
+      scope: str(fd, "scope"),
+      extraTerms: str(fd, "extraTerms") || undefined,
+    });
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin/contracts");
+  return ok("Contract sent to the customer to review and accept.", `/admin/contracts/${id}`);
+}
+export async function adminContractStatus(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("contracts", "write");
+  const id = str(fd, "contractId");
+  try {
+    await setContractStatus(u, id, str(fd, "to"), str(fd, "reason") || undefined);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/admin/contracts");
+  return ok("Contract updated.", `/admin/contracts/${id}`);
+}
+export async function adminContractVisits(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("contracts", "write");
+  const id = str(fd, "contractId");
+  try {
+    const r = await scheduleVisits(u, id, str(fd, "from"), Number(str(fd, "weeks")));
+    return ok(`${r.created} visit${r.created === 1 ? "" : "s"} scheduled${r.skipped ? ` (${r.skipped} already existed)` : ""}.`, `/admin/contracts/${id}`);
+  } catch (e) {
+    return fail(e);
+  }
+}
+export async function adminContractBill(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("invoices", "write");
+  const id = str(fd, "contractId");
+  try {
+    const inv = await billContractMonth(u, id, str(fd, "month"));
+    return ok(`Invoice ${inv.number} issued and sent to the customer.`, `/admin/contracts/${id}`);
+  } catch (e) {
+    return fail(e);
+  }
+}

@@ -39,7 +39,7 @@ export default async function PartnerHome({ searchParams }: { searchParams: Prom
           : `Verification: ${done} of ${required.length} required documents approved. Opportunities unlock once you are verified.`}
       </PageHead>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid gap-6">
           <Card>
             <CardTitle>Open opportunities</CardTitle>
