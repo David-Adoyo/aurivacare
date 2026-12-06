@@ -747,3 +747,11 @@ export const shifts = pgTable("shifts", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("shifts_employee_date_idx").on(t.employeeId, t.date), index("shifts_date_idx").on(t.date)]);
+
+/** One row per automatic job message (reminders, payment and review requests), so none is sent twice. */
+export const jobMessages = pgTable("job_messages", {
+  key: text("key").primaryKey(),
+  bookingId: text("booking_id"),
+  kind: text("kind").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("job_messages_booking_idx").on(t.bookingId)]);

@@ -22,6 +22,7 @@ import { findLetterTemplate } from "@/content/letters";
 import { billContractMonth, offerContract, scheduleVisits, setContractStatus } from "../services/contracts";
 import { canUseLetters } from "../letters";
 import { autoAssign, releaseShifts } from "../services/dispatch";
+import { onBookingCompleted } from "../services/jobflow";
 
 const ok = (message: string, path?: string): ActionState => {
   if (path) revalidatePath(path);
@@ -48,6 +49,7 @@ export async function adminMoveBooking(_: ActionState, fd: FormData): Promise<Ac
   if (!BOOKING_STATUSES.includes(to)) return { ok: false, message: "Unknown status." };
   try {
     await transitionBooking(u, str(fd, "id"), to, str(fd, "note") || undefined);
+    if (to === "completed") await onBookingCompleted(str(fd, "id"));
     if (to === "cancelled" || to === "rescheduled") await releaseShifts(u, str(fd, "id"), to === "cancelled" ? "Booking cancelled" : "Booking being rescheduled");
   } catch (e) {
     return fail(e);

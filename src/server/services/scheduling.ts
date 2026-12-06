@@ -3,6 +3,7 @@ import { and, asc, eq, gte, lte, ne } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, type Actor } from "../audit";
 import { notify } from "../notify";
+import { syncBookingFromShifts } from "./jobflow";
 import { DomainError } from "./commerce";
 import { todayNairobi } from "@/lib/format";
 import { isDate, isTime, nairobiInstant, overlaps, totals, type HoursTotals } from "@/lib/hours";
@@ -89,6 +90,7 @@ export async function recordHours(actor: Actor, id: string, h: { start: string; 
     .set({ clockInAt: nairobiInstant(cur.date, h.start), clockOutAt: nairobiInstant(cur.date, h.end), breakMinutes: h.breakMinutes, hoursSource: "manual", status: "completed", notes: h.notes || cur.notes, updatedAt: new Date() })
     .where(eq(schema.shifts.id, id));
   await audit(actor, "record_hours", "shift", id, { start: h.start, end: h.end, breakMinutes: h.breakMinutes });
+  await syncBookingFromShifts(actor, cur.bookingId);
 }
 
 export async function setShiftStatus(actor: Actor, id: string, status: "cancelled" | "no_show" | "scheduled") {
@@ -99,6 +101,7 @@ export async function setShiftStatus(actor: Actor, id: string, status: "cancelle
   const reset = status === "scheduled" ? { clockInAt: null, clockOutAt: null, hoursSource: null } : {};
   await db.update(schema.shifts).set({ status, ...reset, updatedAt: new Date() }).where(eq(schema.shifts.id, id));
   await audit(actor, status === "scheduled" ? "reopen" : status, "shift", id, { from: cur.status });
+  if (status === "no_show") await syncBookingFromShifts(actor, cur.bookingId);
   if (status === "cancelled") {
     const [e] = await db.select().from(schema.employees).where(eq(schema.employees.id, cur.employeeId));
     if (e) await notify({ userId: e.userId, channel: "in_app", template: "shift_cancelled", subject: "Shift cancelled", body: `Your shift on ${cur.date}, ${cur.start}–${cur.end} has been cancelled.` });
@@ -125,6 +128,7 @@ export async function clockIn(user: { id: string; roles: string[] }, id: string)
   const db = await getDb();
   await db.update(schema.shifts).set({ clockInAt: new Date(), status: "in_progress", hoursSource: "clock", updatedAt: new Date() }).where(eq(schema.shifts.id, id));
   await audit(user, "clock_in", "shift", id);
+  await syncBookingFromShifts(user, s.bookingId);
 }
 
 export async function clockOut(user: { id: string; roles: string[] }, id: string) {
@@ -133,6 +137,7 @@ export async function clockOut(user: { id: string; roles: string[] }, id: string
   const db = await getDb();
   await db.update(schema.shifts).set({ clockOutAt: new Date(), status: "completed", updatedAt: new Date() }).where(eq(schema.shifts.id, id));
   await audit(user, "clock_out", "shift", id);
+  await syncBookingFromShifts(user, s.bookingId);
 }
 
 export async function myShifts(userId: string, from: string, to: string) {
