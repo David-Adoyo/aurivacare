@@ -31,7 +31,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     db.select().from(schema.reviews).where(eq(schema.reviews.bookingId, b.id)),
   ]);
   const svc = findService(b.serviceSlug);
-  const cancellable = ["draft", "submitted", "under_review", "quoted", "accepted", "scheduled", "rescheduled"].includes(b.status);
+  const cancellable = ["draft", "submitted", "under_review", "quoted", "accepted", "scheduled", "assigned", "rescheduled"].includes(b.status);
   const reschedulable = ["accepted", "scheduled", "assigned"].includes(b.status);
   return (
     <>

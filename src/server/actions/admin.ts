@@ -21,6 +21,7 @@ import { findService } from "@/config/services";
 import { findLetterTemplate } from "@/content/letters";
 import { billContractMonth, offerContract, scheduleVisits, setContractStatus } from "../services/contracts";
 import { canUseLetters } from "../letters";
+import { autoAssign, releaseShifts } from "../services/dispatch";
 
 const ok = (message: string, path?: string): ActionState => {
   if (path) revalidatePath(path);
@@ -47,10 +48,26 @@ export async function adminMoveBooking(_: ActionState, fd: FormData): Promise<Ac
   if (!BOOKING_STATUSES.includes(to)) return { ok: false, message: "Unknown status." };
   try {
     await transitionBooking(u, str(fd, "id"), to, str(fd, "note") || undefined);
+    if (to === "cancelled" || to === "rescheduled") await releaseShifts(u, str(fd, "id"), to === "cancelled" ? "Booking cancelled" : "Booking being rescheduled");
   } catch (e) {
     return fail(e);
   }
   return ok(`Moved to ${to.replace("_", " ")}.`, `/admin/bookings/${str(fd, "id")}`);
+}
+
+/** Runs the automatic scheduler for one booking on demand (e.g. after adding cleaners or a date). */
+export async function adminAutoAssign(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("scheduling", "write");
+  const id = str(fd, "id");
+  let r;
+  try {
+    r = await autoAssign(u, id);
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath(`/admin/bookings/${id}`);
+  if (r.outcome === "assigned") return { ok: true, message: r.partial ? `Assigned ${r.employeeIds.length} cleaner(s); the job needs more. Add the rest in the scheduler.` : `Assigned ${r.employeeIds.length} cleaner(s). They and the customer have been told.` };
+  return { ok: false, message: r.reason };
 }
 
 /** Support sees masked contact data; revealing it is a logged action. */

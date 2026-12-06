@@ -67,6 +67,7 @@ function buttonFor(template: string): { label: string; href: string } | undefine
   if (/^(application|interview|training)/.test(template)) return { label: "Track your application", href: `${b}/careers/app` };
   if (/^shift/.test(template)) return { label: "See your shifts", href: `${b}/careers/app/shifts` };
   if (/^(partner|opportunity|work_order|payout)/.test(template)) return { label: "Open the partner portal", href: `${b}/partners/app` };
+  if (/^dispatch/.test(template)) return { label: "Open bookings", href: `${b}/admin/bookings` };
   return undefined;
 }
 
@@ -78,6 +79,7 @@ const EYEBROW: [RegExp, string][] = [
   [/^(application|interview)/, "Careers"],
   [/^shift/, "Your shifts"],
   [/^(partner|opportunity)/, "Partners"],
+  [/^dispatch/, "Needs a cleaner"],
 ];
 
 /** Builds the designed version of any email that does not bring its own HTML. */

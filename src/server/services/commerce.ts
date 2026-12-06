@@ -32,6 +32,11 @@ export class DomainError extends Error {
 
 type Owner = { id: string; roles: string[] };
 
+/** Hands a committed job to the automatic scheduler (loaded lazily: dispatch imports scheduling, which imports this file). */
+function dispatchLater(bookingId: string) {
+  inBackground(`dispatch ${bookingId}`, async () => (await import("./dispatch")).dispatchIfReady(bookingId));
+}
+
 /* ───────────── Pricing ───────────── */
 
 /* ───────────── Bookings ───────────── */
@@ -161,15 +166,18 @@ export async function acceptBookingPrice(user: Owner, bookingId: string) {
   if (b.status !== "quoted" || b.priceCents == null) throw new DomainError("This booking has no price to accept yet.");
   await transitionBooking(user, b.id, "accepted");
   const svc = findService(b.serviceSlug);
-  return issueInvoice(user, {
+  const invoice = await issueInvoice(user, {
     customerId: user.id,
     bookingId: b.id,
     buyerName: b.contactName,
     lines: [{ description: `${svc?.service.name ?? b.serviceSlug} (${b.ref})`, quantity: 1, unitCents: b.priceCents }],
   });
+  // No deposit to wait for: the job goes to the scheduler now. Otherwise it goes when the deposit lands.
+  if (!b.depositCents) dispatchLater(b.id);
+  return invoice;
 }
 
-const CUSTOMER_CANCELLABLE: BookingStatus[] = ["draft", "submitted", "under_review", "quoted", "accepted", "scheduled", "rescheduled"];
+const CUSTOMER_CANCELLABLE: BookingStatus[] = ["draft", "submitted", "under_review", "quoted", "accepted", "scheduled", "assigned", "rescheduled"];
 
 export async function cancelBooking(user: Owner, bookingId: string, reason?: string) {
   const db = await getDb();
@@ -178,7 +186,9 @@ export async function cancelBooking(user: Owner, bookingId: string, reason?: str
   if (!CUSTOMER_CANCELLABLE.includes(b.status as BookingStatus))
     throw new DomainError("This booking can no longer be cancelled online. Please contact support.");
   // Fees follow {{CANCELLATION_POLICY}}; refunds are handled by finance, never automatically.
-  return transitionBooking(user, b.id, "cancelled", reason ?? "Cancelled by customer");
+  const moved = await transitionBooking(user, b.id, "cancelled", reason ?? "Cancelled by customer");
+  await (await import("./dispatch")).releaseShifts(user, b.id, "Booking cancelled by the customer");
+  return moved;
 }
 
 export async function requestReschedule(user: Owner, bookingId: string, date: string, timeWindow?: string) {
@@ -188,7 +198,11 @@ export async function requestReschedule(user: Owner, bookingId: string, date: st
   if (!BOOKING_TRANSITIONS[b.status as BookingStatus]?.includes("rescheduled"))
     throw new DomainError("This booking cannot be rescheduled online. Please contact support.");
   await db.update(schema.bookings).set({ date, timeWindow: timeWindow ?? b.timeWindow }).where(eq(schema.bookings.id, b.id));
-  return transitionBooking(user, b.id, "rescheduled", `Requested ${date}`);
+  const moved = await transitionBooking(user, b.id, "rescheduled", `Requested ${date}`);
+  // The old slot is freed and the job is matched again for the new date.
+  await (await import("./dispatch")).releaseShifts(user, b.id, "Customer moved the booking");
+  dispatchLater(b.id);
+  return moved;
 }
 
 /* ───────────── Quotes ───────────── */
@@ -352,7 +366,7 @@ export async function respondToQuote(user: Owner, quoteId: string, accept: boole
     })
     .returning();
   await recordStatus(user, "booking", b.id, null, "accepted", `From quote ${qr.ref}`);
-  return issueInvoice(user, {
+  const invoice = await issueInvoice(user, {
     customerId: user.id,
     bookingId: b.id,
     quoteRequestId: qr.id,
@@ -360,6 +374,8 @@ export async function respondToQuote(user: Owner, quoteId: string, accept: boole
     buyerKraPin: qr.buyerKraPin,
     lines: await invoiceLinesForQuote(quote),
   });
+  if (!quote.depositCents) dispatchLater(b.id);
+  return invoice;
 }
 
 /** Invoice lines mirror the quotation's lines (VAT is added again by issueInvoice). */
@@ -574,6 +590,8 @@ async function applyResult(checkoutRequestId: string, st: StatusResult, paidCent
       body: `We received ${formatKES(p.amountCents)} for invoice ${inv.number}${st.receipt ? ` (M-Pesa ${st.receipt})` : ""}. Receipt ${receiptNumber} is on its way to your email. Thank you.`,
     });
     inBackground(`receipt ${receiptNumber}`, () => sendReceiptEmail(p.id));
+    // Deposit (or more) paid: the job is committed, so find it a cleaner.
+    if (inv.bookingId) dispatchLater(inv.bookingId);
   } else {
     await notify({ userId: p.customerId, channel: "in_app", template: "payment_failed", subject: "Payment not completed", body: `Your M-Pesa payment was not completed${st.reason ? `: ${st.reason}` : ""}. You can try again from your account.` });
   }

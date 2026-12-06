@@ -46,7 +46,7 @@ async function shiftOrThrow(id: string) {
   return s;
 }
 
-export async function createShift(actor: Actor, s: ShiftInput) {
+export async function createShift(actor: Actor, s: ShiftInput, opts: { notify?: boolean } = {}) {
   check(s);
   const e = await employeeOrThrow(s.employeeId);
   await assertNoClash(s.employeeId, s.date, s.start, s.end);
@@ -56,7 +56,7 @@ export async function createShift(actor: Actor, s: ShiftInput) {
     .values({ employeeId: s.employeeId, date: s.date, start: s.start, end: s.end, area: s.area, breakMinutes: s.breakMinutes ?? 0, notes: s.notes || null, bookingId: s.bookingId || null, createdBy: actor?.id ?? null })
     .returning();
   await audit(actor, "create", "shift", row.id, { employeeId: s.employeeId, date: s.date });
-  await notify({ userId: e.userId, channel: "in_app", template: "shift_new", subject: "New shift", body: `Shift on ${s.date}, ${s.start}–${s.end} in ${s.area}.` });
+  if (opts.notify !== false) await notify({ userId: e.userId, channel: "in_app", template: "shift_new", subject: "New shift", body: `Shift on ${s.date}, ${s.start}–${s.end} in ${s.area}.` });
   return row;
 }
 

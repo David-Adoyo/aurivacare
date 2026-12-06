@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { LetterLinks } from "@/components/app/LetterLinks";
 import { notFound } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/server/db";
 import { guard } from "@/server/auth/guard";
 import { can } from "@/server/auth/permissions";
@@ -10,7 +10,7 @@ import { Forbidden } from "@/components/app/Forbidden";
 import { Card, CardTitle, DL, PageHead, Status, Timeline } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
 import { Input, Select } from "@/components/app/fields";
-import { adminMoveBooking, adminPriceBooking, revealContact } from "@/server/actions/admin";
+import { adminAutoAssign, adminMoveBooking, adminPriceBooking, revealContact } from "@/server/actions/admin";
 import { findService } from "@/config/services";
 import { formatDate, formatKES, humanise, maskPhone, maskEmail } from "@/lib/format";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
@@ -36,6 +36,14 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
   const canReveal = can(u.roles, "customer_contact", "reveal");
   const canWrite = can(u.roles, "bookings", "write");
   const next = BOOKING_TRANSITIONS[b.status as BookingStatus] ?? [];
+  const canSchedule = can(u.roles, "scheduling", "write");
+  const crew = await db
+    .select({ s: schema.shifts, no: schema.employees.employeeNo, name: schema.users.name })
+    .from(schema.shifts)
+    .innerJoin(schema.employees, eq(schema.employees.id, schema.shifts.employeeId))
+    .innerJoin(schema.users, eq(schema.users.id, schema.employees.userId))
+    .where(and(eq(schema.shifts.bookingId, b.id), ne(schema.shifts.status, "cancelled")))
+    .orderBy(asc(schema.shifts.date), asc(schema.shifts.start));
   // Today's rules applied to this booking (the stored breakdown is what the customer saw).
   const current = priceJob(await getPricing(), {
     serviceSlug: b.serviceSlug, propertyType: b.propertyType, bedrooms: b.bedrooms, bathrooms: b.bathrooms, sizeSqm: b.sizeSqm, seats: b.seats,
@@ -111,6 +119,31 @@ export default async function AdminBooking({ params }: { params: Promise<{ id: s
               </ActionForm>
             </Card>
           )}
+          <Card>
+            <CardTitle>Cleaners</CardTitle>
+            {crew.length ? (
+              <ul className="grid gap-2 text-sm">
+                {crew.map(({ s, no, name }) => (
+                  <li key={s.id} className="flex items-center justify-between gap-3">
+                    <Link href={`/admin/scheduler/${s.id}`} className="font-semibold underline underline-offset-4">{name ?? no}</Link>
+                    <span className="text-ink-soft">{formatDate(s.date)} · {s.start}–{s.end}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-soft">
+                {["accepted", "rescheduled", "scheduled"].includes(b.status)
+                  ? b.depositCents ? "Assigned automatically as soon as the deposit is paid." : "Not assigned yet."
+                  : ["submitted", "under_review", "quoted"].includes(b.status) ? "Assigned automatically once the customer accepts and pays the deposit." : "No cleaners on this job."}
+              </p>
+            )}
+            {canSchedule && !crew.length && ["accepted", "rescheduled", "scheduled"].includes(b.status) && (
+              <ActionForm action={adminAutoAssign} className="mt-4">
+                <input type="hidden" name="id" value={b.id} />
+                <SubmitButton className="btn btn-ghost !min-h-11 text-sm">Find a free cleaner now</SubmitButton>
+              </ActionForm>
+            )}
+          </Card>
           <LetterLinks context="booking" recordId={b.id} roles={u.roles} />
           <Card>
             <CardTitle>History</CardTitle>
