@@ -7,7 +7,7 @@ import { can } from "@/server/auth/permissions";
 import { Forbidden } from "@/components/app/Forbidden";
 import { Card, CardTitle, PageHead } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
-import { Checks, Input, Textarea } from "@/components/app/fields";
+import { Checks, Input, Select, Textarea } from "@/components/app/fields";
 import { adminArea, adminBusiness } from "@/server/actions/admin";
 import { families } from "@/config/services";
 import { BUSINESS_FIELDS, missingRequired, REQUIRED_TOKENS } from "@/config/business";
@@ -55,6 +55,8 @@ export default async function AdminSettings() {
                 const note = REQUIRED_TOKENS.includes(f.key) ? "needed for launch" : undefined;
                 if (f.kind === "services")
                   return <Checks key={f.key} name={f.key} label={f.label} hint={hint} options={launchOptions} defaultValues={Array.isArray(b.values.LAUNCH_SERVICES) ? b.values.LAUNCH_SERVICES : []} className="sm:col-span-2" />;
+                if (f.kind === "select")
+                  return <Select key={f.key} name={f.key} label={f.label} hint={hint} options={f.options ?? []} defaultValue={current(f.key) || f.options?.[0]?.value} className="sm:col-span-2" />;
                 if (f.kind === "textarea")
                   return <Textarea key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} className="sm:col-span-2" />;
                 return <Input key={f.key} note={note} name={f.key} label={f.label} hint={hint} defaultValue={current(f.key)} placeholder={f.placeholder} type={f.kind === "number" ? "number" : f.key === "SUPPORT_EMAIL" || f.key === "INFO_EMAIL" ? "email" : "text"} min={f.kind === "number" ? 0 : undefined} max={f.kind === "number" ? 60 : undefined} />;

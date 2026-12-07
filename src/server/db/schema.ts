@@ -430,6 +430,24 @@ export const invoices = pgTable("invoices", {
   emailedAt: ts("emailed_at"), // last time the invoice was emailed to the customer
   emailedTo: text("emailed_to"),
   issuedAt: createdAt(),
+  kind: text("kind").notNull().default("invoice"), // invoice | credit_note
+  originalInvoiceId: text("original_invoice_id"), // credit notes: the invoice reversed
+  creditReason: text("credit_reason"), // eTIMS refund reason code
+  taxInclusive: boolean("tax_inclusive").notNull().default(false), // line prices already include VAT
+  vatRegistered: boolean("vat_registered").notNull().default(false), // seller's VAT status when issued
+  // KRA eTIMS: the control unit's answer, printed on the invoice.
+  etimsInvoiceNo: integer("etims_invoice_no").unique(), // our sequential eTIMS invoice number
+  etimsRcptNo: integer("etims_rcpt_no"), // CU invoice number
+  etimsTotalRcptNo: integer("etims_total_rcpt_no"),
+  etimsInternalData: text("etims_internal_data"),
+  etimsSignature: text("etims_signature"),
+  etimsSdcId: text("etims_sdc_id"), // CU serial number
+  etimsMrcNo: text("etims_mrc_no"),
+  etimsSignedAt: ts("etims_signed_at"),
+  etimsSource: text("etims_source"), // oscu | manual
+  etimsError: text("etims_error"),
+  etimsAttempts: integer("etims_attempts").notNull().default(0),
+  etimsLastAttemptAt: ts("etims_last_attempt_at"),
 });
 
 export const quoteLines = pgTable("quote_lines", {
@@ -458,6 +476,35 @@ export const invoiceLines = pgTable("invoice_lines", {
   quantity: integer("quantity").notNull().default(1),
   unitCents: integer("unit_cents").notNull(),
   vatRate: real("vat_rate").notNull().default(0),
+  taxType: text("tax_type").notNull().default("D"), // KRA eTIMS band A–E
+  itemCode: text("item_code"),
+  grossUnitCents: integer("gross_unit_cents"), // unit price including tax
+  grossCents: integer("gross_cents"), // line total including tax
+  taxCents: integer("tax_cents").notNull().default(0),
+});
+
+/** Services registered with KRA eTIMS (one item code per service). */
+export const etimsItems = pgTable("etims_items", {
+  key: text("key").primaryKey(), // service slug, or "general"
+  itemCode: text("item_code").notNull().unique(),
+  itemClassCode: text("item_class_code").notNull(),
+  taxType: text("tax_type").notNull(),
+  name: text("name").notNull(),
+  registeredAt: ts("registered_at"),
+  createdAt: createdAt(),
+});
+
+/** The OSCU device KRA issued to this business (server-side only). */
+export const etimsDevice = pgTable("etims_device", {
+  id: text("id").primaryKey(), // env:tin:branch
+  env: text("env").notNull(),
+  tin: text("tin").notNull(),
+  branchId: text("branch_id").notNull(),
+  deviceSerial: text("device_serial").notNull(),
+  sdcId: text("sdc_id"),
+  mrcNo: text("mrc_no"),
+  cmcKey: text("cmc_key"),
+  initializedAt: timestamp("initialized_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const payments = pgTable(

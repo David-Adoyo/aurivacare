@@ -21,7 +21,7 @@ export default async function AccountHome() {
     db.select().from(schema.cleaningContracts).where(eq(schema.cleaningContracts.customerId, u.id)).orderBy(desc(schema.cleaningContracts.createdAt)),
   ]);
   const notesInApp = notes.filter((n) => n.channel === "in_app");
-  const needsAction = contracts.filter((c) => c.status === "offered").length + bookings.filter((b) => b.status === "quoted").length + invoices.filter((i) => i.status !== "paid" && i.status !== "void").length;
+  const needsAction = contracts.filter((c) => c.status === "offered").length + bookings.filter((b) => b.status === "quoted").length + invoices.filter((i) => i.kind === "invoice" && i.status !== "paid" && i.status !== "void").length;
   return (
     <>
       <PageHead
@@ -95,7 +95,7 @@ export default async function AccountHome() {
                 formatDate(i.issuedAt),
                 formatKES(i.totalCents),
                 formatKES(i.paidCents),
-                <Status key="s" s={i.status} />,
+                <Status key="s" s={i.status} label={i.kind === "credit_note" ? "Credit note" : undefined} />,
               ])}
             />
           </Card>

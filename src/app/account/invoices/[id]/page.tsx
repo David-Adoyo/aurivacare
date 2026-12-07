@@ -8,6 +8,7 @@ import { Card, CardTitle, PageHead, Status } from "@/components/app/ui";
 import { PaymentPanel } from "./PaymentPanel";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
 import { customerEmailCopy } from "@/server/actions/billing";
+import { shownLineCents } from "@/lib/invoice-view";
 import { formatDate, formatKES, maskPhone } from "@/lib/format";
 import { T } from "@/components/ui/T";
 import { getBusiness } from "@/server/business";
@@ -55,8 +56,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               <p className="font-semibold">{formatDate(inv.issuedAt)}</p>
             </div>
             <div>
-              <p className="text-ink-soft">eTIMS</p>
-              <p className="font-semibold">{inv.etimsRef ?? "Pending submission"}</p>
+              <p className="text-ink-soft">KRA eTIMS (CU invoice no.)</p>
+              <p className="font-semibold">{inv.etimsRcptNo ? `${inv.etimsSdcId ?? ""}/${inv.etimsRcptNo}` : "Being registered with KRA"}</p>
             </div>
           </div>
           <table className="w-full text-sm">
@@ -72,21 +73,25 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 <tr key={l.id} className="border-b border-line/60">
                   <td className="py-3">{l.description}</td>
                   <td className="py-3 text-right">{l.quantity}</td>
-                  <td className="py-3 text-right">{formatKES(l.quantity * l.unitCents)}</td>
+                  <td className="py-3 text-right">{formatKES(shownLineCents(inv, l))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <dl className="ml-auto mt-4 grid max-w-xs grid-cols-2 gap-y-1.5 text-sm">
-            <dt className="text-ink-soft">Subtotal</dt><dd className="text-right">{formatKES(inv.subtotalCents)}</dd>
+            <dt className="text-ink-soft">Net amount</dt><dd className="text-right">{formatKES(inv.subtotalCents)}</dd>
             <dt className="text-ink-soft">VAT</dt><dd className="text-right">{inv.vatCents ? formatKES(inv.vatCents) : "Not charged"}</dd>
             <dt className="font-bold">Total</dt><dd className="text-right font-bold">{formatKES(inv.totalCents)}</dd>
-            <dt className="text-ink-soft">Paid</dt><dd className="text-right">{formatKES(inv.paidCents)}</dd>
-            <dt className="font-bold">Balance</dt><dd className="text-right font-bold">{formatKES(outstanding)}</dd>
+            {inv.kind === "invoice" && (
+              <>
+                <dt className="text-ink-soft">Paid</dt><dd className="text-right">{formatKES(inv.paidCents)}</dd>
+                <dt className="font-bold">Balance</dt><dd className="text-right font-bold">{formatKES(outstanding)}</dd>
+              </>
+            )}
           </dl>
         </Card>
         <div className="grid h-fit gap-6 print:hidden">
-          {outstanding > 0 && inv.status !== "void" && (
+          {inv.kind === "invoice" && outstanding > 0 && inv.status !== "void" && (
             <Card>
               <CardTitle>Pay with M-Pesa</CardTitle>
               <PaymentPanel
@@ -99,7 +104,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               />
             </Card>
           )}
-          {outstanding <= 0 && (
+          {inv.kind === "invoice" && outstanding <= 0 && (
             <div role="status" className="rounded-[20px] bg-lime p-6">
               <p className="display text-[1.6rem]">Paid in full. Thank you.</p>
             </div>

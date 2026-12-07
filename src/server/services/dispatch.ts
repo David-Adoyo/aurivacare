@@ -30,7 +30,7 @@ export async function dispatchIfReady(bookingId: string): Promise<DispatchResult
     const [b] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, bookingId));
     if (!b) return { outcome: "skipped", reason: "Booking not found." };
     if (!READY.includes(b.status)) return { outcome: "skipped", reason: `Booking is ${b.status}.` };
-    const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.bookingId, b.id), ne(schema.invoices.status, "void")));
+    const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.bookingId, b.id), eq(schema.invoices.kind, "invoice"), ne(schema.invoices.status, "void")));
     const paid = invs.reduce((t, i) => t + i.paidCents, 0);
     // A job with a deposit waits for it; a job without one goes once it is accepted.
     if (b.depositCents && !depositSatisfied(paid, b.depositCents)) return { outcome: "skipped", reason: "Deposit not paid yet." };

@@ -12,6 +12,7 @@ import { findService } from "@/config/services";
 import { formatKES } from "@/lib/format";
 import { priceJob } from "@/lib/pricing";
 import { resolveDeposit, standardDeposit } from "@/lib/deposit";
+import { defaultTaxType, taxLine, taxTotals, type TaxType } from "@/lib/etims";
 import { getBusiness } from "../business";
 import { getPricing } from "../pricing";
 import type { bookingSchema, quoteSchema } from "@/lib/schemas";
@@ -277,10 +278,14 @@ export async function sendQuote(
   for (const l of lines) {
     if (!Number.isFinite(l.quantity) || l.quantity > 100000 || !Number.isInteger(l.unitCents)) throw new DomainError("Check the quantities and prices.");
   }
+  const taxType = defaultTaxType((await getBusiness()).vatRegistered());
   const subtotal = lines.length ? lines.reduce((s, l) => s + lineCents(l), 0) : null;
-  const vat = subtotal !== null ? Math.round(subtotal * vatRate()) : 0;
+  // VAT worked out line by line, exactly as the invoice will (so the invoice always matches the quotation).
+  const vat = subtotal !== null ? quoteInvoiceLines(lines).reduce((t, l) => t + taxLine(l, taxType, false).taxCents, 0) : 0;
   const amountCents = subtotal !== null ? subtotal + vat : q.amountCents ?? 0;
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new DomainError("Enter a quote amount above zero.");
+  // A single-amount quote includes VAT: record the VAT inside it.
+  const vatCents = subtotal !== null ? vat : taxLine({ description: "", quantity: 1, unitCents: amountCents }, taxType, true).taxCents;
   if (q.depositCents && (q.depositCents < 0 || q.depositCents > amountCents)) throw new DomainError("The deposit cannot be more than the total.");
   const depositCents = resolveDeposit(amountCents, q.depositCents, (await getBusiness()).depositPercent());
   const db = await getDb();
@@ -298,7 +303,7 @@ export async function sendQuote(
       number,
       amountCents,
       subtotalCents: subtotal,
-      vatCents: vat,
+      vatCents,
       depositCents,
       scope: q.scope,
       exclusions: q.exclusions ?? null,
@@ -372,24 +377,28 @@ export async function respondToQuote(user: Owner, quoteId: string, accept: boole
     quoteRequestId: qr.id,
     buyerName: qr.organisation ?? qr.contactName,
     buyerKraPin: qr.buyerKraPin,
-    lines: await invoiceLinesForQuote(quote),
+    ...(await invoiceLinesForQuote(quote)),
   });
   if (!quote.depositCents) dispatchLater(b.id);
   return invoice;
 }
 
-/** Invoice lines mirror the quotation's lines (VAT is added again by issueInvoice). */
-async function invoiceLinesForQuote(quote: typeof schema.quotes.$inferSelect) {
-  const db = await getDb();
-  const lines = await db.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, quote.id)).orderBy(schema.quoteLines.position);
-  const ref = quote.number ? ` (quotation ${quote.number})` : "";
-  if (!lines.length) return [{ description: `${quote.scope.slice(0, 120)}${ref}`, quantity: 1, unitCents: quote.amountCents - quote.vatCents }];
-  // Invoice quantities are whole numbers: fractional lines are invoiced as one line at their amount.
+/** Whole-number invoice lines for quotation lines: fractional quantities become one line at their amount. */
+function quoteInvoiceLines(lines: { description: string; quantity: number; unit?: string | null; unitCents: number }[]) {
   return lines.map((l) =>
     Number.isInteger(l.quantity)
       ? { description: l.unit ? `${l.description} (${l.unit})` : l.description, quantity: l.quantity, unitCents: l.unitCents }
       : { description: `${l.description} (${l.quantity}${l.unit ? ` ${l.unit}` : ""})`, quantity: 1, unitCents: lineCents(l) },
   );
+}
+
+/** Invoice lines mirror the quotation: itemised quotes add VAT on top, a single amount already includes it. */
+async function invoiceLinesForQuote(quote: typeof schema.quotes.$inferSelect) {
+  const db = await getDb();
+  const lines = await db.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, quote.id)).orderBy(schema.quoteLines.position);
+  const ref = quote.number ? ` (quotation ${quote.number})` : "";
+  if (!lines.length) return { lines: [{ description: `${quote.scope.slice(0, 120)}${ref}`, quantity: 1, unitCents: quote.amountCents }], taxInclusive: true };
+  return { lines: quoteInvoiceLines(lines), taxInclusive: false };
 }
 
 /* ───────────── Invoices ───────────── */
@@ -405,16 +414,31 @@ export async function nextNumber(series: string): Promise<number> {
   return r.value;
 }
 
-export const vatRate = () => (process.env.VAT_REGISTERED === "true" ? 0.16 : 0);
+/** VAT rate for previews (0.16 when VAT-registered). Invoices use the eTIMS tax engine. */
+export async function vatRate() {
+  return (await getBusiness()).vatRegistered() ? 0.16 : 0;
+}
 
+/**
+ * Issues an invoice with KRA eTIMS tax worked out per line. `taxInclusive`:
+ * the line prices already include VAT (booking and contract prices, single-amount
+ * quotes); itemised quotations add VAT on top. Non-VAT-registered sellers issue
+ * band D (Non-VAT) lines with no tax.
+ */
 export async function issueInvoice(
   actor: Actor,
-  inv: { customerId: string; bookingId?: string; quoteRequestId?: string; buyerName: string; buyerKraPin?: string | null; lines: { description: string; quantity: number; unitCents: number }[] },
+  inv: {
+    customerId: string; bookingId?: string; quoteRequestId?: string; buyerName: string; buyerKraPin?: string | null;
+    lines: { description: string; quantity: number; unitCents: number }[];
+    taxInclusive?: boolean;
+  },
 ) {
   const db = await getDb();
-  const rate = vatRate(); // VAT only when the business is VAT-registered (OPEN-QUESTIONS.md)
-  const subtotal = inv.lines.reduce((s, l) => s + l.quantity * l.unitCents, 0);
-  const vat = Math.round(subtotal * rate);
+  const vatRegistered = (await getBusiness()).vatRegistered();
+  const taxType: TaxType = defaultTaxType(vatRegistered);
+  const inclusive = inv.taxInclusive ?? true;
+  const taxed = inv.lines.map((l) => taxLine(l, taxType, inclusive));
+  const t = taxTotals(taxed);
   const year = new Date().getFullYear();
   const n = await nextNumber(`invoice-${year}`);
   const [invoice] = await db
@@ -425,25 +449,46 @@ export async function issueInvoice(
       quoteRequestId: inv.quoteRequestId ?? null,
       customerId: inv.customerId,
       buyerName: inv.buyerName,
-      buyerKraPin: inv.buyerKraPin ?? null,
-      subtotalCents: subtotal,
-      vatCents: vat,
-      totalCents: subtotal + vat,
-      etimsStatus: "pending", // submitted via EtimsAdapter once credentials exist
+      buyerKraPin: inv.buyerKraPin?.trim().toUpperCase() || null,
+      subtotalCents: t.net,
+      vatCents: t.tax,
+      totalCents: t.total,
+      taxInclusive: inclusive,
+      vatRegistered,
+      etimsStatus: "pending",
     })
     .returning();
-  await db.insert(schema.invoiceLines).values(inv.lines.map((l) => ({ ...l, invoiceId: invoice.id, vatRate: rate })));
-  await audit(actor, "create", "invoice", invoice.id, { number: invoice.number, total: invoice.totalCents });
-  // Automatic: the customer gets the invoice by email (PDF attached) with no staff step.
-  inBackground(`invoice ${invoice.number}`, () => sendInvoiceEmail(invoice.id));
+  await db.insert(schema.invoiceLines).values(
+    taxed.map((l) => ({
+      invoiceId: invoice.id,
+      description: l.description,
+      quantity: l.quantity,
+      unitCents: l.unitCents,
+      vatRate: TAX_RATE(l.taxType),
+      taxType: l.taxType,
+      itemCode: null, // set to the KRA item code when the invoice is sent to eTIMS
+      grossUnitCents: l.grossUnitCents,
+      grossCents: l.grossCents,
+      taxCents: l.taxCents,
+    })),
+  );
+  await audit(actor, "create", "invoice", invoice.id, { number: invoice.number, total: invoice.totalCents, tax: t.tax, taxType });
+  // Automatic: sent to KRA eTIMS (when connected), then emailed to the customer with the PDF.
+  inBackground(`invoice ${invoice.number}`, async () => {
+    await (await import("./etims")).submitInvoice(invoice.id).catch((e) => console.error("[etims]", invoice.number, e));
+    await sendInvoiceEmail(invoice.id);
+  });
   return invoice;
 }
+
+const TAX_RATE = (t: TaxType) => ({ A: 0, B: 0.16, C: 0, D: 0, E: 0.08 })[t];
 
 /** Amount due for a payment purpose, computed only on the server. */
 export async function amountDue(invoiceId: string, purpose: "full" | "deposit" | "balance") {
   const db = await getDb();
   const [inv] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, invoiceId));
   if (!inv) throw new DomainError("Invoice not found.", "not_found");
+  if (inv.kind !== "invoice") throw new DomainError("A credit note is not paid.");
   const outstanding = inv.totalCents - inv.paidCents;
   if (purpose === "deposit") {
     const [b] = inv.bookingId ? await db.select().from(schema.bookings).where(eq(schema.bookings.id, inv.bookingId)) : [];
@@ -597,28 +642,3 @@ async function applyResult(checkoutRequestId: string, st: StatusResult, paidCent
   }
   return { outcome: "applied" as const };
 }
-
-/* ───────────── eTIMS ───────────── */
-
-/**
- * eTIMS adapter (Masterplan §11). Without KRA credentials invoices stay
- * `pending` and finance exports them as CSV for manual submission.
- */
-export const etims = {
-  live: () => !!process.env.ETIMS_API_KEY,
-  async exportPendingCsv() {
-    const db = await getDb();
-    const rows = await db.select().from(schema.invoices).where(eq(schema.invoices.etimsStatus, "pending"));
-    const head = "number,issued_at,buyer_name,buyer_kra_pin,subtotal_kes,vat_kes,total_kes";
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const body = rows.map((r) =>
-      [r.number, r.issuedAt.toISOString(), r.buyerName, r.buyerKraPin, r.subtotalCents / 100, r.vatCents / 100, r.totalCents / 100].map(esc).join(","),
-    );
-    return { csv: [head, ...body].join("\n"), ids: rows.map((r) => r.id) };
-  },
-  async markExported(actor: Actor, ids: string[]) {
-    const db = await getDb();
-    for (const id of ids) await db.update(schema.invoices).set({ etimsStatus: "exported" }).where(eq(schema.invoices.id, id));
-    await audit(actor, "etims_export", "invoice", null, { count: ids.length });
-  },
-};

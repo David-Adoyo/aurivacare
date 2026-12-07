@@ -69,7 +69,7 @@ export async function syncBookingFromShifts(actor: Actor, bookingId: string | nu
 
 async function openInvoice(bookingId: string) {
   const db = await getDb();
-  const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.bookingId, bookingId), ne(schema.invoices.status, "void")));
+  const invs = await db.select().from(schema.invoices).where(and(eq(schema.invoices.bookingId, bookingId), eq(schema.invoices.kind, "invoice"), ne(schema.invoices.status, "void")));
   const inv = invs.find((i) => i.totalCents > i.paidCents);
   return inv ? { inv, due: inv.totalCents - inv.paidCents } : null;
 }
@@ -113,16 +113,17 @@ async function requestReview(b: Booking) {
 
 /* ───────────── Daily run (Vercel Cron, 09:00 Nairobi) ───────────── */
 
-export type DailyReport = { visitReminders: number; cleanerReminders: number; balanceRequests: number; depositNudges: number; expiredQuotes: number; reviewRequests: number };
+export type DailyReport = { visitReminders: number; cleanerReminders: number; balanceRequests: number; depositNudges: number; expiredQuotes: number; reviewRequests: number; etimsSigned: number; etimsFailed: number };
 
 export async function runDaily(): Promise<DailyReport> {
-  const out: DailyReport = { visitReminders: 0, cleanerReminders: 0, balanceRequests: 0, depositNudges: 0, expiredQuotes: 0, reviewRequests: 0 };
+  const out: DailyReport = { visitReminders: 0, cleanerReminders: 0, balanceRequests: 0, depositNudges: 0, expiredQuotes: 0, reviewRequests: 0, etimsSigned: 0, etimsFailed: 0 };
   const steps: [string, () => Promise<void>][] = [
     ["visits", async () => { const r = await visitReminders(); out.visitReminders = r.customers; out.cleanerReminders = r.cleaners; }],
     ["balances", async () => { out.balanceRequests = await balanceRequests(); }],
     ["deposits", async () => { out.depositNudges = await depositNudges(); }],
     ["quotes", async () => { out.expiredQuotes = await expiredQuotes(); }],
     ["reviews", async () => { out.reviewRequests = await reviewCatchUp(); }],
+    ["etims", async () => { const r = await (await import("./etims")).retryPending(); out.etimsSigned = r.submitted; out.etimsFailed = r.failed; }],
   ];
   // One failing step never stops the others.
   for (const [name, fn] of steps) await fn().catch((e) => console.error(`[jobflow] daily ${name}`, e));
@@ -201,7 +202,7 @@ async function depositNudges() {
     .select({ b: schema.bookings, inv: schema.invoices })
     .from(schema.bookings)
     .innerJoin(schema.invoices, eq(schema.invoices.bookingId, schema.bookings.id))
-    .where(and(eq(schema.bookings.status, "accepted"), ne(schema.invoices.status, "void"), lt(schema.invoices.issuedAt, dayAgo)));
+    .where(and(eq(schema.bookings.status, "accepted"), eq(schema.invoices.kind, "invoice"), ne(schema.invoices.status, "void"), lt(schema.invoices.issuedAt, dayAgo)));
   let n = 0;
   for (const { b, inv } of rows) {
     if (!b.depositCents || inv.paidCents >= b.depositCents) continue;

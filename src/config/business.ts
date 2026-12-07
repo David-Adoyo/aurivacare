@@ -43,7 +43,10 @@ export type TokenKey =
   | "QUOTE_TERMS"
   | "QUOTE_VALID_DAYS"
   | "CONTRACT_TERMS"
-  | "CONTRACT_NOTICE_DAYS";
+  | "CONTRACT_NOTICE_DAYS"
+  | "VAT_STATUS"
+  | "ETIMS_ITEM_CLASS"
+  | "ETIMS_BRANCH_ID";
 
 export type TokenValue = string | number | string[] | null;
 export type BusinessValues = Record<TokenKey, TokenValue>;
@@ -83,6 +86,9 @@ export const businessDefaults: BusinessValues = {
     "Additional work outside the scope above is quoted separately before it starts.",
     "The balance is due on completion, payable by M-Pesa against our invoice.",
   ].join("\n"),
+  VAT_STATUS: "not_registered", // registered → 16% VAT (eTIMS band B); otherwise Non-VAT (band D)
+  ETIMS_ITEM_CLASS: null, // KRA item classification code for cleaning services
+  ETIMS_BRANCH_ID: "00", // KRA branch: 00 is the head office
   CONTRACT_NOTICE_DAYS: 30,
   CONTRACT_TERMS: [
     "Visits take place on the agreed days and time window. Public holidays move to the next working day unless agreed otherwise.",
@@ -127,8 +133,8 @@ export function missingRequired(v: BusinessValues): TokenKey[] {
   return REQUIRED_TOKENS.filter((k) => isUnset(v[k]));
 }
 
-type FieldKind = "text" | "textarea" | "number" | "services";
-export type BusinessField = { key: TokenKey; label: string; kind: FieldKind; hint?: string; placeholder?: string };
+type FieldKind = "text" | "textarea" | "number" | "services" | "select";
+export type BusinessField = { key: TokenKey; label: string; kind: FieldKind; hint?: string; placeholder?: string; options?: { value: string; label: string }[] };
 
 /** What staff can edit in Admin → Settings, grouped as shown there. */
 export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
@@ -158,6 +164,23 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
       { key: "CONFIRM_SLA", label: "Confirmation promise", kind: "text", placeholder: "We confirm within 2 working hours" },
       { key: "DEPOSIT_PERCENT", label: "Standard deposit (%)", kind: "number", hint: "Applied automatically to every agreed price: instant bookings, staff-priced bookings and quotations. Staff can override it on one job. 0 = no deposit. Update the deposit policy text below to match." },
       { key: "PAYBILL_OR_TILL", label: "M-Pesa till or paybill", kind: "text", hint: "Shown to customers. Live payments also need the Daraja keys on Vercel." },
+    ],
+  },
+  {
+    group: "Tax and KRA eTIMS",
+    fields: [
+      {
+        key: "VAT_STATUS",
+        label: "VAT status",
+        kind: "select",
+        options: [
+          { value: "not_registered", label: "Not VAT-registered (Non-VAT invoices, band D)" },
+          { value: "registered", label: "VAT-registered (16% VAT, band B)" },
+        ],
+        hint: "Applies to invoices issued from now on. Booking prices include VAT; quotations add VAT on top. Check with your accountant before changing it.",
+      },
+      { key: "ETIMS_ITEM_CLASS", label: "KRA item classification code", kind: "text", placeholder: "From KRA's item classification list", hint: "The code KRA uses for cleaning services. Your accountant or the eTIMS portal (Item classification) gives it. Needed before invoices can be sent to KRA." },
+      { key: "ETIMS_BRANCH_ID", label: "KRA branch ID", kind: "text", placeholder: "00", hint: "00 is the head office. Only change it if KRA registered you with another branch." },
     ],
   },
   {
@@ -222,6 +245,10 @@ export function makeBusiness(v: BusinessValues) {
     depositPercent(): number {
       const n = Number(v.DEPOSIT_PERCENT);
       return Number.isFinite(n) && n >= 0 ? Math.min(Math.floor(n), 100) : 0;
+    },
+    /** VAT-registered sellers charge 16% VAT; the env switch is kept for older setups. */
+    vatRegistered(): boolean {
+      return v.VAT_STATUS === "registered" || process.env.VAT_REGISTERED === "true";
     },
     leadDays(): number {
       const n = Number(v.LEAD_TIME_DAYS);

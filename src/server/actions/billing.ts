@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { getSession, requireStaff } from "../auth/session";
@@ -7,6 +9,7 @@ import { rateLimit } from "../ratelimit";
 import { sendInvoiceEmail, sendReceiptEmail } from "../billing-mail";
 import type { ActionState } from "@/lib/action";
 import { fail, str } from "./util";
+import { issueCreditNote, recordManual, submitInvoice } from "../services/etims";
 
 function outcome(r: { status: string; error?: string }, what: string, to?: string | null, staff = false): ActionState {
   if (r.status === "sent") return { ok: true, message: `${what} emailed${to ? ` to ${to}` : ""}.` };
@@ -47,4 +50,46 @@ export async function adminEmailBilling(_: ActionState, fd: FormData): Promise<A
   } catch (e) {
     return fail(e);
   }
+}
+
+/* KRA eTIMS (finance) */
+
+export async function adminEtimsSend(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireStaff("invoices", "write");
+  const id = str(fd, "invoiceId");
+  const r = await submitInvoice(id);
+  revalidatePath(`/admin/invoices/${id}`);
+  if (r.outcome === "submitted") return { ok: true, message: "Signed by KRA. The invoice now carries the eTIMS details and QR code." };
+  return { ok: false, message: r.message ?? "Not sent." };
+}
+
+export async function adminEtimsRecord(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("invoices", "write");
+  const id = str(fd, "invoiceId");
+  try {
+    const signedAt = str(fd, "signedAt");
+    await recordManual(u, id, {
+      sdcId: str(fd, "sdcId"),
+      rcptNo: Number(str(fd, "rcptNo")),
+      internalData: str(fd, "internalData") || null,
+      signature: str(fd, "signature"),
+      signedAt: signedAt ? new Date(`${signedAt}:00+03:00`) : null,
+    });
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath(`/admin/invoices/${id}`);
+  return { ok: true, message: "eTIMS details saved. They now print on the invoice with the KRA QR code." };
+}
+
+export async function adminCreditNote(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("invoices", "write");
+  let cn;
+  try {
+    cn = await issueCreditNote(u, str(fd, "invoiceId"), str(fd, "reason"));
+  } catch (e) {
+    return fail(e);
+  }
+  if (cn.etimsStatus === "pending") await submitInvoice(cn.id);
+  redirect(`/admin/invoices/${cn.id}`);
 }

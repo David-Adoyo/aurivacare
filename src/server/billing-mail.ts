@@ -9,6 +9,8 @@ import { notify } from "./notify";
 import { companyLines } from "@/components/docs/DocShell";
 import { siteUrl } from "@/components/site/blocks";
 import { formatDate, formatKES } from "@/lib/format";
+import { invoiceTitle, shownLineCents, shownUnitCents, taxSummary } from "@/lib/invoice-view";
+import QRCode from "qrcode";
 
 /**
  * Automatic billing email (no staff step):
@@ -51,7 +53,8 @@ async function bundle(invoiceId: string) {
   if (inv.contractId) [contract] = await db.select().from(schema.cleaningContracts).where(eq(schema.cleaningContracts.id, inv.contractId));
   const email = customer?.email ?? booking?.contactEmail ?? qr?.contactEmail ?? contract?.contactEmail ?? null;
   const name = booking?.contactName ?? qr?.contactName ?? contract?.contactName ?? customer?.name ?? inv.buyerName;
-  return { inv, lines, payments, booking, customer, email, firstName: name.trim().split(/\s+/)[0], b };
+  const verifyUrl = await (await import("./services/etims")).invoiceVerifyUrl(inv);
+  return { inv, lines, payments, booking, customer, email, firstName: name.trim().split(/\s+/)[0], b, verifyUrl };
 }
 type Bundle = NonNullable<Awaited<ReturnType<typeof bundle>>>;
 
@@ -90,7 +93,9 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
   const c = companyLines(b);
   const pdf = await PDFDocument.create();
   const receipt = kind.mode === "receipt" ? kind.payment : null;
-  pdf.setTitle(receipt ? `Receipt ${receipt.receiptNumber ?? ""}` : `Invoice ${inv.number}`);
+  const title = invoiceTitle(inv);
+  const credit = inv.kind === "credit_note";
+  pdf.setTitle(receipt ? `Receipt ${receipt.receiptNumber ?? ""}` : `${title} ${inv.number}`);
   pdf.setAuthor(c.name);
   pdf.setCreator("AUVIRA");
   const reg = await pdf.embedFont(StandardFonts.Helvetica);
@@ -126,7 +131,7 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
 
   // Title
   let y = Math.min(H - 110, ry - 22);
-  text(receipt ? "Receipt" : "Invoice", M, y, { size: 22, font: bold });
+  text(receipt ? "Receipt" : title, M, y, { size: 22, font: bold });
   text(receipt ? (receipt.receiptNumber ?? "") : inv.number, W - M, y + 2, { size: 9.5, font: bold, color: SOFT, align: "right" });
   page.drawRectangle({ x: M, y: y - 9, width: W - 2 * M, height: 1.6, color: NAVY });
   y -= 36;
@@ -148,10 +153,11 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
         ["For invoice", inv.number],
       ]
     : [
-        ["Invoice no.", inv.number],
+        [credit ? "Credit note no." : "Invoice no.", inv.number],
         ["Date issued", formatDate(inv.issuedAt)],
         ...(booking ? ([["Booking", booking.ref]] as [string, string][]) : []),
-        ["eTIMS", inv.etimsRef ?? "Pending"],
+        ["Seller PIN", c.kraPin ?? "—"],
+        ["CU invoice no.", inv.etimsRcptNo ? `${inv.etimsSdcId ?? ""}/${inv.etimsRcptNo}` : "Pending"],
       ];
   const bx = W / 2 + 20, bw = W - M - bx, bh = meta.length * 14 + 16;
   page.drawRectangle({ x: bx, y: y + 10 - bh, width: bw, height: bh, color: MIST });
@@ -173,13 +179,14 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
   }
 
   // Lines
-  const cols = { n: M + 6, d: M + 26, q: W - M - 170, u: W - M - 90, a: W - M - 6 };
+  const cols = { n: M + 6, d: M + 26, q: W - M - 200, u: W - M - 118, t: W - M - 100, a: W - M - 6 };
   page.drawRectangle({ x: M, y: y - 6, width: W - 2 * M, height: 20, color: NAVY });
   const white = rgb(1, 1, 1);
   text("#", cols.n, y, { size: 7.5, font: bold, color: white });
   text("DESCRIPTION", cols.d, y, { size: 7.5, font: bold, color: white });
   text("QTY", cols.q, y, { size: 7.5, font: bold, color: white, align: "right" });
   text("UNIT PRICE", cols.u, y, { size: 7.5, font: bold, color: white, align: "right" });
+  text("TAX", cols.t, y, { size: 7.5, font: bold, color: white });
   text("AMOUNT", cols.a, y, { size: 7.5, font: bold, color: white, align: "right" });
   y -= 22;
   lines.forEach((l, i) => {
@@ -192,8 +199,9 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
     text(String(i + 1), cols.n, y, { color: SOFT });
     wrapped.forEach((w, k) => text(w, cols.d, y - k * 12, { size: 9 }));
     text(String(l.quantity), cols.q, y, { align: "right" });
-    text(formatKES(l.unitCents), cols.u, y, { align: "right" });
-    text(formatKES(l.quantity * l.unitCents), cols.a, y, { font: bold, align: "right" });
+    text(formatKES(shownUnitCents(inv, l)), cols.u, y, { align: "right" });
+    text(l.taxType, cols.t + 4, y);
+    text(formatKES(shownLineCents(inv, l)), cols.a, y, { font: bold, align: "right" });
     y -= wrapped.length * 12 + 6;
     page.drawRectangle({ x: M, y: y + 2, width: W - 2 * M, height: 0.7, color: LINE });
     y -= 10;
@@ -202,21 +210,65 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
   // Totals
   const tx = W - M - 220;
   const rows: [string, string][] = [
-    ["Subtotal", formatKES(inv.subtotalCents)],
+    ["Net amount", formatKES(inv.subtotalCents)],
     ["VAT", inv.vatCents ? formatKES(inv.vatCents) : "Not charged"],
     ["Total", formatKES(inv.totalCents)],
-    ["Paid", formatKES(inv.paidCents)],
+    ...(credit ? [] : ([["Paid", formatKES(inv.paidCents)]] as [string, string][])),
   ];
+  // Tax summary by KRA band, beside the totals.
+  const ty0 = y;
+  text("TAX SUMMARY", M, ty0, { size: 7.5, font: bold, color: SOFT });
+  text("TAXABLE", M + 150, ty0, { size: 7.5, font: bold, color: SOFT, align: "right" });
+  text("VAT", M + 215, ty0, { size: 7.5, font: bold, color: SOFT, align: "right" });
+  taxSummary(lines).forEach((r, i) => {
+    text(`${r.type}  ${r.label}`, M, ty0 - 14 - i * 13, { size: 8.5 });
+    text(formatKES(r.taxable), M + 150, ty0 - 14 - i * 13, { size: 8.5, align: "right" });
+    text(formatKES(r.tax), M + 215, ty0 - 14 - i * 13, { size: 8.5, align: "right" });
+  });
+  text(inv.vatRegistered ? (inv.taxInclusive ? "Prices include VAT." : "VAT is added to the prices shown.") : "Not VAT-registered: no VAT charged (type D).", M, ty0 - 14 - taxSummary(lines).length * 13 - 4, { size: 7, color: SOFT });
   rows.forEach(([k, v], i) => {
     text(k, tx, y - i * 15, { font: k === "Total" ? bold : reg, color: k === "Total" ? INK : SOFT });
     text(v, W - M, y - i * 15, { font: k === "Total" ? bold : reg, align: "right" });
   });
   y -= rows.length * 15 + 8;
-  const balance = Math.max(inv.totalCents - inv.paidCents, 0);
-  page.drawRectangle({ x: tx - 8, y: y - 10, width: W - M - tx + 8, height: 28, color: NAVY });
-  text("Balance due", tx, y, { font: bold, color: white });
-  text(formatKES(balance), W - M - 8, y - 1, { size: 13, font: bold, color: LIME, align: "right" });
+  const balance = credit ? 0 : Math.max(inv.totalCents - inv.paidCents, 0);
+  if (!credit) {
+    page.drawRectangle({ x: tx - 8, y: y - 10, width: W - M - tx + 8, height: 28, color: NAVY });
+    text("Balance due", tx, y, { font: bold, color: white });
+    text(formatKES(balance), W - M - 8, y - 1, { size: 13, font: bold, color: LIME, align: "right" });
+  }
   y -= 46;
+
+  // KRA eTIMS control unit block, with the verification QR code once signed.
+  if (y < 190) {
+    footer();
+    page = pdf.addPage([W, H]);
+    y = H - 60;
+  }
+  const bh2 = 92;
+  page.drawRectangle({ x: M, y: y - bh2 + 12, width: W - 2 * M, height: bh2, borderColor: LINE, borderWidth: 1 });
+  const verify = x.verifyUrl;
+  if (verify) {
+    const png = await pdf.embedPng(await QRCode.toBuffer(verify, { margin: 0, width: 240, errorCorrectionLevel: "M" }));
+    page.drawImage(png, { x: M + 10, y: y - bh2 + 22, width: 72, height: 72 });
+  } else {
+    page.drawRectangle({ x: M + 10, y: y - bh2 + 22, width: 72, height: 72, color: MIST });
+    text("QR once signed", M + 16, y - bh2 / 2 + 12, { size: 6.5, color: SOFT });
+  }
+  const ex = M + 96;
+  text("KRA eTIMS control unit information", ex, y, { size: 8.5, font: bold });
+  const kv: [string, string][] = [
+    ["CU serial no.", inv.etimsSdcId ?? "Pending"],
+    ["CU invoice no.", inv.etimsRcptNo ? `${inv.etimsSdcId ?? ""}/${inv.etimsRcptNo}` : "Pending"],
+    ["Internal data", inv.etimsInternalData ?? "-"],
+    ["Receipt signature", inv.etimsSignature ?? "-"],
+    ["Date and time", inv.etimsSignedAt ? formatDate(inv.etimsSignedAt, true) : "-"],
+  ];
+  kv.forEach(([k, v], i) => {
+    text(k, ex, y - 14 - i * 11.5, { size: 7.5, color: SOFT });
+    text(v.length > 60 ? `${v.slice(0, 60)}…` : v, ex + 90, y - 14 - i * 11.5, { size: 7.5 });
+  });
+  y -= bh2 + 12;
 
   // Payments received
   if (x.payments.length) {
@@ -232,7 +284,7 @@ export async function billingPdf(x: Bundle, kind: Kind): Promise<Uint8Array> {
   }
 
   // How to pay
-  if (balance > 0 && inv.status !== "void") {
+  if (!credit && balance > 0 && inv.status !== "void") {
     const till = b.str("PAYBILL_OR_TILL");
     const how = wrap(`Pay by M-Pesa from your AUVIRA account: open this invoice at ${appUrl()}/account/invoices/${inv.id} and approve the prompt on your phone.${till ? ` Or pay to ${till}, using ${inv.number} as the account number.` : ""}`, reg, 9, W - 2 * M - 28);
     const hh = how.length * 12 + 30;
@@ -256,7 +308,7 @@ function emailHtml(x: Bundle, o: { heading: string; intro: string; highlight: [s
   const phone = x.b.str("PHONE");
   const rows = o.showLines
     ? x.lines
-        .map((l) => `<tr><td style="padding:10px 0;border-bottom:1px solid #e3e6ea;font-size:14px;color:#22262e">${esc(l.description)}${l.quantity > 1 ? ` &times; ${l.quantity}` : ""}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #e3e6ea;font-size:14px;font-weight:700;color:#22262e;white-space:nowrap">${esc(formatKES(l.quantity * l.unitCents))}</td></tr>`)
+        .map((l) => `<tr><td style="padding:10px 0;border-bottom:1px solid #e3e6ea;font-size:14px;color:#22262e">${esc(l.description)}${l.quantity > 1 ? ` &times; ${l.quantity}` : ""}</td><td align="right" style="padding:10px 0;border-bottom:1px solid #e3e6ea;font-size:14px;font-weight:700;color:#22262e;white-space:nowrap">${esc(formatKES(shownLineCents(x.inv, l)))}</td></tr>`)
         .join("")
     : "";
   const facts = o.facts.map(([k, v]) => `<tr><td style="padding:4px 0;font-size:13px;color:#667080">${esc(k)}</td><td align="right" style="padding:4px 0;font-size:13px;font-weight:600;color:#22262e">${esc(v)}</td></tr>`).join("");
