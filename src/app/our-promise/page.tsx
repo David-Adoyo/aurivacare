@@ -46,7 +46,7 @@ export default async function OurPromise() {
         </ul>
       </Section>
 
-      <Section id="how" eyebrow="How it works" title="Three steps, no forms to print." intro="Most re-cleans are booked within a few hours of a report.">
+      <Section id="how" eyebrow="How it works" title="Simple to ask. Quick to fix." intro="Most re-cleans are booked within a few hours of a report.">
         <Steps
           items={[
             { title: "Tell us within 24 hours", text: "Open your booking, choose “Re-clean request” under “Something not right?” and say what was missed. A photo helps." },
