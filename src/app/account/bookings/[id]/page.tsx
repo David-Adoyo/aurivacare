@@ -95,7 +95,12 @@ export default async function BookingDetail({ params, searchParams }: { params: 
             <CardTitle>Something not right?</CardTitle>
             <ActionForm action={raiseComplaint} resetOnSuccess className="grid gap-4">
               <input type="hidden" name="bookingId" value={b.id} />
-              <Select name="kind" label="Type" required defaultValue="complaint" options={[{ value: "complaint", label: "Complaint" }, { value: "damage", label: "Damage" }, { value: "incident", label: "Safety incident" }]} />
+              {["completed", "in_progress"].includes(b.status) && (
+                <p className="-mt-1 text-sm text-ink-soft">
+                  Something missed? Choose Re-clean request within 24 hours of your clean and we come back free. <Link href="/our-promise" className="font-semibold underline underline-offset-4">Our promise</Link>
+                </p>
+              )}
+              <Select name="kind" label="Type" required defaultValue={b.status === "completed" ? "reclean" : "complaint"} options={[...(["completed", "in_progress"].includes(b.status) ? [{ value: "reclean", label: "Re-clean request" }] : []), { value: "complaint", label: "Complaint" }, { value: "damage", label: "Damage" }, { value: "incident", label: "Safety incident" }]} />
               <Textarea name="body" label="What happened?" required />
               <SubmitButton className="btn btn-ghost">Send to our team</SubmitButton>
             </ActionForm>

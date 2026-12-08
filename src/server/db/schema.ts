@@ -400,7 +400,7 @@ export const complaints = pgTable("complaints", {
   id: id(),
   bookingId: text("booking_id"),
   customerId: text("customer_id").notNull(),
-  kind: text("kind").notNull().default("complaint"), // complaint | incident | damage
+  kind: text("kind").notNull().default("complaint"), // complaint | incident | damage | reclean
   body: text("body").notNull(),
   status: text("status").notNull().default("open"), // open | investigating | resolved
   resolution: text("resolution"),

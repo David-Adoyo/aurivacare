@@ -248,10 +248,10 @@ export async function raiseComplaint(_: ActionState, fd: FormData): Promise<Acti
     const [b] = await db.select().from(schema.bookings).where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.customerId, u.id)));
     if (!b) return { ok: false, message: "Booking not found." };
   }
-  const kind = ["complaint", "incident", "damage"].includes(str(fd, "kind")) ? str(fd, "kind") : "complaint";
+  const kind = ["complaint", "incident", "damage", "reclean"].includes(str(fd, "kind")) ? str(fd, "kind") : "complaint";
   const [c] = await db.insert(schema.complaints).values({ customerId: u.id, bookingId, kind, body: body.slice(0, 4000) }).returning();
   await audit(u, "create", "complaint", c.id);
-  return { ok: true, message: "Thank you. A member of our team will contact you." };
+  return { ok: true, message: kind === "reclean" ? "Thank you. We will call you to book your free re-clean." : "Thank you. A member of our team will contact you." };
 }
 
 export async function updatePreferences(_: ActionState, fd: FormData): Promise<ActionState> {

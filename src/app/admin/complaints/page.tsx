@@ -29,7 +29,7 @@ export default async function AdminComplaints() {
         {rows.map((c) => (
           <Card key={c.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold">{humanise(c.kind)} · {formatDate(c.createdAt, true)}</p>
+              <p className="font-semibold">{c.kind === "reclean" ? "Re-clean request" : humanise(c.kind)} · {formatDate(c.createdAt, true)}</p>
               <Status s={c.status === "resolved" ? "completed" : c.status === "open" ? "pending" : "under_review"} label={humanise(c.status)} />
             </div>
             <p className="mt-2 text-sm">{c.body}</p>
