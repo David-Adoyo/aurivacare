@@ -43,8 +43,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "AUVIRA",
     locale: "en_KE",
-    title: "AUVIRA · A better standard of clean",
-    description: "Professional cleaning. Trusted people. Better spaces.",
+    // No fixed title/description here: each page's own title and description fill og:title and og:description.
   },
   twitter: { card: "summary_large_image" },
   // Previews are never indexed; production only when switched on (see searchIndexing).

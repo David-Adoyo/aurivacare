@@ -7,7 +7,7 @@ import { families } from "@/config/services";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Pricing",
+  title: "Cleaning prices in Nairobi",
   description: "How AUVIRA prices cleaning in Nairobi: confirmed before you pay, based on the space, the service and any extras. M-Pesa accepted.",
   alternates: { canonical: "/pricing" },
 };

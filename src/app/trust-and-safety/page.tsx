@@ -3,7 +3,7 @@ import { CtaBand, PageHero, Section, Checklist, Steps } from "@/components/site/
 import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = {
-  title: "Trust and safety",
+  title: "Trust and safety: vetted cleaners",
   description: "How AUVIRA vets cleaners and partner companies, protects your data and handles payments, incidents and complaints.",
   alternates: { canonical: "/trust-and-safety" },
 };

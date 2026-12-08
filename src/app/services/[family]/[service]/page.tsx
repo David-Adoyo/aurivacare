@@ -25,7 +25,9 @@ export async function generateMetadata({ params }: { params: Promise<{ family: s
   const { family, service } = await params;
   const r = lookup(family, service);
   if (!r) return {};
-  return { title: `${r.s.name} in Nairobi`, description: r.c.lead, alternates: { canonical: serviceHref(r.f.slug, r.s.slug) } };
+  const more = " Vetted AUVIRA teams across Nairobi; price confirmed before you pay by M-Pesa.";
+  const description = r.c.lead.length + more.length <= 160 ? r.c.lead + more : r.c.lead;
+  return { title: `${r.s.name} in Nairobi`, description, alternates: { canonical: serviceHref(r.f.slug, r.s.slug) } };
 }
 
 export default async function ServicePage({ params }: { params: Promise<{ family: string; service: string }> }) {

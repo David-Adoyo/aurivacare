@@ -4,7 +4,7 @@ import { CtaBand, Faq, PageHero, Section } from "@/components/site/blocks";
 import { getBusiness } from "@/server/business";
 import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 
-export const metadata: Metadata = { title: "Help centre", description: "Answers about booking, payments, cancellations, quotes, partners and careers at AUVIRA.", alternates: { canonical: "/help" } };
+export const metadata: Metadata = { title: "Help centre and FAQs", description: "Answers about booking a cleaner, M-Pesa payments, eTIMS invoices, cancellations, quotes, the re-clean promise, partners and careers at AUVIRA.", alternates: { canonical: "/help" } };
 
 export default async function Help() {
   const b = await getBusiness();

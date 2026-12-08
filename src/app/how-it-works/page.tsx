@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CtaBand, Faq, PageHero, Section, Steps } from "@/components/site/blocks";
 
 export const metadata: Metadata = {
-  title: "How it works",
+  title: "How booking a cleaner works",
   description: "How AUVIRA works for customers, businesses, partner companies and cleaning professionals: from request to verified, paid and reviewed.",
   alternates: { canonical: "/how-it-works" },
 };

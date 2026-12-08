@@ -6,7 +6,7 @@ import type { Block } from "./guides";
  * Kenyan law. A review by a Kenyan advocate is still recommended. Only {{TOKENS}} that have a
  * default value are used, so nothing renders blank.
  */
-export type LegalDoc = { slug: string; title: string; description: string; updated: string; body: Block[] };
+export type LegalDoc = { slug: string; title: string; seoTitle?: string; description: string; updated: string; body: Block[] };
 
 const UPDATED = "5 December 2026";
 const CONTACT = "You can reach us by email at {{SUPPORT_EMAIL}}, through the contact page on this website, by phone or WhatsApp on {{PHONE}} ({{SUPPORT_HOURS}}), or by replying to any message we send you.";
@@ -15,6 +15,7 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "terms",
     title: "Customer terms",
+    seoTitle: "Customer terms and conditions",
     description: "The terms that apply when you book, request a quote or take a cleaning contract with AUVIRA in Nairobi.",
     updated: UPDATED,
     body: [
@@ -212,6 +213,7 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "privacy",
     title: "Privacy notice",
+    seoTitle: "Privacy notice (Data Protection Act)",
     description: "How AUVIRA collects, uses, shares and protects personal data under Kenya's Data Protection Act, 2019.",
     updated: UPDATED,
     body: [
@@ -304,6 +306,7 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "cookies",
     title: "Cookie notice",
+    seoTitle: "Cookie notice and settings",
     description: "The cookies and similar technologies AUVIRA uses, and how to control them.",
     updated: UPDATED,
     body: [
@@ -359,6 +362,7 @@ export const legalDocs: LegalDoc[] = [
   {
     slug: "partner-terms",
     title: "Partner terms",
+    seoTitle: "Partner company terms",
     description: "Terms for cleaning and specialist companies working in the AUVIRA partner network.",
     updated: UPDATED,
     body: [

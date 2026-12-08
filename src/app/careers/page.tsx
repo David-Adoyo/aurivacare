@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaBand, Faq, PageHero, Section, Steps, Checklist } from "@/components/site/blocks";
 
-export const metadata: Metadata = { title: "Careers", description: "Cleaning jobs in Nairobi with AUVIRA: training, fair treatment and no fees to apply.", alternates: { canonical: "/careers" } };
+export const metadata: Metadata = { title: "Cleaning jobs in Nairobi", description: "Cleaning jobs in Nairobi with AUVIRA: training, fair treatment and no fees to apply.", alternates: { canonical: "/careers" } };
 
 export default function Careers() {
   return (

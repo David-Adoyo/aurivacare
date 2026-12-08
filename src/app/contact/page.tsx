@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHero } from "@/components/site/blocks";
+import Link from "next/link";
+import { Faq, PageHero, Section } from "@/components/site/blocks";
 import { ContactForm } from "./ContactForm";
 import { T } from "@/components/ui/T";
 import { getBusiness } from "@/server/business";
 import { Phone, WhatsApp } from "@/components/ui/icons";
 
-export const metadata: Metadata = { title: "Contact", description: "Contact AUVIRA by phone, WhatsApp, email or the contact form.", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = { title: "Contact AUVIRA cleaning, Nairobi", description: "Call, WhatsApp or email AUVIRA for a cleaning booking, a business quote or help with an existing job. Office hours Monday to Friday, 9am to 5pm.", alternates: { canonical: "/contact" } };
 
 async function Form({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   await connection();
@@ -35,6 +36,34 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
           </div>
         </div>
       </section>
+      <Section id="which" title="The quickest way to reach us" tone="mist">
+        <div className="grid gap-4 md:grid-cols-3">
+          {[
+            ["Book a clean", "The fastest route is online: choose your service, see the price and pick a date in a few minutes.", "/book", "Book a clean"],
+            ["Get a business quote", "Offices, shops, schools, clinics, landlords and developers: tell us about the space and we send an itemised quotation.", "/quote", "Request a quote"],
+            ["Help with a booking", "Reschedule, cancel, pay or report a problem from the booking page in your account, so the details are already there.", "/account", "My bookings"],
+          ].map(([t, d, h, l]) => (
+            <div key={h} className="rounded-[28px] bg-paper p-6">
+              <h3 className="text-[1.1rem] font-bold">{t}</h3>
+              <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{d}</p>
+              <Link href={h} className="mt-4 inline-block font-semibold underline underline-offset-4">{l}</Link>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section id="faq" title="Before you get in touch">
+        <Faq
+          id="faq-contact"
+          items={[
+            ["What should I include in my message?", "The service you need, the area of Nairobi, the size of the space (for example a two-bedroom apartment or a 300 m² office), your preferred dates and a phone number. Photos help for construction, debris and specialist jobs."],
+            ["Can I book on WhatsApp?", "Yes. Send us the details on WhatsApp and we will help you book. Booking online is quicker if you want to see your price straight away."],
+            ["When do you reply?", "During office hours, Monday to Friday 9am to 5pm, we reply as quickly as we can. Messages sent outside those hours are answered on the next working day."],
+            ["I am a cleaning company. Who do I contact?", "Register on the partners page. Your company is verified online and you can then quote for contract opportunities."],
+            ["I want to work as a cleaner.", "See our open vacancies and apply on your phone. AUVIRA never charges a fee to apply or to be hired."],
+            ["How do I complain or report damage?", "Use \u201cSomething not right?\u201d on the booking page in your account, or contact us. Damage and safety incidents are handled first."],
+          ]}
+        />
+      </Section>
     </>
   );
 }
