@@ -33,7 +33,7 @@ describe("bookings → invoice → M-Pesa", () => {
     const input = bookingSchema.parse({ onsiteConfirmed: "on",
       serviceSlug: "deep-cleaning", area: "Kilimani", address: "Block C, Flat 2, Argwings Kodhek Rd", propertyType: "Apartment",
       bedrooms: "2", bathrooms: "1", frequency: "one_time", date: "2027-01-10", timeWindow: "Any time",
-      contactName: "Test Customer", contactPhone: "0700 000 101",
+      contactName: "Test Customer", contactPhone: "0700 000 101", contactEmail: "price.test@example.com",
     });
     const b = await createBooking(user, input);
     expect(b.status).toBe("quoted"); // an ordinary job is priced instantly by the pricing rules
@@ -42,6 +42,9 @@ describe("bookings → invoice → M-Pesa", () => {
     expect(b.depositCents).toBe(Math.ceil((b.priceCents! * 0.4) / 100) * 100); // standard 40% on the agreed instant price
 
     await priceBooking(ops, b.id, 650000, 200000);
+    const sent = await (await getDb()).select().from(schema.notifications).where(eq(schema.notifications.template, "booking_priced"));
+    expect(sent.map((n) => n.channel).sort()).toEqual(["email", "in_app", "sms"]); // the customer hears about the price, not just in-app
+    expect(sent.find((n) => n.channel === "email")?.to).toBe("price.test@example.com");
     const inv = await acceptBookingPrice(user, b.id);
     expect(inv.totalCents).toBe(650000);
     expect(inv.number).toMatch(/^AUV-INV-\d{4}-\d{5}$/);

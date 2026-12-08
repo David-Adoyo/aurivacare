@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
 import { reference } from "../crypto";
-import { notify, notifyUser } from "../notify";
+import { notify, notifyUser, notifyAccount } from "../notify";
 import { paymentProvider, type StatusResult } from "../payments/provider";
 import { rateLimit } from "../ratelimit";
 import { inBackground, sendInvoiceEmail, sendReceiptEmail } from "../billing-mail";
@@ -149,13 +149,13 @@ export async function priceBooking(actor: Actor, bookingId: string, priceCents: 
   const db = await getDb();
   await db.update(schema.bookings).set({ priceCents, depositCents, priceSource: "staff" }).where(eq(schema.bookings.id, bookingId));
   const b = await transitionBooking(actor, bookingId, "quoted", `Price ${formatKES(priceCents)}`);
-  await notify({
-    userId: b.customerId,
-    channel: "in_app",
-    template: "booking_priced",
-    subject: `Price confirmed for ${b.ref}`,
-    body: `Your price for ${b.ref} is ${formatKES(priceCents)}${depositCents ? `, with a ${formatKES(depositCents)} deposit to secure your date` : ""}. Review and accept it in your account.`,
-  });
+  const [cu] = await db.select({ email: schema.users.email, phone: schema.users.phone, notifySms: schema.users.notifySms, notifyEmail: schema.users.notifyEmail }).from(schema.users).where(eq(schema.users.id, b.customerId));
+  await notifyUser(
+    { id: b.customerId, phone: b.contactPhone ?? cu?.phone, email: b.contactEmail ?? cu?.email, notifySms: cu?.notifySms, notifyEmail: cu?.notifyEmail },
+    "booking_priced",
+    `Price confirmed for ${b.ref}`,
+    `Your price for ${b.ref} is ${formatKES(priceCents)}${depositCents ? `, with a ${formatKES(depositCents)} deposit to secure your date` : ""}.\n\nReview and accept it in your account to confirm the booking.`,
+  );
   return b;
 }
 
@@ -638,7 +638,7 @@ async function applyResult(checkoutRequestId: string, st: StatusResult, paidCent
     // Deposit (or more) paid: the job is committed, so find it a cleaner.
     if (inv.bookingId) dispatchLater(inv.bookingId);
   } else {
-    await notify({ userId: p.customerId, channel: "in_app", template: "payment_failed", subject: "Payment not completed", body: `Your M-Pesa payment was not completed${st.reason ? `: ${st.reason}` : ""}. You can try again from your account.` });
+    await notifyAccount(p.customerId, "payment_failed", "Payment not completed", `Your M-Pesa payment was not completed${st.reason ? `: ${st.reason}` : ""}. You can try again from your account.`);
   }
   return { outcome: "applied" as const };
 }

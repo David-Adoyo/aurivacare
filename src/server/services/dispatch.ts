@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
-import { notify, notifyUser } from "../notify";
+import { notify, notifyUser, notifyAccount } from "../notify";
 import { createShift } from "./scheduling";
 import { findService } from "@/config/services";
 import { formatDate, humanise } from "@/lib/format";
@@ -162,7 +162,7 @@ export async function releaseShifts(actor: Actor, bookingId: string, reason: str
   for (const { s, userId } of open) {
     await db.update(schema.shifts).set({ status: "cancelled", notes: [s.notes, reason].filter(Boolean).join(" · "), updatedAt: new Date() }).where(eq(schema.shifts.id, s.id));
     await audit(actor, "cancelled", "shift", s.id, { reason });
-    await notify({ userId, channel: "in_app", template: "shift_cancelled", subject: "Shift cancelled", body: `Your shift on ${formatDate(s.date)}, ${s.start}–${s.end} in ${s.area} is off: ${reason.toLowerCase()}.` });
+    await notifyAccount(userId, "shift_cancelled", "Shift cancelled", `Your shift on ${formatDate(s.date)}, ${s.start}–${s.end} in ${s.area} is off: ${reason.toLowerCase()}.`);
   }
   if (open.length) await db.update(schema.bookings).set({ assignedEmployeeId: null }).where(eq(schema.bookings.id, bookingId));
   return open.length;

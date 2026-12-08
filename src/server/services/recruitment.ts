@@ -3,7 +3,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
 import { reference } from "../crypto";
-import { notify, notifyUser } from "../notify";
+import { notifyUser, notifyAccount } from "../notify";
 import { grantRole } from "../auth/session";
 import { saveUpload } from "../storage";
 import { DomainError, nextNumber } from "./commerce";
@@ -122,7 +122,7 @@ export async function scheduleInterview(actor: Actor, appId: string, i: { schedu
   const [row] = await db.insert(schema.interviews).values({ applicationId: appId, scheduledAt: i.scheduledAt, mode: i.mode, location: i.location ?? null }).returning();
   await audit(actor, "create", "interview", row.id);
   if (a.stage !== "interview" && nextStages(a.stage as ApplicationStage).includes("interview")) await moveApplication(actor, appId, "interview");
-  await notify({ userId: a.userId, channel: "in_app", template: "interview_invite", subject: "Interview invitation", body: `Interview on ${i.scheduledAt.replace("T", " at ")} (${i.mode.replace("_", " ")}${i.location ? `, ${i.location}` : ""}). Accept or ask to reschedule in your dashboard.` });
+  await notifyAccount(a.userId, "interview_invite", "Interview invitation", `Interview on ${i.scheduledAt.replace("T", " at ")} (${i.mode.replace("_", " ")}${i.location ? `, ${i.location}` : ""}). Accept or ask to reschedule in your dashboard.`);
   return row;
 }
 

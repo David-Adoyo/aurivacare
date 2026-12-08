@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import "server-only";
 import { getDb, schema } from "../db";
 import { emailFor } from "./email";
@@ -124,4 +125,12 @@ export async function notifyUser(
   await notify({ userId: user.id, channel: "in_app", template, subject, body });
   if (user.phone && user.notifySms !== false) await notify({ userId: user.id, to: user.phone, channel: "sms", template, body: `AUVIRA: ${body}` });
   if (opts.email !== false && user.email && user.notifyEmail !== false) await notify({ userId: user.id, to: user.email, channel: "email", template, subject, body });
+}
+
+/** Looks up an account's phone, email and preferences, then sends in-app plus email/SMS. */
+export async function notifyAccount(userId: string, template: string, subject: string, body: string) {
+  const db = await getDb();
+  const [u] = await db.select({ id: schema.users.id, phone: schema.users.phone, email: schema.users.email, notifySms: schema.users.notifySms, notifyEmail: schema.users.notifyEmail }).from(schema.users).where(eq(schema.users.id, userId));
+  if (!u) return notify({ userId, channel: "in_app", template, subject, body });
+  return notifyUser(u, template, subject, body);
 }

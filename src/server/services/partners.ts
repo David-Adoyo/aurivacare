@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
 import { reference } from "../crypto";
-import { notify, notifyUser } from "../notify";
+import { notifyUser, notifyAccount } from "../notify";
 import { grantRole } from "../auth/session";
 import { saveUpload } from "../storage";
 import { DomainError } from "./commerce";
@@ -106,7 +106,7 @@ export async function reviewDocument(actor: Actor, docId: string, decision: "app
     await db.insert(schema.partnerBadges).values({ partnerId: doc.partnerId, badge, sourceDocumentId: doc.id, expiresAt: doc.expiresAt });
   }
   const [p] = await db.select().from(schema.partnerCompanies).where(eq(schema.partnerCompanies.id, doc.partnerId));
-  if (p) await notify({ userId: p.ownerUserId, channel: "in_app", template: "partner_document_reviewed", subject: "Document reviewed", body: `${DOC_TYPES[doc.docType]?.label ?? doc.docType}: ${decision.replace("_", " ")}${note ? `. ${note}` : ""}.` });
+  if (p) await notifyAccount(p.ownerUserId, "partner_document_reviewed", "Document reviewed", `${DOC_TYPES[doc.docType]?.label ?? doc.docType}: ${decision.replace("_", " ")}${note ? `. ${note}` : ""}.`);
 }
 
 export async function setPartnerStatus(actor: Actor, partnerId: string, to: "under_review" | "verified" | "rejected" | "suspended", note?: string) {
@@ -122,7 +122,7 @@ export async function setPartnerStatus(actor: Actor, partnerId: string, to: "und
   }
   await db.update(schema.partnerCompanies).set({ status: to, updatedAt: new Date() }).where(eq(schema.partnerCompanies.id, partnerId));
   await recordStatus(actor, "partner", partnerId, p.status, to, note);
-  await notify({ userId: p.ownerUserId, channel: "in_app", template: "partner_status", subject: "Partner status updated", body: `Your partner status is now: ${to.replace("_", " ")}.${note ? ` ${note}` : ""}` });
+  await notifyAccount(p.ownerUserId, "partner_status", "Partner status updated", `Your partner status is now: ${to.replace("_", " ")}.${note ? ` ${note}` : ""}`);
 }
 
 /** Badges that are granted, not revoked and not expired today. */
@@ -254,7 +254,7 @@ export async function publishOpportunity(
   const partners = await db.select().from(schema.partnerCompanies).where(eq(schema.partnerCompanies.status, "verified"));
   for (const p of partners) {
     if (await isEligible(p, o)) {
-      await notify({ userId: p.ownerUserId, channel: "in_app", template: "opportunity_new", subject: "New opportunity", body: `New ${svc.service.name.toLowerCase()} opportunity in ${o.area} (${o.ref}). Quotes close ${o.deadline}.` });
+      await notifyAccount(p.ownerUserId, "opportunity_new", "New opportunity", `New ${svc.service.name.toLowerCase()} opportunity in ${o.area} (${o.ref}). Quotes close ${o.deadline}.`);
     }
   }
   return o;
@@ -338,10 +338,10 @@ export async function awardOpportunity(actor: Actor, oppId: string, quotationId:
     .values({ ref: reference("WO"), opportunityId: o.id, bookingId: o.bookingId, partnerId: q.partnerId, scheduledDate: o.startDate })
     .returning();
   await recordStatus(actor, "work_order", wo.id, null, "scheduled");
-  await notify({ userId: partner.ownerUserId, channel: "in_app", template: "opportunity_awarded", subject: `Awarded: ${o.ref}`, body: `AUVIRA has awarded you ${o.ref}. Client details and the site address are now in your work order ${wo.ref}.` });
+  await notifyAccount(partner.ownerUserId, "opportunity_awarded", `Awarded: ${o.ref}`, `AUVIRA has awarded you ${o.ref}. Client details and the site address are now in your work order ${wo.ref}.`);
   if (losers.length) {
     const ps = await db.select().from(schema.partnerCompanies).where(inArray(schema.partnerCompanies.id, losers.map((l) => l.partnerId)));
-    for (const p of ps) await notify({ userId: p.ownerUserId, channel: "in_app", template: "opportunity_not_selected", subject: `${o.ref}: not selected`, body: `Thank you for quoting on ${o.ref}. Another partner was selected this time.` });
+    for (const p of ps) await notifyAccount(p.ownerUserId, "opportunity_not_selected", `${o.ref}: not selected`, `Thank you for quoting on ${o.ref}. Another partner was selected this time.`);
   }
   return wo;
 }

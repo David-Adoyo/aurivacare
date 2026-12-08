@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gte, lte, ne } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, type Actor } from "../audit";
-import { notify } from "../notify";
+import { notifyAccount } from "../notify";
 import { syncBookingFromShifts } from "./jobflow";
 import { DomainError } from "./commerce";
 import { todayNairobi } from "@/lib/format";
@@ -57,7 +57,7 @@ export async function createShift(actor: Actor, s: ShiftInput, opts: { notify?: 
     .values({ employeeId: s.employeeId, date: s.date, start: s.start, end: s.end, area: s.area, breakMinutes: s.breakMinutes ?? 0, notes: s.notes || null, bookingId: s.bookingId || null, createdBy: actor?.id ?? null })
     .returning();
   await audit(actor, "create", "shift", row.id, { employeeId: s.employeeId, date: s.date });
-  if (opts.notify !== false) await notify({ userId: e.userId, channel: "in_app", template: "shift_new", subject: "New shift", body: `Shift on ${s.date}, ${s.start}–${s.end} in ${s.area}.` });
+  if (opts.notify !== false) await notifyAccount(e.userId, "shift_new", "New shift", `Shift on ${s.date}, ${s.start}–${s.end} in ${s.area}.`);
   return row;
 }
 
@@ -73,7 +73,7 @@ export async function updateShift(actor: Actor, id: string, s: ShiftInput) {
     .set({ employeeId: s.employeeId, date: s.date, start: s.start, end: s.end, area: s.area, breakMinutes: s.breakMinutes ?? 0, notes: s.notes || null, updatedAt: new Date() })
     .where(eq(schema.shifts.id, id));
   await audit(actor, "update", "shift", id, { from: { employeeId: cur.employeeId, date: cur.date, start: cur.start, end: cur.end }, to: { employeeId: s.employeeId, date: s.date, start: s.start, end: s.end } });
-  await notify({ userId: e.userId, channel: "in_app", template: "shift_changed", subject: "Shift updated", body: `Your shift is now ${s.date}, ${s.start}–${s.end} in ${s.area}.` });
+  await notifyAccount(e.userId, "shift_changed", "Shift updated", `Your shift is now ${s.date}, ${s.start}–${s.end} in ${s.area}.`);
 }
 
 /** A manager records the hours actually worked (overrides any clock times). */
@@ -104,7 +104,7 @@ export async function setShiftStatus(actor: Actor, id: string, status: "cancelle
   if (status === "no_show") await syncBookingFromShifts(actor, cur.bookingId);
   if (status === "cancelled") {
     const [e] = await db.select().from(schema.employees).where(eq(schema.employees.id, cur.employeeId));
-    if (e) await notify({ userId: e.userId, channel: "in_app", template: "shift_cancelled", subject: "Shift cancelled", body: `Your shift on ${cur.date}, ${cur.start}–${cur.end} has been cancelled.` });
+    if (e) await notifyAccount(e.userId, "shift_cancelled", "Shift cancelled", `Your shift on ${cur.date}, ${cur.start}–${cur.end} has been cancelled.`);
   }
 }
 
