@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CtaBand, PageHero, Section, Checklist, Steps } from "@/components/site/blocks";
 import { T } from "@/components/ui/T";
 
-export const metadata: Metadata = { title: { absolute: "About AUVIRA · Nairobi cleaning company" }, description: "AUVIRA is a Nairobi cleaning and property-care company for homes, businesses and building sites, built on trained people, clear prices and evidence of every job.", alternates: { canonical: "/about" } };
+export const metadata: Metadata = { title: { absolute: "About AUVIRA · Nairobi cleaning company" }, description: "AUVIRA is a Nairobi cleaning and property-care company for homes, businesses and sites, built on trained people, clear prices and evidence of every job.", alternates: { canonical: "/about" } };
 
 export default function About() {
   return (

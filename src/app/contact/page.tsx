@@ -8,7 +8,7 @@ import { T } from "@/components/ui/T";
 import { getBusiness } from "@/server/business";
 import { Phone, WhatsApp } from "@/components/ui/icons";
 
-export const metadata: Metadata = { title: "Contact AUVIRA cleaning, Nairobi", description: "Call, WhatsApp or email AUVIRA for a cleaning booking, a business quote or help with an existing job. Office hours Monday to Friday, 9am to 5pm.", alternates: { canonical: "/contact" } };
+export const metadata: Metadata = { title: { absolute: "Contact AUVIRA · Cleaning company in Nairobi" }, description: "Call, WhatsApp or email AUVIRA for a cleaning booking, a business quote or help with an existing job. Office hours Monday to Friday, 9am to 5pm.", alternates: { canonical: "/contact" } };
 
 async function Form({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   await connection();
