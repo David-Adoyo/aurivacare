@@ -117,6 +117,9 @@ export const REQUIRED_TOKENS: TokenKey[] = [
 
 export const isProduction = process.env.APP_ENV === "production";
 
+/** Show unset settings as {{TOKEN}} pills: only on preview and local builds, never on the live site. */
+export const showTokenGaps = !isProduction && process.env.VERCEL_ENV !== "production";
+
 /**
  * Whether search engines may index the site. On in full production, or when
  * SEARCH_INDEXING=on is set, which allows indexing before payments and SMS go live.
