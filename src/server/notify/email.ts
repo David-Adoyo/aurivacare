@@ -96,6 +96,17 @@ export function emailFor(template: string, subject: string, body: string, extra:
     };
     return { subject: `${extra.code} is your AUVIRA admin code`, html: brandedEmail(parts), text: `${parts.paragraphs[0]}\n\nYour code: ${extra.code}\n\n${parts.note}` };
   }
+  if (template === "otp_staff_reset" && extra.code) {
+    const parts: EmailParts = {
+      preheader: `${extra.code} is your AUVIRA password reset code. It expires in ${extra.minutes} minutes.`,
+      eyebrow: "Password reset",
+      heading: "Reset your AUVIRA admin password",
+      code: extra.code,
+      paragraphs: [`Someone asked to reset the password for this AUVIRA staff account. Enter this code on the staff sign-in page, under "Forgot password?", then choose a new password. It expires in ${extra.minutes} minutes and works once.`],
+      note: "Did not ask for this? Ignore this email: your password stays the same. If it keeps happening, tell the super administrator.",
+    };
+    return { subject: `${extra.code} is your AUVIRA password reset code`, html: brandedEmail(parts), text: `${parts.paragraphs[0]}\n\nYour code: ${extra.code}\n\n${parts.note}` };
+  }
   if (template === "otp_login" && extra.code) {
     const parts: EmailParts = {
       preheader: `${extra.code} is your AUVIRA code. It expires in ${extra.minutes} minutes.`,

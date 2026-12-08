@@ -9,8 +9,9 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS, STAFF_ROLES, SUPER_ADMIN_LIMIT, isStaff
 import { Forbidden } from "@/components/app/Forbidden";
 import { Card, CardTitle, DL, PageHead, Status, Table } from "@/components/app/ui";
 import { ActionForm, SubmitButton } from "@/components/app/ActionForm";
+import { Input } from "@/components/app/fields";
 import { Select } from "@/components/app/fields";
-import { adminEndSessions, adminGrantRole, adminRevokeRole } from "@/server/actions/admin";
+import { adminChangeSignIn, adminEndSessions, adminSendPasswordReset, adminGrantRole, adminRevokeRole } from "@/server/actions/admin";
 
 export const metadata: Metadata = { title: "Account · Admin", robots: { index: false } };
 
@@ -160,6 +161,25 @@ export default async function AdminAccount({ params }: { params: Promise<{ id: s
                 <input type="hidden" name="userId" value={id} />
                 <SubmitButton className="btn btn-ghost" pendingLabel="Signing out…">Sign out everywhere</SubmitButton>
               </ActionForm>
+              {a.passwordHash && a.email ? (
+                <>
+                  <p className="mb-3 mt-6 text-sm text-ink-soft">Forgotten password? Email them a reset code. They choose a new password themselves; you never see it.</p>
+                  <ActionForm action={adminSendPasswordReset}>
+                    <input type="hidden" name="userId" value={id} />
+                    <SubmitButton className="btn btn-ghost" pendingLabel="Sending…">Email a password reset code</SubmitButton>
+                  </ActionForm>
+                </>
+              ) : (
+                <>
+                  <p className="mb-3 mt-6 text-sm text-ink-soft">No password: this account signs in with a one-time code. Lost or changed phone? Check who you are speaking to, then move the account to the new number or email.</p>
+                  <ActionForm action={adminChangeSignIn} className="grid gap-3">
+                    <input type="hidden" name="userId" value={id} />
+                    <Input name="phone" label="Phone number" defaultValue={a.phone ?? ""} inputMode="tel" placeholder="0712 345 678" />
+                    <Input name="email" label="Email" type="email" defaultValue={a.email ?? ""} />
+                    <SubmitButton className="btn btn-ghost">Change sign-in details</SubmitButton>
+                  </ActionForm>
+                </>
+              )}
             </Card>
           )}
         </div>

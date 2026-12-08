@@ -126,6 +126,8 @@ export class ForbiddenError extends Error {
 
 /* ───────────────────────── OTP ───────────────────────── */
 
+export type OtpPurpose = "login" | "staff_mfa" | "staff_reset";
+
 const OTP_TTL_MIN = 10;
 const OTP_MAX_ATTEMPTS = 5;
 
@@ -134,7 +136,7 @@ const OTP_MAX_ATTEMPTS = 5;
  * provider is configured and we are not in production, so previews work
  * end-to-end without credentials.
  */
-export async function issueOtp(target: string, purpose: "login" | "staff_mfa"): Promise<{ ok: true; sandboxCode?: string } | { ok: false; error: string }> {
+export async function issueOtp(target: string, purpose: OtpPurpose): Promise<{ ok: true; sandboxCode?: string } | { ok: false; error: string }> {
   const rl = await rateLimit(`otp:${target}`, 5, 15 * 60);
   if (!rl.ok) return { ok: false, error: `Too many codes requested. Try again in ${Math.ceil(rl.retryAfter / 60)} minutes.` };
   const db = await getDb();
@@ -159,7 +161,7 @@ export async function issueOtp(target: string, purpose: "login" | "staff_mfa"): 
   return sandbox ? { ok: true, sandboxCode: code } : { ok: true };
 }
 
-export async function verifyOtp(target: string, purpose: "login" | "staff_mfa", code: string): Promise<boolean> {
+export async function verifyOtp(target: string, purpose: OtpPurpose, code: string): Promise<boolean> {
   const db = await getDb();
   const [row] = await db
     .select()

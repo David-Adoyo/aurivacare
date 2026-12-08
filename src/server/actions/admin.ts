@@ -6,13 +6,13 @@ import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit } from "../audit";
 import { hashPassword, verifyPassword } from "../crypto";
-import { requireStaff, grantRole } from "../auth/session";
+import { issueOtp, requireStaff, grantRole } from "../auth/session";
 import { isStaffRole, ROLE_LABELS, STAFF_ROLES, SUPER_ADMIN_LIMIT, type Role } from "../auth/permissions";
 import { DomainError, priceBooking, reconcilePayment, sendQuote, setQuoteRequestStatus, transitionBooking } from "../services/commerce";
 import { awardOpportunity, publishOpportunity, reportIssue, reviewDocument, setOpportunityStatus, setPartnerStatus, setPayoutStatus, signOff } from "../services/partners";
 import { createShift, hire, moveApplication, saveVacancy, scheduleInterview, scoreInterview } from "../services/recruitment";
 import { BOOKING_STATUSES, type ApplicationStage, type BookingStatus } from "@/lib/states";
-import { kesToCents } from "@/lib/format";
+import { kesToCents, normalisePhone } from "@/lib/format";
 import type { ActionState } from "@/lib/action";
 import { fail, str } from "./util";
 import { BUSINESS_TAG } from "../business";
@@ -548,6 +548,49 @@ export async function adminGrantRole(_: ActionState, fd: FormData): Promise<Acti
   await audit(u, "grant_role", "user", userId, { role });
   revalidatePath("/admin/users");
   return ok(`${ROLE_LABELS[role]} role added.`, `/admin/users/${userId}`);
+}
+/** A super admin (or anyone who manages accounts) emails a staff member a password reset code. */
+export async function adminSendPasswordReset(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("users", "write");
+  const userId = str(fd, "userId");
+  const db = await getDb();
+  const [target] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
+  if (!target?.email || !target.passwordHash) return { ok: false, message: "Only staff accounts with a work email have a password." };
+  const r = await issueOtp(target.email, "staff_reset");
+  if (!r.ok) return { ok: false, message: r.error };
+  await audit(u, "password_reset_sent", "user", userId);
+  return { ok: true, message: `Reset code emailed to ${target.email}. They open the staff sign-in page, choose "Forgot password?" and enter it within 10 minutes.${r.sandboxCode ? ` (Sandbox code: ${r.sandboxCode})` : ""}` };
+}
+/** Moves a code-sign-in account to a new phone number or email (lost or changed phone). */
+export async function adminChangeSignIn(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("users", "write");
+  const userId = str(fd, "userId");
+  const db = await getDb();
+  const [a] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
+  if (!a) return { ok: false, message: "Account not found." };
+  if (a.passwordHash) return { ok: false, message: "Staff accounts keep their work email. Use the password reset instead." };
+  const rawPhone = str(fd, "phone"), rawEmail = str(fd, "email").toLowerCase();
+  const phone = rawPhone ? normalisePhone(rawPhone) : null;
+  const email = rawEmail || null;
+  const errors: Record<string, string> = {};
+  if (rawPhone && !phone) errors.phone = "Enter a Kenyan mobile number, e.g. 0712 345 678.";
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
+  if (!phone && !email) errors.phone = "The account needs a phone number or an email to sign in with.";
+  if (!errors.phone && phone && phone !== a.phone) {
+    const [other] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone));
+    if (other) errors.phone = "Another account already uses this number.";
+  }
+  if (!errors.email && email && email !== a.email) {
+    const [other] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email));
+    if (other) errors.email = "Another account already uses this email.";
+  }
+  if (Object.keys(errors).length) return { ok: false, errors };
+  if (phone === a.phone && email === a.email) return { ok: false, message: "Nothing changed." };
+  await db.update(schema.users).set({ phone, email }).where(eq(schema.users.id, userId));
+  await db.delete(schema.sessions).where(eq(schema.sessions.userId, userId));
+  await audit(u, "change_sign_in", "user", userId, { phoneChanged: phone !== a.phone, emailChanged: email !== a.email });
+  revalidatePath(`/admin/users/${userId}`);
+  return { ok: true, message: "Sign-in details updated. They now sign in with a code sent to the new details; old sessions were ended." };
 }
 export async function adminEndSessions(_: ActionState, fd: FormData): Promise<ActionState> {
   const u = await requireStaff("users", "write");

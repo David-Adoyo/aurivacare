@@ -62,7 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
           {sp.reason === "role" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">You are signed in, but not as {tab ? `${/^[aeiou]/i.test(tab.label) ? "an" : "a"} ${tab.label.toLowerCase()}` : "a member of staff"}. Log in with the right account to continue.</p>}
           {sp.reason === "mfa" && <p role="alert" className="mt-4 rounded-[14px] bg-lime-soft px-4 py-3 text-sm">Staff areas need two-step verification. Please sign in again.</p>}
-          <div className="mt-8 max-w-md">{as === "staff" ? <StaffLogin key="staff" next={next} /> : <PortalLogin key={as} as={as} next={next} />}</div>
+          <div className="mt-8 max-w-md">{as === "staff" ? <StaffLogin key="staff" next={next} reset={sp.reset === "1"} /> : <PortalLogin key={as} as={as} next={next} />}</div>
           {tab && (
             <p className="mt-6 max-w-md text-sm text-ink-soft">
               {tab.signup.text} <Link href={tab.signup.href} className="font-semibold text-ink underline underline-offset-4">{tab.signup.link}</Link>.

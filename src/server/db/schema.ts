@@ -70,7 +70,7 @@ export const otpCodes = pgTable(
   {
     id: id(),
     target: text("target").notNull(), // phone (E.164) or email
-    purpose: text("purpose").notNull(), // login | staff_mfa
+    purpose: text("purpose").notNull(), // login | staff_mfa | staff_reset
     codeHash: text("code_hash").notNull(),
     attempts: integer("attempts").notNull().default(0),
     expiresAt: ts("expires_at").notNull(),
