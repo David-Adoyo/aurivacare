@@ -13,6 +13,7 @@ import { formatDate, formatKES, humanise, todayNairobi } from "@/lib/format";
 import { TIME_WINDOWS } from "@/lib/schemas";
 import { PriceBreakdown } from "@/components/app/PriceBreakdown";
 import { T } from "@/components/ui/T";
+import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 
 const CONTRACT_BASE = "/account/contracts";
 
@@ -100,6 +101,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
                   Something missed? Choose Re-clean request within 24 hours of your clean and we come back free. <Link href="/our-promise" className="font-semibold underline underline-offset-4">Our promise</Link>
                 </p>
               )}
+              {["completed", "in_progress"].includes(b.status) && <PromiseDisclaimer compact />}
               <Select name="kind" label="Type" required defaultValue={b.status === "completed" ? "reclean" : "complaint"} options={[...(["completed", "in_progress"].includes(b.status) ? [{ value: "reclean", label: "Re-clean request" }] : []), { value: "complaint", label: "Complaint" }, { value: "damage", label: "Damage" }, { value: "incident", label: "Safety incident" }]} />
               <Textarea name="body" label="What happened?" required />
               <SubmitButton className="btn btn-ghost">Send to our team</SubmitButton>

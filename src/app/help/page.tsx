@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaBand, Faq, PageHero, Section } from "@/components/site/blocks";
 import { getBusiness } from "@/server/business";
+import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 
 export const metadata: Metadata = { title: "Help centre", description: "Answers about booking, payments, cancellations, quotes, partners and careers at AUVIRA.", alternates: { canonical: "/help" } };
 
@@ -14,6 +15,7 @@ export default async function Help() {
     { id: "quality", title: "Quality and safety", items: [["What if I am not happy with the clean?", p("RECLEAN_PROMISE", "Report it from your booking page within 24 hours and our team will review it with you.")], ["What products do you use?", p("SUPPLIES_POLICY", "Our supplies policy will be published here. You can always ask us to use your own products.")], ["How do I report damage or an incident?", "Use 'Something not right?' on the booking page. Choose Damage or Safety incident and describe what happened."]] },
     { id: "partners", title: "Partners and careers", items: [["How do partner companies join?", "Register on the partners page and upload your company documents for verification."], ["Do you charge applicants?", "Never. AUVIRA does not charge any fee to apply or to be hired. Report anyone who asks."]] },
   ];
+  const promiseSet = !!b.str("RECLEAN_PROMISE");
   return (
     <>
       <PageHero eyebrow="Help" title="How can we help?" crumbs={[{ href: "/help", label: "Help" }]} tone="mist" />
@@ -21,7 +23,10 @@ export default async function Help() {
         {groups.map((g) => <a key={g.id} href={`#${g.id}`} className="inline-flex min-h-11 items-center rounded-full bg-mist px-4 text-sm font-semibold hover:bg-lime">{g.title}</a>)}
       </nav>
       {groups.map((g) => (
-        <Section key={g.id} id={g.id} title={g.title}><Faq items={g.items} id={`faq-${g.id}`} /></Section>
+        <Section key={g.id} id={g.id} title={g.title}>
+          <Faq items={g.items} id={`faq-${g.id}`} />
+          {g.id === "quality" && promiseSet && <PromiseDisclaimer compact link className="mt-6 max-w-[68ch]" />}
+        </Section>
       ))}
       <CtaBand title="Still need help?" primary={{ href: "/contact", label: "Contact us" }} />
       <p className="sr-only"><Link href="/legal/terms">Terms</Link></p>

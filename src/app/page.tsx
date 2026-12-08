@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 import Link from "next/link";
 import { families, popular, serviceHref } from "@/config/services";
 import { getBusiness } from "@/server/business";
@@ -349,6 +350,7 @@ async function Ecosystem() {
         <>
           <T k="RECLEAN_PROMISE" />{" "}
           <Link href="/our-promise" className="font-semibold underline underline-offset-4">Read our promise</Link>.
+          <PromiseDisclaimer compact className="mt-4" />
         </>
       ) : (
         <>

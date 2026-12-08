@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBusiness } from "@/server/business";
+import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 import { Checklist, CtaBand, Faq, PageHero, Section, Steps } from "@/components/site/blocks";
 
 export const metadata: Metadata = {
@@ -65,7 +66,7 @@ export default async function OurPromise() {
           </div>
           <div>
             <h3 className="mb-4 text-[1.1rem] font-bold">Not covered</h3>
-            <Checklist cols={1} items={["Tasks or areas that were not part of the booking", "Permanent stains, wear or marks that cleaning cannot remove (we tell you on the day if we spot one)", "Areas the cleaner could not reach or was asked to leave", "Mess or use after the clean was finished", "Reports made more than 24 hours after the clean"]} />
+            <PromiseDisclaimer />
           </div>
         </div>
       </Section>
