@@ -38,7 +38,7 @@ export default async function InvoiceDocument({ params }: { params: Promise<{ id
   const till = b.str("PAYBILL_OR_TILL");
   const back = staff ? { href: "/admin/invoices", label: "Back to invoices" } : { href: `/account/invoices/${inv.id}`, label: "Back to invoice" };
   return (
-    <DocPage b={b} back={back} title={`${inv.number} AUVIRA ${title.toLowerCase()}`}>
+    <DocPage tax b={b} back={back} title={`${inv.number} AUVIRA ${title.toLowerCase()}`}>
       <DocSheet b={b} tradingName docLabel={settled ? `${title} and receipt` : title} reference={inv.number}>
         {(settled || inv.status === "void") && (
           <p className={`absolute right-[16mm] top-[40mm] rotate-[-8deg] rounded-[6px] border-[2.5px] px-3 py-1 text-[13pt] font-extrabold uppercase tracking-[0.18em] ${settled ? "border-[#6f7a0f] text-[#6f7a0f]" : "border-danger/70 text-danger/80"}`}>

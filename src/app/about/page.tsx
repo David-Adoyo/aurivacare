@@ -40,7 +40,6 @@ export default function About() {
       <Section id="company" title="Company details" tone="mist">
         <dl className="grid gap-3 sm:grid-cols-[200px_1fr]">
           <dt className="text-ink-soft">Legal entity</dt><dd className="font-semibold"><T k="LEGAL_ENTITY" /></dd>
-          <dt className="text-ink-soft">KRA PIN</dt><dd className="font-semibold"><T k="KRA_PIN" /></dd>
           <dt className="text-ink-soft">Office</dt><dd className="font-semibold"><T k="OFFICE_ADDRESS" fallback="Nairobi, Kenya" /></dd>
           <dt className="text-ink-soft">Support hours</dt><dd className="font-semibold"><T k="SUPPORT_HOURS" /></dd>
         </dl>

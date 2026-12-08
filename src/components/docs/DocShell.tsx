@@ -7,7 +7,7 @@ import { PrintButton } from "./PrintButton";
 export function companyLines(b: Business) {
   const domain = b.str("DOMAIN");
   return {
-    // Templates carry the brand; the registered entity stays in Settings (About page, structured data).
+    // Templates carry the brand; the registered entity stays in Settings and prints on tax documents.
     name: "AUVIRA",
     lines: [b.str("OFFICE_ADDRESS"), b.str("PHONE"), b.str("SUPPORT_EMAIL"), domain ? `www.${domain.replace(/^www\./, "")}` : null].filter(Boolean) as string[],
     kraPin: b.str("KRA_PIN"),
@@ -18,8 +18,9 @@ export function companyLines(b: Business) {
 }
 
 /** Page chrome around a document: toolbar on screen, plain A4 sheet when printed. */
-export function DocPage({ back, children, title, b, note }: { back: { href: string; label: string }; children: React.ReactNode; title: string; b: Business; note?: React.ReactNode }) {
-  const missing = (["LEGAL_ENTITY", "KRA_PIN", "PHONE", "SUPPORT_EMAIL"] as const).filter((k) => !b.str(k));
+export function DocPage({ back, children, title, b, note, tax = false }: { back: { href: string; label: string }; children: React.ReactNode; title: string; b: Business; note?: React.ReactNode; tax?: boolean }) {
+  // The KRA PIN prints only on tax documents (invoices, receipts, credit notes).
+  const missing = (["LEGAL_ENTITY", ...(tax ? (["KRA_PIN"] as const) : []), "PHONE", "SUPPORT_EMAIL"] as const).filter((k) => !b.str(k));
   return (
     <div className="doc-page min-h-screen bg-mist px-4 pb-16 pt-28 sm:px-8">
       <div className="no-print mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center justify-between gap-3">
@@ -41,6 +42,8 @@ export function DocPage({ back, children, title, b, note }: { back: { href: stri
 export function DocSheet({ b, docLabel, reference, children, tradingName = false }: { b: Business; docLabel?: string; reference?: string; children: React.ReactNode; tradingName?: boolean }) {
   const c = companyLines(b);
   const trading = tradingName ? c.tradingLine : null;
+  // Seller PIN on tax documents only; quotations, letters and contracts leave it off.
+  const pin = tradingName ? c.kraPin : null;
   return (
     <article className="doc-print doc-sheet relative isolate mx-auto flex min-h-[297mm] w-full max-w-[210mm] flex-col overflow-hidden bg-white text-[10.5pt] leading-[1.55] text-ink shadow-[var(--shadow-lift)]">
       <Mark className="doc-watermark pointer-events-none absolute left-1/2 top-[54%] -z-10 h-[125mm] w-[125mm] -translate-x-1/2 -translate-y-1/2 opacity-[0.045]" />
@@ -61,7 +64,7 @@ export function DocSheet({ b, docLabel, reference, children, tradingName = false
           <p className="text-[9.5pt] font-bold text-ink">{c.name}</p>
           {trading && <p className="text-[7.5pt] italic">{trading}</p>}
           {c.lines.map((l) => <p key={l}>{l}</p>)}
-          {c.kraPin && <p>KRA PIN {c.kraPin}</p>}
+          {pin && <p>KRA PIN {pin}</p>}
         </div>
       </header>
       {docLabel ? (
@@ -78,7 +81,7 @@ export function DocSheet({ b, docLabel, reference, children, tradingName = false
       <footer className="doc-footer mt-auto flex items-center justify-between gap-6 bg-navy px-[16mm] py-[4.5mm] text-[7.5pt] text-white/80">
         <span>
           <span className="font-semibold text-white">{trading ?? c.name}</span>
-          {c.kraPin && <> · KRA PIN {c.kraPin}</>}
+          {pin && <> · KRA PIN {pin}</>}
           {c.website && <> · {c.website}</>}
         </span>
         <span className="flex items-center gap-2 text-lime">
