@@ -234,6 +234,24 @@ export function priceJob(cfg: PricingConfig, input: PriceInput): PriceResult | n
   return { totalKes, lines, hours: r1(hours), team, durationHours: r1(hours / team), zone: zone.name, review };
 }
 
+/** Reference area for public "from" prices: central Nairobi (Zone A). */
+export const FROM_PRICE_AREA = "Kilimani";
+
+/**
+ * Public "from" price: a small, typical job in central Nairobi on a weekday, with today's rules.
+ * Null when the service has no pricing rule (quoted after a check).
+ */
+export function fromPrice(cfg: PricingConfig, serviceSlug: string): { kes: number; label: string; phrase: string } | null {
+  const r = cfg.services[serviceSlug];
+  if (!r) return null;
+  const job: Partial<PriceInput> & { label: string } =
+    r.unit === "rooms" ? { bedrooms: 1, bathrooms: 1, label: "1-bedroom home" } : r.unit === "sqm" ? { sizeSqm: 100, label: "100 m²" } : r.unit === "seats" ? { seats: 3, label: "3-seat sofa" } : { label: "per visit" };
+  const { label, ...input } = job;
+  const p = priceJob(cfg, { serviceSlug, area: FROM_PRICE_AREA, ...input });
+  const phrase = r.unit === "rooms" ? "for a 1-bedroom home" : r.unit === "sqm" ? "for 100 m²" : r.unit === "seats" ? "for a 3-seat sofa" : "per visit";
+  return p ? { kes: p.totalKes, label, phrase } : null;
+}
+
 /** Suggested price per visit for a regular cleaning contract. */
 export function priceContractVisit(cfg: PricingConfig, input: PriceInput & { frequency: string }) {
   const one = priceJob(cfg, { ...input, date: null });

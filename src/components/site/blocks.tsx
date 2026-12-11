@@ -172,7 +172,7 @@ export function CtaBand({ title, text, primary, secondary }: { title: React.Reac
   );
 }
 
-export function NotchCard({ href, title, text, image, tag }: { href: string; title: string; text: string; image?: string; tag?: string }) {
+export function NotchCard({ href, title, text, image, tag, price }: { href: string; title: string; text: string; image?: string; tag?: string; price?: string }) {
   return (
     <Link href={href} className="group relative flex min-h-[320px] flex-col overflow-hidden rounded-[28px] bg-mist" style={{ "--page": "var(--color-paper)" } as React.CSSProperties}>
       {image && (
@@ -186,6 +186,7 @@ export function NotchCard({ href, title, text, image, tag }: { href: string; tit
         {tag && <p className="label text-ink-soft">{tag}</p>}
         <h3 className="h3 display mt-2">{title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{text}</p>
+        {price && <p className="mt-auto pt-4 text-[0.95rem] font-bold tabular-nums">{price}</p>}
       </div>
       <Notch size={64} radius={20} bg="var(--color-paper)">
         <span className="grid size-10 place-items-center rounded-full bg-lime transition-transform group-hover:rotate-45">

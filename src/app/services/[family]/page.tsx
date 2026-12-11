@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { families, findFamily, serviceHref } from "@/config/services";
 import { familyCopy } from "@/content/services";
 import { getBusiness } from "@/server/business";
+import { getPricing } from "@/server/pricing";
+import { fromPrice } from "@/lib/pricing";
+import { formatKES } from "@/lib/format";
 import { Checklist, CtaBand, Faq, NotchCard, PageHero, Section } from "@/components/site/blocks";
 
 // Known params are prerendered; a refresh after an Admin save may render on request.
@@ -28,6 +31,11 @@ export default async function FamilyPage({ params }: { params: Promise<{ family:
   const c = familyCopy[family];
   if (!f || !c) notFound();
   const anyBookable = f.services.some((s) => b.isBookable(s.slug));
+  const cfg = await getPricing();
+  const priceOf = (slug: string) => {
+    const p = b.isBookable(slug) ? fromPrice(cfg, slug) : null;
+    return p ? `From ${formatKES(p.kes * 100)}` : undefined;
+  };
   return (
     <>
       <PageHero
@@ -46,7 +54,7 @@ export default async function FamilyPage({ params }: { params: Promise<{ family:
       <Section id="services" title="What we do" intro={c.intro}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {f.services.map((s) => (
-            <NotchCard key={s.slug} href={serviceHref(f.slug, s.slug)} title={s.name} text={s.quoteOnly || s.regulated ? "Quoted after a site check." : b.isBookable(s.slug) ? "Book online in minutes." : "Request a quote."} tag={s.regulated ? "Licensed referral" : s.quoteOnly ? "Quote" : "Book or quote"} />
+            <NotchCard key={s.slug} href={serviceHref(f.slug, s.slug)} title={s.name} text={s.quoteOnly || s.regulated ? "Quoted after a site check." : b.isBookable(s.slug) ? "Book online in minutes." : "Request a quote."} tag={s.regulated ? "Licensed referral" : s.quoteOnly ? "Quote" : "Book or quote"} price={priceOf(s.slug)} />
           ))}
         </div>
       </Section>

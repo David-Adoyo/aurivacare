@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CtaBand, Faq, PageHero, Section, Checklist } from "@/components/site/blocks";
 import { getBusiness } from "@/server/business";
 import { getPricing } from "@/server/pricing";
-import { priceJob } from "@/lib/pricing";
+import { fromPrice } from "@/lib/pricing";
 import { families } from "@/config/services";
 import Link from "next/link";
 
@@ -11,8 +11,6 @@ export const metadata: Metadata = {
   description: "How AUVIRA prices cleaning in Nairobi: confirmed before you pay, based on the space, the service and any extras. M-Pesa accepted.",
   alternates: { canonical: "/pricing" },
 };
-
-const zoneArea = "Kilimani";
 
 export default async function Pricing() {
   const b = await getBusiness();
@@ -23,10 +21,8 @@ export default async function Pricing() {
     f.services
       .filter((s) => b.isBookable(s.slug) && cfg.services[s.slug])
       .map((s) => {
-        const r = cfg.services[s.slug];
-        const job = r.unit === "rooms" ? { bedrooms: 1, bathrooms: 1, label: "1-bedroom home" } : r.unit === "sqm" ? { sizeSqm: 100, label: "100 m²" } : r.unit === "seats" ? { seats: 3, label: "3-seat sofa" } : { label: "per visit" };
-        const p = priceJob(cfg, { serviceSlug: s.slug, area: zoneArea, ...job });
-        return p ? { slug: s.slug, name: s.name, label: job.label, kes: p.totalKes } : null;
+        const p = fromPrice(cfg, s.slug);
+        return p ? { slug: s.slug, name: s.name, label: p.label, kes: p.kes } : null;
       })
       .filter((x): x is NonNullable<typeof x> => !!x),
   );

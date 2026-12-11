@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { families } from "@/config/services";
 import { guides } from "@/content/guides";
+import { neighbourhoods } from "@/content/neighbourhoods";
 import { legalDocs } from "@/content/legal";
 import { siteUrl } from "@/components/site/blocks";
 import { getBusiness } from "@/server/business";
@@ -11,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const b = await getBusiness();
   const paths = [
     "/", "/services", "/regular-cleaning", "/how-it-works", "/pricing", "/trust-and-safety", "/business",
-    "/locations", "/locations/nairobi", "/about", "/help", "/contact",
+    "/locations", "/locations/nairobi", ...neighbourhoods.map((n) => `/locations/nairobi/${n.slug}`), "/about", "/help", "/contact",
     "/partners", "/careers", "/careers/vacancies", "/guides",
     ...(b.str("RECLEAN_PROMISE") ? ["/our-promise"] : []),
     ...families.flatMap((f) => [`/services/${f.slug}`, ...f.services.map((s) => `/services/${f.slug}/${s.slug}`)]),

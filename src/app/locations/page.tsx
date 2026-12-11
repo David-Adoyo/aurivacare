@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaBand, Faq, PageHero, Section, Steps } from "@/components/site/blocks";
 import { locationFaqs, zones } from "@/content/nairobi";
+import { neighbourhoods } from "@/content/neighbourhoods";
 import { getBusiness } from "@/server/business";
 import { T } from "@/components/ui/T";
 
@@ -27,7 +28,12 @@ export default async function Locations() {
           {zones.map((z) => (
             <article key={z.name} className="rounded-[28px] bg-paper p-6 ring-1 ring-line">
               <h3 className="text-[1.15rem] font-bold">{z.name}</h3>
-              <p className="mt-1 text-sm text-ink-soft">{z.estates.join(", ")}</p>
+              <p className="mt-1 text-sm text-ink-soft">
+                {z.estates.map((e, i) => {
+                  const page = neighbourhoods.find((n) => n.name === e || n.area === e);
+                  return <span key={e}>{i ? ", " : ""}{page ? <Link href={`/locations/nairobi/${page.slug}`} className="font-semibold text-ink underline underline-offset-2">{e}</Link> : e}</span>;
+                })}
+              </p>
               <p className="mt-3 text-[0.95rem] leading-relaxed">{z.text}</p>
               <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">{z.links.map((l) => <Link key={l.href} href={l.href} className="font-semibold underline underline-offset-4">{l.label}</Link>)}</p>
             </article>

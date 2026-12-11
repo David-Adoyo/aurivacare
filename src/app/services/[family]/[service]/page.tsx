@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { families, findFamily, serviceHref } from "@/config/services";
 import { serviceCopy } from "@/content/services";
 import { getBusiness } from "@/server/business";
+import { getPricing } from "@/server/pricing";
+import { fromPrice } from "@/lib/pricing";
+import { formatKES } from "@/lib/format";
 import { businessId } from "@/lib/structured-data";
 import { WhatsApp } from "@/components/ui/icons";
 import { Checklist, CtaBand, Faq, JsonLd, NotchCard, PageHero, Section, siteUrl } from "@/components/site/blocks";
@@ -38,6 +41,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
   if (!r) notFound();
   const { f, s, c } = r;
   const bookable = b.isBookable(s.slug);
+  const from = bookable ? fromPrice(await getPricing(), s.slug) : null;
   const cta = bookable ? { href: `/book?service=${s.slug}`, label: "Book this service" } : { href: `/quote?service=${s.slug}`, label: s.regulated ? "Request a licensed referral" : "Request a quote" };
   const wa = b.whatsappHref(`Hello AUVIRA, I'd like a price for ${s.name.toLowerCase()}.`);
   const hasWa = wa.startsWith("https://wa.me/");
@@ -52,6 +56,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
           serviceType: s.name,
           description: c.lead,
           areaServed: { "@type": "City", name: "Nairobi" },
+          ...(from ? { offers: { "@type": "Offer", priceCurrency: "KES", price: from.kes, priceSpecification: { "@type": "PriceSpecification", minPrice: from.kes, priceCurrency: "KES" } } } : {}),
           provider: { "@type": "HouseCleaning", "@id": businessId(siteUrl()), name: "AUVIRA", url: siteUrl() },
           url: `${siteUrl()}${serviceHref(f.slug, s.slug)}`,
         }}
@@ -59,7 +64,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
       <PageHero
         eyebrow={f.name}
         title={s.name}
-        lead={c.lead}
+        lead={from ? <>{c.lead} <strong className="whitespace-nowrap">From {formatKES(from.kes * 100)}</strong> {from.phrase}, travel included.</> : c.lead}
         image={f.image}
         crumbs={[{ href: "/services", label: "Services" }, { href: serviceHref(f.slug), label: f.name }, { href: serviceHref(f.slug, s.slug), label: s.name }]}
         actions={<><Link href={cta.href} className="btn btn-lime">{cta.label}</Link>{hasWa ? <a href={wa} target="_blank" rel="noopener" className="btn btn-ghost"><WhatsApp /> Ask on WhatsApp</a> : <Link href="/pricing" className="btn btn-ghost">How pricing works</Link>}</>}
