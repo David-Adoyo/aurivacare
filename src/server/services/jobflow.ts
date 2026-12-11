@@ -4,6 +4,7 @@ import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
 import { notify, notifyUser } from "../notify";
 import { emailBase } from "../notify/email";
+import { getBusiness } from "../business";
 import { findService } from "@/config/services";
 import { formatDate, formatKES, humanise, todayNairobi } from "@/lib/format";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
@@ -113,14 +114,16 @@ async function requestReview(b: Booking) {
 
 /* ───────────── Daily run (Vercel Cron, 09:00 Nairobi) ───────────── */
 
-export type DailyReport = { visitReminders: number; cleanerReminders: number; balanceRequests: number; depositNudges: number; expiredQuotes: number; reviewRequests: number; etimsSigned: number; etimsFailed: number };
+export type DailyReport = { visitReminders: number; cleanerReminders: number; balanceRequests: number; depositNudges: number; priceReminders: number; quoteReminders: number; expiredQuotes: number; reviewRequests: number; etimsSigned: number; etimsFailed: number };
 
 export async function runDaily(): Promise<DailyReport> {
-  const out: DailyReport = { visitReminders: 0, cleanerReminders: 0, balanceRequests: 0, depositNudges: 0, expiredQuotes: 0, reviewRequests: 0, etimsSigned: 0, etimsFailed: 0 };
+  const out: DailyReport = { visitReminders: 0, cleanerReminders: 0, balanceRequests: 0, depositNudges: 0, priceReminders: 0, quoteReminders: 0, expiredQuotes: 0, reviewRequests: 0, etimsSigned: 0, etimsFailed: 0 };
   const steps: [string, () => Promise<void>][] = [
     ["visits", async () => { const r = await visitReminders(); out.visitReminders = r.customers; out.cleanerReminders = r.cleaners; }],
     ["balances", async () => { out.balanceRequests = await balanceRequests(); }],
     ["deposits", async () => { out.depositNudges = await depositNudges(); }],
+    ["prices", async () => { out.priceReminders = await priceReminders(); }],
+    ["quote-reminders", async () => { out.quoteReminders = await quoteReminders(); }],
     ["quotes", async () => { out.expiredQuotes = await expiredQuotes(); }],
     ["reviews", async () => { out.reviewRequests = await reviewCatchUp(); }],
     ["etims", async () => { const r = await (await import("./etims")).retryPending(); out.etimsSigned = r.submitted; out.etimsFailed = r.failed; }],
@@ -213,6 +216,68 @@ async function depositNudges() {
       "payment_deposit_reminder",
       `Secure your date: ${formatKES(b.depositCents - inv.paidCents)} deposit`,
       `Your ${serviceName(b).toLowerCase()} (${b.ref})${b.date ? ` on ${formatDate(b.date)}` : ""} is accepted, but the date is not held until the deposit is paid. As soon as it is, we assign your cleaner.\n\nPay the ${formatKES(b.depositCents - inv.paidCents)} deposit by M-Pesa: ${emailBase()}/account/invoices/${inv.id}`,
+    );
+    n++;
+  }
+  return n;
+}
+
+/** WhatsApp line for reminders: a pre-filled chat when the number is set, otherwise nothing. */
+async function whatsappLine(text: string) {
+  const href = (await getBusiness()).whatsappHref(text);
+  return href.startsWith("https://wa.me/") ? `\n\nQuestions first? Chat with us on WhatsApp: ${href}` : "\n\nQuestions first? Just reply to this message.";
+}
+
+/**
+ * Booking prices left unaccepted: a nudge after one day and a last one after three.
+ * Keys include the price, so a re-priced booking starts again. Visits already past are skipped.
+ */
+async function priceReminders() {
+  const db = await getDb();
+  const now = Date.now();
+  const rows = await db.select().from(schema.bookings).where(and(eq(schema.bookings.status, "quoted"), eq(schema.bookings.isDemo, false), lt(schema.bookings.updatedAt, new Date(now - 24 * 3600e3))));
+  let n = 0;
+  for (const b of rows) {
+    if (b.priceCents == null || (b.date && b.date < todayNairobi())) continue;
+    const age = now - b.updatedAt.getTime();
+    const last = age >= 72 * 3600e3;
+    if (!(await once(`price-${last ? 2 : 1}:${b.id}:${b.priceCents}`, b.id, last ? "price_reminder_last" : "price_reminder"))) continue;
+    if (last) await once(`price-1:${b.id}:${b.priceCents}`, b.id, "price_reminder"); // never send the first after the last
+    const link = `${emailBase()}/account/bookings/${b.id}`;
+    const deposit = b.depositCents ? ` A ${formatKES(b.depositCents)} deposit secures your date.` : "";
+    const when = b.date ? ` on ${formatDate(b.date)}` : "";
+    await notifyUser(
+      customerOf(b),
+      last ? "booking_price_reminder_last" : "booking_price_reminder",
+      last ? `Last reminder: your ${serviceName(b).toLowerCase()} price` : `Your price for ${b.ref} is waiting`,
+      (last
+        ? `We are still holding your price of ${formatKES(b.priceCents)} for your ${serviceName(b).toLowerCase()} (${b.ref})${when}, but we can only keep the date open a little longer.${deposit}\n\nAccept it here: ${link}`
+        : `Your ${serviceName(b).toLowerCase()} (${b.ref})${when} is priced at ${formatKES(b.priceCents)}.${deposit} Accept it to get your invoice and pay by M-Pesa.\n\nAccept your price: ${link}`) +
+        (await whatsappLine(`Hello AUVIRA, I have a question about the price for booking ${b.ref}.`)),
+    );
+    n++;
+  }
+  return n;
+}
+
+/** Project quotations left unanswered for two days: one reminder while they are still valid. */
+async function quoteReminders() {
+  const db = await getDb();
+  const rows = await db
+    .select({ q: schema.quotes, qr: schema.quoteRequests })
+    .from(schema.quotes)
+    .innerJoin(schema.quoteRequests, eq(schema.quoteRequests.id, schema.quotes.quoteRequestId))
+    .where(and(eq(schema.quotes.status, "sent"), gte(schema.quotes.validUntil, todayNairobi()), lt(schema.quotes.createdAt, new Date(Date.now() - 48 * 3600e3))));
+  let n = 0;
+  for (const { q, qr } of rows) {
+    if (!(await once(`quote-reminder:${q.id}`, null, "quote_reminder"))) continue;
+    const ref = q.number ?? qr.ref;
+    await notifyUser(
+      { id: qr.customerId, phone: qr.contactPhone, email: qr.contactEmail },
+      "quote_reminder",
+      `Your quotation ${ref} is valid until ${formatDate(q.validUntil)}`,
+      `A reminder that your quotation ${ref} for ${formatKES(q.amountCents)} is valid until ${formatDate(q.validUntil)}. Accept it to book your dates, or tell us what to change.\n\nView your quotation: ${emailBase()}/account/quotes/${qr.id}` +
+        (await whatsappLine(`Hello AUVIRA, I have a question about quotation ${ref}.`)),
     );
     n++;
   }

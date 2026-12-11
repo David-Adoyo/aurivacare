@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { StickyBar } from "@/components/layout/StickyBar";
+import { WhatsAppFab } from "@/components/layout/WhatsAppFab";
 import { RevealObserver } from "@/components/ui/Reveal";
 import { businessDefaults, searchIndexing } from "@/config/business";
 import { getBusiness } from "@/server/business";
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main">{children}</main>
         <Footer />
         <StickyBar whatsapp={b.whatsappHref()} />
+        <WhatsAppFab href={b.whatsappHref("Hello AUVIRA, I have a question about a clean.")} />
         <RevealObserver />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(b.values, `https://${domain}`)).replace(/</g, "\\u003c") }} />
       </body>

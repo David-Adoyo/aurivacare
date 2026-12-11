@@ -13,6 +13,7 @@ import { formatDate, formatKES, humanise, todayNairobi } from "@/lib/format";
 import { TIME_WINDOWS } from "@/lib/schemas";
 import { PriceBreakdown } from "@/components/app/PriceBreakdown";
 import { T } from "@/components/ui/T";
+import { getBusiness } from "@/server/business";
 import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 
 const CONTRACT_BASE = "/account/contracts";
@@ -32,6 +33,7 @@ export default async function BookingDetail({ params, searchParams }: { params: 
     db.select().from(schema.reviews).where(eq(schema.reviews.bookingId, b.id)),
   ]);
   const svc = findService(b.serviceSlug);
+  const wa = (await getBusiness()).whatsappHref(`Hello AUVIRA, I have a question about the price for booking ${b.ref}.`);
   const cancellable = ["draft", "submitted", "under_review", "quoted", "accepted", "scheduled", "assigned", "rescheduled"].includes(b.status);
   const reschedulable = ["accepted", "scheduled", "assigned"].includes(b.status);
   return (
@@ -59,6 +61,12 @@ export default async function BookingDetail({ params, searchParams }: { params: 
                 <input type="hidden" name="bookingId" value={b.id} />
                 <SubmitButton className="btn btn-lime">Accept and get invoice</SubmitButton>
               </ActionForm>
+              {wa.startsWith("https://wa.me/") && (
+                <p className="mt-4 text-sm text-paper/80">
+                  Questions about this price?{" "}
+                  <a href={wa} target="_blank" rel="noopener" className="font-semibold text-lime underline underline-offset-2">Chat with us on WhatsApp</a>
+                </p>
+              )}
             </Card>
           )}
           <Card>

@@ -5,6 +5,7 @@ import { families, findFamily, serviceHref } from "@/config/services";
 import { serviceCopy } from "@/content/services";
 import { getBusiness } from "@/server/business";
 import { businessId } from "@/lib/structured-data";
+import { WhatsApp } from "@/components/ui/icons";
 import { Checklist, CtaBand, Faq, JsonLd, NotchCard, PageHero, Section, siteUrl } from "@/components/site/blocks";
 
 // Known params are prerendered; a refresh after an Admin save may render on request.
@@ -38,6 +39,8 @@ export default async function ServicePage({ params }: { params: Promise<{ family
   const { f, s, c } = r;
   const bookable = b.isBookable(s.slug);
   const cta = bookable ? { href: `/book?service=${s.slug}`, label: "Book this service" } : { href: `/quote?service=${s.slug}`, label: s.regulated ? "Request a licensed referral" : "Request a quote" };
+  const wa = b.whatsappHref(`Hello AUVIRA, I'd like a price for ${s.name.toLowerCase()}.`);
+  const hasWa = wa.startsWith("https://wa.me/");
   const siblings = f.services.filter((x) => x.slug !== s.slug);
   return (
     <>
@@ -59,7 +62,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
         lead={c.lead}
         image={f.image}
         crumbs={[{ href: "/services", label: "Services" }, { href: serviceHref(f.slug), label: f.name }, { href: serviceHref(f.slug, s.slug), label: s.name }]}
-        actions={<><Link href={cta.href} className="btn btn-lime">{cta.label}</Link><Link href="/pricing" className="btn btn-ghost">How pricing works</Link></>}
+        actions={<><Link href={cta.href} className="btn btn-lime">{cta.label}</Link>{hasWa ? <a href={wa} target="_blank" rel="noopener" className="btn btn-ghost"><WhatsApp /> Ask on WhatsApp</a> : <Link href="/pricing" className="btn btn-ghost">How pricing works</Link>}</>}
       />
       <Section id="included" title="What's included" intro={<><strong className="text-ink">Ideal for:</strong> {c.idealFor}</>}>
         <Checklist items={c.includes} />
@@ -92,7 +95,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
           </div>
         </Section>
       )}
-      <CtaBand title={bookable ? "Book in minutes." : "Get a written quote."} text="Price confirmed before you pay. M-Pesa accepted." primary={cta} secondary={{ href: "/contact", label: "Ask a question" }} />
+      <CtaBand title={bookable ? "Book in minutes." : "Get a written quote."} text="Price confirmed before you pay. M-Pesa accepted." primary={cta} secondary={hasWa ? { href: wa, label: "Ask on WhatsApp" } : { href: "/contact", label: "Ask a question" }} />
     </>
   );
 }

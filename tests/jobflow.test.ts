@@ -102,4 +102,45 @@ describe("job flow", () => {
     const keys = await db.select().from(schema.jobMessages).where(inArray(schema.jobMessages.bookingId, [b.id, late.id]));
     expect(keys.length).toBeGreaterThanOrEqual(4);
   });
+
+  it("reminds customers about prices and quotations they have not answered: a nudge, then a last reminder, never twice", async () => {
+    const { db, customer, ops, book, sent } = await setup();
+    const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 3600e3);
+
+    const b = await book(todayNairobi(10));
+    await priceBooking(ops, b.id, 450000, 180000);
+    await runDaily();
+    expect(await sent("booking_price_reminder", b.ref)).toHaveLength(0); // priced just now: too soon
+
+    await db.update(schema.bookings).set({ updatedAt: daysAgo(1.5) }).where(eq(schema.bookings.id, b.id));
+    await runDaily();
+    const first = await sent("booking_price_reminder", b.ref);
+    expect(first.map((n) => n.channel).sort()).toEqual(["email", "in_app", "sms"]);
+    expect(first.find((n) => n.channel === "email")?.body).toContain("KES 4,500");
+    await runDaily();
+    expect(await sent("booking_price_reminder", b.ref)).toHaveLength(3); // not again
+
+    await db.update(schema.bookings).set({ updatedAt: daysAgo(4) }).where(eq(schema.bookings.id, b.id));
+    await runDaily();
+    expect(await sent("booking_price_reminder_last", b.ref)).toHaveLength(3);
+    await runDaily();
+    expect(await sent("booking_price_reminder_last", b.ref)).toHaveLength(3);
+
+    // Accepted bookings are left alone.
+    const done = await book(todayNairobi(12));
+    await priceBooking(ops, done.id, 300000, 0);
+    await acceptBookingPrice(customer, done.id);
+    await db.update(schema.bookings).set({ updatedAt: daysAgo(2) }).where(eq(schema.bookings.id, done.id));
+    await runDaily();
+    expect(await sent("booking_price_reminder", done.ref)).toHaveLength(0);
+
+    // A project quotation unanswered for two days, still valid.
+    const qr = await createQuoteRequest(customer, quoteSchema.parse({ contactName: "Site Lead", contactPhone: "0700000101", contactEmail: "site.lead@example.com", projectType: "Office", area: "Westlands", siteAddress: "Tower D, Westlands", scope: "Post-construction clean of a show flat." }));
+    const q = await sendQuote(ops, qr.id, { amountCents: 1200000, scope: "Show flat", validUntil: todayNairobi(14) });
+    await db.update(schema.quotes).set({ createdAt: daysAgo(3) }).where(eq(schema.quotes.id, q.id));
+    await runDaily();
+    await runDaily();
+    const qs = await sent("quote_reminder", q.number ?? qr.ref);
+    expect(qs.filter((n) => n.channel === "email")).toHaveLength(1);
+  });
 });
