@@ -15,10 +15,12 @@ describe("parseHours", () => {
   });
 });
 
+type Ld = Record<string, unknown> & { openingHoursSpecification: { dayOfWeek: string[] }[]; hasOfferCatalog: { itemListElement: unknown[] } };
+
 describe("localBusinessJsonLd", () => {
   const base = "https://auvira.co.ke";
   it("builds a HouseCleaning business from settings", () => {
-    const j = localBusinessJsonLd({ ...businessDefaults, LEGAL_ENTITY: "Example Ltd", SERVICE_AREAS: ["Nairobi", "None", "Kilimani"] }, base) as Record<string, any>;
+    const j = localBusinessJsonLd({ ...businessDefaults, LEGAL_ENTITY: "Example Ltd", SERVICE_AREAS: ["Nairobi", "None", "Kilimani"] }, base) as unknown as Ld;
     expect(j["@type"]).toBe("HouseCleaning");
     expect(j["@id"]).toBe(`${base}/#business`);
     expect(j.telephone).toBe("+254786111185");
@@ -30,7 +32,7 @@ describe("localBusinessJsonLd", () => {
     expect(JSON.stringify(j)).not.toMatch(/aggregateRating|review/i);
   });
   it("omits unset values instead of publishing blanks", () => {
-    const j = localBusinessJsonLd({ ...businessDefaults, LEGAL_ENTITY: null, SERVICE_AREAS: null, SUPPORT_HOURS: "by appointment" }, base) as Record<string, any>;
+    const j = localBusinessJsonLd({ ...businessDefaults, LEGAL_ENTITY: null, SERVICE_AREAS: null, SUPPORT_HOURS: "by appointment" }, base) as unknown as Ld;
     expect("legalName" in j).toBe(false);
     expect("openingHoursSpecification" in j).toBe(false);
     expect(j.areaServed).toEqual([{ "@type": "City", name: "Nairobi" }]);

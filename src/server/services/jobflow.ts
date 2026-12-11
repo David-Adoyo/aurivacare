@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, gte, inArray, lt, lte, ne } from "drizzle-orm";
 import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
-import { notify, notifyUser } from "../notify";
+import { notifyUser } from "../notify";
 import { emailBase } from "../notify/email";
 import { getBusiness } from "../business";
 import { findService } from "@/config/services";
