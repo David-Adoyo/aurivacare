@@ -61,9 +61,22 @@ const africasTalking: Provider = {
       headers: { apiKey: process.env.AT_API_KEY!, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
       body,
     });
-    return r.ok ? { ok: true } : { ok: false, error: `HTTP ${r.status}` };
+    return atResult(r.status, await r.json().catch(() => null));
   },
 };
+
+type AtRecipient = { status?: string; statusCode?: number; messageId?: string; cost?: string };
+/**
+ * Africa's Talking answers 201 even when the message itself is refused (no airtime, blocked number,
+ * DND), so the per-recipient status decides: 100 processed, 101 sent, 102 queued are success.
+ */
+export function atResult(httpStatus: number, json: unknown): { ok: boolean; ref?: string; error?: string } {
+  const data = (json as { SMSMessageData?: { Message?: string; Recipients?: AtRecipient[] } } | null)?.SMSMessageData;
+  const rec = data?.Recipients?.[0];
+  if (httpStatus >= 300 || !rec) return { ok: false, error: data?.Message || `HTTP ${httpStatus}` };
+  if (rec.statusCode != null && [100, 101, 102].includes(rec.statusCode)) return { ok: true, ref: rec.messageId };
+  return { ok: false, error: `${rec.status ?? "Failed"}${rec.statusCode != null ? ` (${rec.statusCode})` : ""}` };
+}
 
 function providerFor(channel: Channel): Provider | null {
   // EMAIL_SENDING=paused keeps email simulated (e.g. until the sending domain is verified in Resend).
