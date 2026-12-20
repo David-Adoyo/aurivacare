@@ -4,7 +4,7 @@ import { getDb, schema } from "../db";
 import { audit, recordStatus, type Actor } from "../audit";
 import { reference } from "../crypto";
 import { notify, notifyUser, notifyAccount } from "../notify";
-import { paymentProvider, type StatusResult } from "../payments/provider";
+import { paymentProvider, type StatusResult, PaymentsUnavailable } from "../payments/provider";
 import { rateLimit } from "../ratelimit";
 import { inBackground, sendInvoiceEmail, sendReceiptEmail } from "../billing-mail";
 import { BOOKING_TRANSITIONS, type BookingStatus } from "@/lib/states";
@@ -515,7 +515,13 @@ export async function initiatePayment(user: Owner, invoiceId: string, phone: str
   if (open && Date.now() - open.createdAt.getTime() < 2 * 60e3)
     throw new DomainError("A payment request is already waiting on your phone. Approve it, or try again in two minutes.", "pending");
 
-  const provider = paymentProvider();
+  let provider: ReturnType<typeof paymentProvider>;
+  try {
+    provider = paymentProvider();
+  } catch (e) {
+    if (e instanceof PaymentsUnavailable) throw new DomainError(e.message);
+    throw e;
+  }
   const r = await provider.initiate({ amountKes: cents / 100, phone, accountRef: inv.number.replace(/-/g, "").slice(-12), description: "AUVIRA" });
   if (!r.ok) {
     await audit(user, "payment_initiate_failed", "invoice", inv.id, { error: r.error });

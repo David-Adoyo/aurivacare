@@ -195,7 +195,7 @@ export async function checkPayment(_: ActionState, fd: FormData): Promise<Action
 
 /** Sandbox only: play the customer's phone. Produces a Daraja-shaped callback through the real handler. */
 export async function simulatePhone(_: ActionState, fd: FormData): Promise<ActionState> {
-  if (process.env.APP_ENV === "production") throw new DomainError("Not available.");
+  if (process.env.APP_ENV === "production" || process.env.VERCEL_ENV === "production") throw new DomainError("Not available.");
   const u = await requireUser();
   const db = await getDb();
   const [p] = await db.select().from(schema.payments).where(and(eq(schema.payments.id, str(fd, "paymentId")), eq(schema.payments.customerId, u.id)));

@@ -144,3 +144,17 @@ describe("quotes", () => {
     expect(Number(inv2!.number.slice(-5))).toBe(n1 + 1);
   });
 });
+
+describe("live site without M-Pesa keys", () => {
+  it("refuses payments instead of falling back to the simulator", async () => {
+    const { paymentProvider } = await import("@/server/payments/provider");
+    const prev = process.env.VERCEL_ENV;
+    process.env.VERCEL_ENV = "production";
+    try {
+      expect(() => paymentProvider()).toThrow(/temporarily unavailable/);
+    } finally {
+      if (prev === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = prev;
+    }
+  });
+});

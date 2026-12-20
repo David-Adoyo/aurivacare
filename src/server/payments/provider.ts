@@ -103,8 +103,16 @@ class Simulator implements PaymentProvider {
   }
 }
 
+/** M-Pesa is not configured on the live site. */
+export class PaymentsUnavailable extends Error {
+  constructor() {
+    super("M-Pesa payments are temporarily unavailable. Please try again later or contact us.");
+  }
+}
+
 export function paymentProvider(): PaymentProvider {
   if (env("MPESA_CONSUMER_KEY") && env("MPESA_CONSUMER_SECRET") && env("MPESA_PASSKEY")) return new Daraja();
-  if (env("APP_ENV") === "production") throw new Error("M-Pesa credentials are required in production.");
+  // The live site never falls back to the simulator: a customer could "approve" a payment that never happened.
+  if (env("APP_ENV") === "production" || env("VERCEL_ENV") === "production") throw new PaymentsUnavailable();
   return new Simulator();
 }
