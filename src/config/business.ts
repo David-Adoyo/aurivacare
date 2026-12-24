@@ -164,7 +164,7 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
   {
     group: "Booking",
     fields: [
-      { key: "SERVICES_OFF", label: "Services on the website", kind: "families", hint: "Untick a service to take it off the website: menus, service pages, pricing, location pages and the booking and quote forms. Tick it again to bring it back. Existing bookings are not affected." },
+      { key: "SERVICES_OFF", label: "Services on the website", kind: "families", hint: "Switch off a whole family, or single services within it, to take them off the website: menus, service pages, pricing, location pages and the booking and quote forms. Switch them on again to bring them back. Existing bookings are not affected." },
       { key: "LAUNCH_SERVICES", label: "Instant booking", kind: "services", hint: "Ticked services can be booked and paid online. Everything else goes to the quote form." },
       { key: "LEAD_TIME_DAYS", label: "Minimum notice (days)", kind: "number", hint: "How many days ahead the earliest booking date is." },
       { key: "CONFIRM_SLA", label: "Confirmation promise", kind: "text", placeholder: "We confirm within 2 working hours" },
@@ -226,10 +226,10 @@ export function makeBusiness(v: BusinessValues) {
   const off = new Set(Array.isArray(v.SERVICES_OFF) ? v.SERVICES_OFF : []);
   /** A service family is on unless staff switched it off. */
   const familyOn = (familySlug: string): boolean => !off.has(familySlug);
-  /** A service is on when its family is on. Unknown slugs are off. */
+  /** A service is on when it and its family are both on. Unknown slugs are off. */
   const serviceOn = (serviceSlug: string): boolean => {
     const found = findService(serviceSlug);
-    return !!found && familyOn(found.family.slug);
+    return !!found && familyOn(found.family.slug) && !off.has(serviceSlug);
   };
   const isBookable = (serviceSlug: string): boolean => {
     const launch = v.LAUNCH_SERVICES;
@@ -270,9 +270,19 @@ export function makeBusiness(v: BusinessValues) {
     },
     familyOn,
     serviceOn,
-    /** Service families that are switched on, in catalogue order. */
+    /** Families shown on the site, each with only its switched-on services. A family with none on is hidden. */
     liveFamilies(): ServiceFamily[] {
-      return families.filter((f) => familyOn(f.slug));
+      return families
+        .filter((f) => familyOn(f.slug))
+        .map((f) => ({ ...f, services: f.services.filter((s) => !off.has(s.slug)) }))
+        .filter((f) => f.services.length > 0);
+    },
+    /** The live family with this slug (switched-on services only), or null if it is hidden. */
+    liveFamily(slug: string): ServiceFamily | null {
+      const f = families.find((x) => x.slug === slug);
+      if (!f || !familyOn(f.slug)) return null;
+      const services = f.services.filter((s) => !off.has(s.slug));
+      return services.length ? { ...f, services } : null;
     },
     isBookable,
     bookableSlugs(): string[] {

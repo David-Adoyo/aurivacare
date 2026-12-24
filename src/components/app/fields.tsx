@@ -102,3 +102,34 @@ export function Toggle({ name, label, defaultChecked, hint }: { name: string; la
     </div>
   );
 }
+
+/** On/off switches for service families and the services in each (Admin → Settings). Ticked = on. */
+export function ServiceSwitches({ name, label, hint, groups }: { name: string; label: string; hint?: string; groups: { value: string; label: string; on: boolean; items: { value: string; label: string; on: boolean }[] }[] }) {
+  const pill =
+    "inline-flex min-h-10 items-center rounded-full border border-line bg-paper px-3.5 text-sm font-medium transition-colors peer-checked:border-navy peer-checked:bg-navy peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy hover:border-ink/40";
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
+      {hint && <p className="mb-3 text-xs text-ink-soft">{hint}</p>}
+      <div className="grid gap-3">
+        {groups.map((g) => (
+          <div key={g.value} className="rounded-[14px] border border-line p-3">
+            <label className="relative inline-flex cursor-pointer">
+              <input type="checkbox" name={name} value={g.value} defaultChecked={g.on} aria-label={`${g.label} (whole family)`} className="peer absolute inset-0 opacity-0" />
+              <span className={`${pill} font-semibold`}>{g.label}</span>
+            </label>
+            <div className="mt-2 flex flex-wrap gap-1.5 pl-3">
+              {g.items.map((it) => (
+                <label key={it.value} className="relative cursor-pointer">
+                  <input type="checkbox" name={name} value={it.value} defaultChecked={it.on} className="peer absolute inset-0 opacity-0" />
+                  <span className={`${pill} min-h-9 text-[0.8rem]`}>{it.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-ink-soft">Dark = on. A service only shows when its family is on too.</p>
+    </fieldset>
+  );
+}

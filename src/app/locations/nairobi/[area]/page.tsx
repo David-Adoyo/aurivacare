@@ -29,7 +29,7 @@ export default async function NeighbourhoodPage({ params }: { params: Promise<{ 
   const jobs = n.jobs
     .map((j) => {
       const found = findService(j.slug);
-      if (!found || !b.familyOn(found.family.slug)) return null;
+      if (!found || !b.serviceOn(j.slug)) return null;
       const href = serviceHref(found.family.slug, found.service.slug);
       const bookable = b.isBookable(j.slug);
       const p = bookable ? priceJob(cfg, { serviceSlug: j.slug, area: n.area, bedrooms: j.bedrooms, bathrooms: j.bathrooms, sizeSqm: j.sizeSqm, seats: j.seats }) : null;

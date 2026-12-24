@@ -14,7 +14,7 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   const user = await getSession();
   const b = await getBusiness();
   const found = findService(sp.service);
-  const svc = found && b.familyOn(found.family.slug) ? found : null;
+  const svc = found && b.serviceOn(found.service.slug) ? found : null;
   const services = b.liveFamilies().flatMap((f) => f.services.map((s) => ({ value: s.slug, label: `${s.name} · ${f.name}` })));
   return (
     <section className="px-[var(--gutter)] pb-20 pt-[calc(64px+var(--gutter))]">

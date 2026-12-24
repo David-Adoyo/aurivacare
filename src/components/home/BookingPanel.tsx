@@ -14,11 +14,12 @@ const popularSlugs = new Set(popular.map((p) => p.slug));
 
 function matchServices(q: string, off: string[]): Option[] {
   const t = q.trim().toLowerCase();
-  if (!t) return serviceOptions.filter((o) => popularSlugs.has(o.value) && !off.includes(o.family ?? ""));
+  if (!t) return serviceOptions.filter((o) => popularSlugs.has(o.value) && !off.includes(o.family ?? "") && !off.includes(o.value));
   const scored: [number, Option][] = [];
   for (const f of families) {
     if (off.includes(f.slug)) continue;
     for (const s of f.services) {
+      if (off.includes(s.slug)) continue;
       const hay = [s.name, f.name, ...(s.keywords ?? [])].map((x) => x.toLowerCase());
       let score = 0;
       if (s.name.toLowerCase().startsWith(t)) score = 3;

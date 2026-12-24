@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PromiseDisclaimer } from "@/components/site/PromiseDisclaimer";
 import Link from "next/link";
-import { families, popular, serviceHref } from "@/config/services";
+import { families, popular, serviceHref, findFamily } from "@/config/services";
 import { getBusiness } from "@/server/business";
 import { isProduction } from "@/config/business";
 import { BookingPanel } from "@/components/home/BookingPanel";
@@ -83,7 +83,7 @@ async function Hero() {
           </div>
 
           <div className="lg:col-span-5 lg:col-start-8 lg:self-center">
-            <BookingPanel bookable={b.bookableSlugs()} areas={b.areas()} leadDays={b.leadDays()} preview={!isProduction} off={families.filter((f) => !b.familyOn(f.slug)).map((f) => f.slug)} />
+            <BookingPanel bookable={b.bookableSlugs()} areas={b.areas()} leadDays={b.leadDays()} preview={!isProduction} off={families.flatMap((f) => [f.slug, ...f.services.map((x) => x.slug)]).filter((slug) => (findFamily(slug) ? !b.familyOn(slug) : !b.serviceOn(slug)))} />
           </div>
         </div>
 
@@ -223,7 +223,7 @@ async function Services() {
       <div className={`${inner} mt-12`} data-reveal>
         <p className="label text-ink-soft">Popular right now</p>
         <ul className="mt-4 flex flex-wrap gap-2">
-          {popular.filter((p) => b.familyOn(p.family)).map((p) => (
+          {popular.filter((p) => b.serviceOn(p.slug)).map((p) => (
             <li key={p.slug}>
               <Link href={serviceHref(p.family, p.slug)} className="group flex min-h-12 items-center gap-3 rounded-full bg-paper py-1.5 pl-1.5 pr-5 text-[0.9rem] font-medium ring-1 ring-line transition hover:ring-ink">
                 <span aria-hidden className="grid size-9 place-items-center rounded-full bg-mist transition-colors group-hover:bg-lime">

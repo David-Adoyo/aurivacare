@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ family: s
 export default async function FamilyPage({ params }: { params: Promise<{ family: string }> }) {
   const b = await getBusiness();
   const { family } = await params;
-  const f = findFamily(family);
+  const f = b.liveFamily(family);
   const c = familyCopy[family];
   if (!f || !c || !b.familyOn(f.slug)) notFound();
   const anyBookable = f.services.some((s) => b.isBookable(s.slug));

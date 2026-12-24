@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { families, serviceHref } from "@/config/services";
+import { serviceHref, type ServiceFamily } from "@/config/services";
 import { logout } from "@/server/actions/auth";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { ArrowRight, ArrowUpRight, Chevron, Close, Menu, Phone, WhatsApp } from "@/components/ui/icons";
@@ -45,8 +45,7 @@ function useMe(pathname: string): Me {
   return me;
 }
 
-export function Header({ whatsapp, phone, live }: { whatsapp: string; phone: string; live: string[] }) {
-  const shown = families.filter((f) => live.includes(f.slug));
+export function Header({ whatsapp, phone, fams: shown }: { whatsapp: string; phone: string; fams: ServiceFamily[] }) {
   const pathname = usePathname();
   const me = useMe(pathname);
   const overlay = pathname === "/";
@@ -233,7 +232,7 @@ export function Header({ whatsapp, phone, live }: { whatsapp: string; phone: str
   );
 }
 
-function MegaMenu({ fams }: { fams: typeof families }) {
+function MegaMenu({ fams }: { fams: ServiceFamily[] }) {
   return (
     <div
       id="mega-menu"
@@ -278,7 +277,7 @@ function MegaMenu({ fams }: { fams: typeof families }) {
   );
 }
 
-function MobileSheet({ onClose, whatsapp, phone, me, fams }: { onClose: () => void; whatsapp: string; phone: string; me: Me; fams: typeof families }) {
+function MobileSheet({ onClose, whatsapp, phone, me, fams }: { onClose: () => void; whatsapp: string; phone: string; me: Me; fams: ServiceFamily[] }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => closeRef.current?.focus(), []);
   return (

@@ -24,4 +24,22 @@ describe("service families switched on and off", () => {
   it("treats unknown services as off", () => {
     expect(makeBusiness({ ...businessDefaults }).serviceOn("not-a-service")).toBe(false);
   });
+
+  it("switches off a single service while the rest of its family stays on", () => {
+    const b = makeBusiness({ ...businessDefaults, SERVICES_OFF: ["laundry-and-ironing"], LAUNCH_SERVICES: ["deep-cleaning"] });
+    expect(b.serviceOn("laundry-and-ironing")).toBe(false);
+    expect(b.serviceOn("deep-cleaning")).toBe(true);
+    expect(b.isBookable("deep-cleaning")).toBe(true);
+    const res = b.liveFamily("residential-cleaning");
+    expect(res?.services.map((s) => s.slug)).not.toContain("laundry-and-ironing");
+    expect(res?.services.map((s) => s.slug)).toContain("deep-cleaning");
+  });
+
+  it("hides a family when every service in it is switched off", () => {
+    const fam = families.find((f) => f.slug === "debris-clearance")!;
+    const b = makeBusiness({ ...businessDefaults, SERVICES_OFF: fam.services.map((s) => s.slug) });
+    expect(b.familyOn("debris-clearance")).toBe(true);
+    expect(b.liveFamily("debris-clearance")).toBeNull();
+    expect(b.liveFamilies().some((f) => f.slug === "debris-clearance")).toBe(false);
+  });
 });

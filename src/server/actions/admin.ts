@@ -398,9 +398,9 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
     const raw = str(fd, f.key);
     let v: TokenValue = raw ? raw.slice(0, f.kind === "textarea" ? 2000 : 200) : null;
     if (f.kind === "families") {
-      // The form ticks the families that are ON; store the ones switched OFF.
+      // The form ticks the families and services that are ON; store the ones switched OFF.
       const on = new Set(fd.getAll(f.key).map(String));
-      v = families.map((fam) => fam.slug).filter((slug) => !on.has(slug));
+      v = families.flatMap((fam) => [fam.slug, ...fam.services.map((s) => s.slug)]).filter((slug) => !on.has(slug));
     } else if (f.kind === "services") {
       v = fd.getAll(f.key).map(String).filter((slug) => {
         const s = findService(slug)?.service;

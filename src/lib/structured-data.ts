@@ -1,5 +1,4 @@
-import { families } from "@/config/services";
-import type { BusinessValues } from "@/config/business";
+import { makeBusiness, type BusinessValues } from "@/config/business";
 
 /** One stable id, so service, article and page schemas can point at the same business. */
 export const businessId = (base: string) => `${base}/#business`;
@@ -80,7 +79,7 @@ export function localBusinessJsonLd(v: BusinessValues, base: string) {
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Cleaning and property care services",
-      itemListElement: families.filter((f) => !(Array.isArray(v.SERVICES_OFF) && v.SERVICES_OFF.includes(f.slug))).map((f) => ({
+      itemListElement: makeBusiness(v).liveFamilies().map((f) => ({
         "@type": "OfferCatalog",
         name: f.name,
         itemListElement: f.services.map((svc) => ({
