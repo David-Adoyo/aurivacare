@@ -1,3 +1,4 @@
+import { CHAIRMAN_SIGNATURE } from "@/assets/chairman-signature";
 import Link from "next/link";
 import { Mark } from "@/components/ui/Wordmark";
 import { isProduction, type Business } from "@/config/business";
@@ -97,12 +98,20 @@ export function DocSheet({ b, docLabel, reference, children, tradingName = false
 /** Signature block used on quotations and letters. */
 export function Signature({ b, label = "For and on behalf of", right }: { b: Business; label?: string; right?: React.ReactNode }) {
   const c = companyLines(b);
+  const signatory = b.str("SIGNATORY_NAME");
+  const signed = signatory?.trim().toLowerCase() === CHAIRMAN_SIGNATURE.name.toLowerCase();
   return (
     <div className="mt-[7mm] grid grid-cols-2 gap-[12mm] break-inside-avoid text-[9.5pt]">
       <div>
         <p className="text-ink-soft">{label} {c.name}</p>
-        <div className="mt-[11mm] border-b border-ink/60" />
-        <p className="mt-1.5 font-semibold">{b.str("SIGNATORY_NAME") ?? "Authorised signatory"}</p>
+        {signed ? (
+          // eslint-disable-next-line @next/next/no-img-element -- inline data image, printed as-is
+          <img src={CHAIRMAN_SIGNATURE.src} alt={`Signature of ${signatory}`} width={CHAIRMAN_SIGNATURE.width} height={CHAIRMAN_SIGNATURE.height} className="-mb-[2mm] mt-[1mm] h-[14mm] w-auto" />
+        ) : (
+          <div className="mt-[11mm]" />
+        )}
+        <div className="border-b border-ink/60" />
+        <p className="mt-1.5 font-semibold">{signatory ?? "Authorised signatory"}</p>
         {b.str("SIGNATORY_TITLE") && <p className="text-ink-soft">{b.str("SIGNATORY_TITLE")}</p>}
       </div>
       {right}
