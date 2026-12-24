@@ -5,18 +5,19 @@ import { useId, useMemo, useRef, useState } from "react";
 import { families, kenyaAreas, popular, propertyTypes } from "@/config/services";
 import { ArrowRight, Calendar, Home, Pin, Search } from "@/components/ui/icons";
 
-type Option = { value: string; label: string; group?: string; quoteOnly?: boolean };
+type Option = { value: string; label: string; group?: string; quoteOnly?: boolean; family?: string };
 
 const serviceOptions: Option[] = families.flatMap((f) =>
-  f.services.map((s) => ({ value: s.slug, label: s.name, group: f.name, quoteOnly: s.quoteOnly })),
+  f.services.map((s) => ({ value: s.slug, label: s.name, group: f.name, quoteOnly: s.quoteOnly, family: f.slug })),
 );
 const popularSlugs = new Set(popular.map((p) => p.slug));
 
-function matchServices(q: string): Option[] {
+function matchServices(q: string, off: string[]): Option[] {
   const t = q.trim().toLowerCase();
-  if (!t) return serviceOptions.filter((o) => popularSlugs.has(o.value));
+  if (!t) return serviceOptions.filter((o) => popularSlugs.has(o.value) && !off.includes(o.family ?? ""));
   const scored: [number, Option][] = [];
   for (const f of families) {
+    if (off.includes(f.slug)) continue;
     for (const s of f.services) {
       const hay = [s.name, f.name, ...(s.keywords ?? [])].map((x) => x.toLowerCase());
       let score = 0;
@@ -35,7 +36,7 @@ function matchAreas(q: string): Option[] {
   return list.slice(0, 7).map((a) => ({ value: a, label: a }));
 }
 
-export function BookingPanel({ bookable, areas, leadDays, preview }: { bookable: string[]; areas: string[]; leadDays: number; preview: boolean }) {
+export function BookingPanel({ bookable, areas, leadDays, preview, off = [] }: { bookable: string[]; areas: string[]; leadDays: number; preview: boolean; off?: string[] }) {
   const [service, setService] = useState<Option | null>(null);
   const [serviceText, setServiceText] = useState("");
   const [area, setArea] = useState("");
@@ -84,7 +85,7 @@ export function BookingPanel({ bookable, areas, leadDays, preview }: { bookable:
             setService(o);
             setServiceText(o.label);
           }}
-          getOptions={matchServices}
+          getOptions={(q: string) => matchServices(q, off)}
           emptyHint="No exact match. We'll still take it: describe it and continue."
           headerHint={serviceText ? undefined : "Popular"}
         />

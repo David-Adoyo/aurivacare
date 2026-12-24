@@ -83,7 +83,7 @@ async function Hero() {
           </div>
 
           <div className="lg:col-span-5 lg:col-start-8 lg:self-center">
-            <BookingPanel bookable={b.bookableSlugs()} areas={b.areas()} leadDays={b.leadDays()} preview={!isProduction} />
+            <BookingPanel bookable={b.bookableSlugs()} areas={b.areas()} leadDays={b.leadDays()} preview={!isProduction} off={families.filter((f) => !b.familyOn(f.slug)).map((f) => f.slug)} />
           </div>
         </div>
 
@@ -172,7 +172,8 @@ async function Hero() {
 
 /* ───────────────────────── 2 · Explore our services ───────────────────────── */
 
-function Services() {
+async function Services() {
+  const b = await getBusiness();
   return (
     <section aria-labelledby="services-title" className="pt-24 lg:pt-40">
       <Intro id="services-title" title="Every kind of clean, handled properly.">
@@ -184,14 +185,14 @@ function Services() {
 
       <div className={`${panel} mt-12 lg:mt-16 lg:px-[var(--gutter)]`}>
         <ul className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-[var(--gutter)] pb-2 md:grid md:grid-cols-2 md:overflow-visible md:px-[var(--gutter)] lg:grid-cols-4 lg:px-0">
-          {families.map((f, i) => (
+          {b.liveFamilies().map((f, i, all) => (
             <li key={f.slug} className="w-[78%] shrink-0 snap-start sm:w-[46%] md:w-auto" data-reveal style={{ transitionDelay: `${(i % 4) * 70}ms` }}>
               <Link href={serviceHref(f.slug)} className="group relative flex h-full flex-col rounded-[28px] rounded-br-none bg-mist p-3 transition-colors hover:bg-sage-soft">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[20px]">
                   <PhotoSlot slot={f.image} sizes="(min-width:1024px) 25vw, (min-width:768px) 50vw, 80vw" className="transition-transform duration-700 group-hover:scale-[1.03]" labelClassName="left-3 bottom-3" />
                 </div>
                 <div className="flex flex-1 flex-col px-3 pb-20 pt-5">
-                  <span className="label text-ink-soft">{String(i + 1).padStart(2, "0")} / 08</span>
+                  <span className="label text-ink-soft">{String(i + 1).padStart(2, "0")} / {String(all.length).padStart(2, "0")}</span>
                   <h3 className="display h3 mt-3">{f.name}</h3>
                   <p className="mt-2 max-w-[30ch] text-[0.9rem] leading-snug text-ink-soft">{f.short}</p>
                 </div>
@@ -215,14 +216,14 @@ function Services() {
           </li>
         </ul>
         <p className="mt-3 flex items-center gap-2 px-[var(--gutter)] text-[0.78rem] text-ink-soft md:hidden" aria-hidden>
-          <span className="h-px w-8 bg-ink-soft/50" /> Swipe to see all eight
+          <span className="h-px w-8 bg-ink-soft/50" /> Swipe to see them all
         </p>
       </div>
 
       <div className={`${inner} mt-12`} data-reveal>
         <p className="label text-ink-soft">Popular right now</p>
         <ul className="mt-4 flex flex-wrap gap-2">
-          {popular.map((p) => (
+          {popular.filter((p) => b.familyOn(p.family)).map((p) => (
             <li key={p.slug}>
               <Link href={serviceHref(p.family, p.slug)} className="group flex min-h-12 items-center gap-3 rounded-full bg-paper py-1.5 pl-1.5 pr-5 text-[0.9rem] font-medium ring-1 ring-line transition hover:ring-ink">
                 <span aria-hidden className="grid size-9 place-items-center rounded-full bg-mist transition-colors group-hover:bg-lime">

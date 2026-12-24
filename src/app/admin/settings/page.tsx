@@ -53,6 +53,8 @@ export default async function AdminSettings() {
               {g.fields.map((f) => {
                 const hint = f.hint;
                 const note = REQUIRED_TOKENS.includes(f.key) ? "needed for launch" : undefined;
+                if (f.kind === "families")
+                  return <Checks key={f.key} name={f.key} label={f.label} hint={hint} options={families.map((x) => ({ value: x.slug, label: x.name }))} defaultValues={b.liveFamilies().map((x) => x.slug)} className="sm:col-span-2" />;
                 if (f.kind === "services")
                   return <Checks key={f.key} name={f.key} label={f.label} hint={hint} options={launchOptions} defaultValues={Array.isArray(b.values.LAUNCH_SERVICES) ? b.values.LAUNCH_SERVICES : []} className="sm:col-span-2" />;
                 if (f.kind === "select")

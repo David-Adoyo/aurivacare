@@ -38,7 +38,7 @@ export default async function ServicePage({ params }: { params: Promise<{ family
   const b = await getBusiness();
   const { family, service } = await params;
   const r = lookup(family, service);
-  if (!r) notFound();
+  if (!r || !b.familyOn(r.f.slug)) notFound();
   const { f, s, c } = r;
   const bookable = b.isBookable(s.slug);
   const from = bookable ? fromPrice(await getPricing(), s.slug) : null;

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { QuoteForm } from "./QuoteForm";
-import { families, findService } from "@/config/services";
+import { findService } from "@/config/services";
 import { getSession } from "@/server/auth/session";
+import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = { title: "Request a quote", robots: { index: false } };
 export const instant = false;
@@ -11,8 +12,10 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   await connection();
   const sp = await searchParams;
   const user = await getSession();
-  const svc = findService(sp.service);
-  const services = families.flatMap((f) => f.services.map((s) => ({ value: s.slug, label: `${s.name} · ${f.name}` })));
+  const b = await getBusiness();
+  const found = findService(sp.service);
+  const svc = found && b.familyOn(found.family.slug) ? found : null;
+  const services = b.liveFamilies().flatMap((f) => f.services.map((s) => ({ value: s.slug, label: `${s.name} · ${f.name}` })));
   return (
     <section className="px-[var(--gutter)] pb-20 pt-[calc(64px+var(--gutter))]">
       <div className="mx-auto max-w-[1180px]">

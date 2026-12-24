@@ -50,6 +50,7 @@ export async function submitBooking(_: ActionState, fd: FormData): Promise<Actio
   try {
     const input = bookingSchema.parse(formToObject(fd, ["addons"]));
     const biz = await getBusiness();
+    if (!biz.serviceOn(input.serviceSlug)) return { ok: false, message: "This service is not available right now. Please choose another service or contact us." };
     if (!biz.isBookable(input.serviceSlug)) return { ok: false, message: "This service needs a quote. We have kept your details: continue on the quote form.", data: { quote: true } };
     const lead = biz.leadDays();
     if (input.date && input.date < todayNairobi(lead)) return { ok: false, errors: { date: "Choose a later date." } };
@@ -69,6 +70,7 @@ export async function submitQuote(_: ActionState, fd: FormData): Promise<ActionS
   let id: string;
   try {
     const input = quoteSchema.parse(formToObject(fd, ["requirements"]));
+    if (input.serviceSlug && !(await getBusiness()).serviceOn(input.serviceSlug)) return { ok: false, message: "This service is not available right now. Please choose another service or contact us." };
     const u = await verifiedUser(fd, input.contactPhone, "customer", input.contactName);
     if ("state" in u) return u.state;
     const rl = await rateLimit(`quote:${u.id}`, 10, 3600);

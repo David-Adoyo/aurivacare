@@ -17,7 +17,7 @@ import type { ActionState } from "@/lib/action";
 import { fail, str } from "./util";
 import { BUSINESS_TAG } from "../business";
 import { BUSINESS_FIELDS, type TokenValue } from "@/config/business";
-import { findService } from "@/config/services";
+import { findService, families } from "@/config/services";
 import { findLetterTemplate } from "@/content/letters";
 import { billContractMonth, offerContract, scheduleVisits, setContractStatus } from "../services/contracts";
 import { canUseLetters } from "../letters";
@@ -397,7 +397,11 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
   for (const f of BUSINESS_FIELDS.flatMap((g) => g.fields)) {
     const raw = str(fd, f.key);
     let v: TokenValue = raw ? raw.slice(0, f.kind === "textarea" ? 2000 : 200) : null;
-    if (f.kind === "services") {
+    if (f.kind === "families") {
+      // The form ticks the families that are ON; store the ones switched OFF.
+      const on = new Set(fd.getAll(f.key).map(String));
+      v = families.map((fam) => fam.slug).filter((slug) => !on.has(slug));
+    } else if (f.kind === "services") {
       v = fd.getAll(f.key).map(String).filter((slug) => {
         const s = findService(slug)?.service;
         return !!s && !s.quoteOnly && !s.regulated;

@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-GB" className={`${interTight.variable} ${manrope.variable} antialiased`}>
       <body className="min-h-screen">
-        <Header whatsapp={b.whatsappHref()} phone={b.phoneHref()} />
+        <Header whatsapp={b.whatsappHref()} phone={b.phoneHref()} live={b.liveFamilies().map((f) => f.slug)} />
         <main id="main">{children}</main>
         <Footer />
         <StickyBar whatsapp={b.whatsappHref()} />

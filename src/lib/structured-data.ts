@@ -80,7 +80,7 @@ export function localBusinessJsonLd(v: BusinessValues, base: string) {
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Cleaning and property care services",
-      itemListElement: families.map((f) => ({
+      itemListElement: families.filter((f) => !(Array.isArray(v.SERVICES_OFF) && v.SERVICES_OFF.includes(f.slug))).map((f) => ({
         "@type": "OfferCatalog",
         name: f.name,
         itemListElement: f.services.map((svc) => ({

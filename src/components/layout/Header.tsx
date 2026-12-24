@@ -45,7 +45,8 @@ function useMe(pathname: string): Me {
   return me;
 }
 
-export function Header({ whatsapp, phone }: { whatsapp: string; phone: string }) {
+export function Header({ whatsapp, phone, live }: { whatsapp: string; phone: string; live: string[] }) {
+  const shown = families.filter((f) => live.includes(f.slug));
   const pathname = usePathname();
   const me = useMe(pathname);
   const overlay = pathname === "/";
@@ -130,7 +131,7 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
               >
                 Services <Chevron width={16} height={16} className={`transition-transform ${mega ? "rotate-180" : ""}`} />
               </button>
-              {mega && <MegaMenu />}
+              {mega && <MegaMenu fams={shown} />}
             </div>
             {nav.map((n) => (
               <Link
@@ -227,18 +228,18 @@ export function Header({ whatsapp, phone }: { whatsapp: string; phone: string })
         </div>
       </header>
 
-      {sheet && <MobileSheet onClose={() => setSheet(false)} whatsapp={whatsapp} phone={phone} me={me} />}
+      {sheet && <MobileSheet onClose={() => setSheet(false)} whatsapp={whatsapp} phone={phone} me={me} fams={shown} />}
     </>
   );
 }
 
-function MegaMenu() {
+function MegaMenu({ fams }: { fams: typeof families }) {
   return (
     <div
       id="mega-menu"
       className="absolute left-1/2 top-[calc(100%+10px)] grid w-[min(1040px,100%)] -translate-x-1/2 whitespace-normal grid-cols-[1fr_1fr_280px] gap-2 rounded-[28px] bg-paper p-3 text-ink shadow-[var(--shadow-lift)] ring-1 ring-line"
     >
-      {[families.slice(0, 4), families.slice(4)].map((col, i) => (
+      {[fams.slice(0, Math.ceil(fams.length / 2)), fams.slice(Math.ceil(fams.length / 2))].map((col, i) => (
         <div key={i} className="grid gap-1 p-3">
           {col.map((f) => (
             <div key={f.slug} className="rounded-[14px] p-3 transition-colors hover:bg-mist">
@@ -277,7 +278,7 @@ function MegaMenu() {
   );
 }
 
-function MobileSheet({ onClose, whatsapp, phone, me }: { onClose: () => void; whatsapp: string; phone: string; me: Me }) {
+function MobileSheet({ onClose, whatsapp, phone, me, fams }: { onClose: () => void; whatsapp: string; phone: string; me: Me; fams: typeof families }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => closeRef.current?.focus(), []);
   return (
@@ -296,7 +297,7 @@ function MobileSheet({ onClose, whatsapp, phone, me }: { onClose: () => void; wh
             Services <Chevron className="transition-transform group-open:rotate-180" />
           </summary>
           <div className="grid gap-1 pb-4">
-            {families.map((f) => (
+            {fams.map((f) => (
               <Link key={f.slug} href={serviceHref(f.slug)} onClick={onClose} className="flex min-h-11 items-center justify-between rounded-[14px] px-3 text-[0.95rem] font-medium hover:bg-mist">
                 {f.name} <ArrowRight width={16} height={16} className="opacity-40" />
               </Link>

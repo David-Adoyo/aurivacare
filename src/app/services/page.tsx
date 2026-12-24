@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { families, serviceHref } from "@/config/services";
+import { serviceHref } from "@/config/services";
 import { CtaBand, NotchCard, PageHero, Section } from "@/components/site/blocks";
+import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = {
   title: "Cleaning services in Nairobi",
@@ -9,13 +10,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/services" },
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const families = (await getBusiness()).liveFamilies();
   return (
     <>
       <PageHero
         eyebrow="Services"
         title="Every kind of clean, handled properly."
-        lead="Eight service families, one standard. Book home and short-let cleans online, or request a quote for commercial, construction and specialist work."
+        lead="Every service family, one standard. Book home and short-let cleans online, or request a quote for commercial, construction and specialist work."
         crumbs={[{ href: "/services", label: "Services" }]}
         image="ecosystem"
         actions={<><Link href="/book" className="btn btn-lime">Book a clean</Link><Link href="/quote" className="btn btn-ghost">Request a quote</Link></>}

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { getBusiness } from "@/server/business";
 import Link from "next/link";
 import { CtaBand, Faq, NotchCard, PageHero, Section, Checklist } from "@/components/site/blocks";
-import { families, serviceHref } from "@/config/services";
+import { serviceHref } from "@/config/services";
 
 export const metadata: Metadata = {
   title: "Cleaning for businesses and property managers",
@@ -9,8 +10,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/business" },
 };
 
-export default function Business() {
-  const b2b = families.filter((f) => ["commercial-cleaning", "construction-cleaning", "debris-clearance", "exterior-window-cleaning", "hospitality-property-care", "specialist-cleaning"].includes(f.slug));
+export default async function Business() {
+  const b = await getBusiness();
+  const b2b = b.liveFamilies().filter((f) => ["commercial-cleaning", "construction-cleaning", "debris-clearance", "exterior-window-cleaning", "hospitality-property-care", "specialist-cleaning"].includes(f.slug));
   return (
     <>
       <PageHero eyebrow="For business" title="One partner for every space you manage." lead="Offices, estates, sites and short-let portfolios: written scopes, supervised teams, evidence of every job and invoices your finance team can file." image="business" crumbs={[{ href: "/business", label: "For business" }]} actions={<><Link href="/quote" className="btn btn-lime">Request a quote</Link><Link href="/contact?topic=Quote" className="btn btn-ghost">Talk to us</Link></>} />

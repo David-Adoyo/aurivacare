@@ -29,7 +29,7 @@ export default async function FamilyPage({ params }: { params: Promise<{ family:
   const { family } = await params;
   const f = findFamily(family);
   const c = familyCopy[family];
-  if (!f || !c) notFound();
+  if (!f || !c || !b.familyOn(f.slug)) notFound();
   const anyBookable = f.services.some((s) => b.isBookable(s.slug));
   const cfg = await getPricing();
   const priceOf = (slug: string) => {

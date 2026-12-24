@@ -10,7 +10,7 @@
  * (see <T />) and are hidden or replaced by safe fallbacks in production.
  */
 
-import { families, findService } from "./services";
+import { families, findService, type ServiceFamily } from "./services";
 
 export type TokenKey =
   | "LEGAL_ENTITY"
@@ -24,6 +24,7 @@ export type TokenKey =
   | "OFFICE_ADDRESS"
   | "SERVICE_AREAS"
   | "LAUNCH_SERVICES"
+  | "SERVICES_OFF"
   | "RATE_CARD"
   | "RECLEAN_PROMISE"
   | "RECLEAN_PROMISE_SHORT"
@@ -62,6 +63,7 @@ export const businessDefaults: BusinessValues = {
   SUPPORT_HOURS: "Mon–Fri, 9am–5pm",
   OFFICE_ADDRESS: null, // hidden when empty
   SERVICE_AREAS: null, // e.g. ["Kilimani", "Westlands", ...]
+  SERVICES_OFF: null, // service families switched off in Admin → Settings (hidden from the site)
   LAUNCH_SERVICES: ["regular-cleaning", "deep-cleaning", "move-out-cleaning", "sofa-carpet-cleaning", "airbnb-turnover"], // bookable instantly; others → quote
   RATE_CARD: null,
   RECLEAN_PROMISE: null, // hidden until set
@@ -136,7 +138,7 @@ export function missingRequired(v: BusinessValues): TokenKey[] {
   return REQUIRED_TOKENS.filter((k) => isUnset(v[k]));
 }
 
-type FieldKind = "text" | "textarea" | "number" | "services" | "select";
+type FieldKind = "text" | "textarea" | "number" | "services" | "families" | "select";
 export type BusinessField = { key: TokenKey; label: string; kind: FieldKind; hint?: string; placeholder?: string; options?: { value: string; label: string }[] };
 
 /** What staff can edit in Admin → Settings, grouped as shown there. */
@@ -162,6 +164,7 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
   {
     group: "Booking",
     fields: [
+      { key: "SERVICES_OFF", label: "Services on the website", kind: "families", hint: "Untick a service to take it off the website: menus, service pages, pricing, location pages and the booking and quote forms. Tick it again to bring it back. Existing bookings are not affected." },
       { key: "LAUNCH_SERVICES", label: "Instant booking", kind: "services", hint: "Ticked services can be booked and paid online. Everything else goes to the quote form." },
       { key: "LEAD_TIME_DAYS", label: "Minimum notice (days)", kind: "number", hint: "How many days ahead the earliest booking date is." },
       { key: "CONFIRM_SLA", label: "Confirmation promise", kind: "text", placeholder: "We confirm within 2 working hours" },
@@ -220,10 +223,18 @@ export function makeBusiness(v: BusinessValues) {
     if (isUnset(x)) return null;
     return Array.isArray(x) ? x.join(", ") : String(x);
   };
+  const off = new Set(Array.isArray(v.SERVICES_OFF) ? v.SERVICES_OFF : []);
+  /** A service family is on unless staff switched it off. */
+  const familyOn = (familySlug: string): boolean => !off.has(familySlug);
+  /** A service is on when its family is on. Unknown slugs are off. */
+  const serviceOn = (serviceSlug: string): boolean => {
+    const found = findService(serviceSlug);
+    return !!found && familyOn(found.family.slug);
+  };
   const isBookable = (serviceSlug: string): boolean => {
     const launch = v.LAUNCH_SERVICES;
     const svc = findService(serviceSlug)?.service;
-    if (!svc || svc.quoteOnly || svc.regulated) return false;
+    if (!svc || svc.quoteOnly || svc.regulated || !serviceOn(serviceSlug)) return false;
     if (Array.isArray(launch) && launch.length) return launch.includes(serviceSlug);
     // Preview only: with no launch list, every bookable service is open for testing.
     return !isProduction;
@@ -256,6 +267,12 @@ export function makeBusiness(v: BusinessValues) {
     leadDays(): number {
       const n = Number(v.LEAD_TIME_DAYS);
       return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    },
+    familyOn,
+    serviceOn,
+    /** Service families that are switched on, in catalogue order. */
+    liveFamilies(): ServiceFamily[] {
+      return families.filter((f) => familyOn(f.slug));
     },
     isBookable,
     bookableSlugs(): string[] {

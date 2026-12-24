@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Checklist, CtaBand, PageHero, Section, NotchCard } from "@/components/site/blocks";
 import { nairobiNeeds, zones } from "@/content/nairobi";
 import { neighbourhoods } from "@/content/neighbourhoods";
-import { families, serviceHref } from "@/config/services";
+import { serviceHref } from "@/config/services";
 import { getBusiness } from "@/server/business";
 import { T } from "@/components/ui/T";
 
@@ -36,7 +36,7 @@ export default async function Nairobi() {
       </Section>
       <Section id="services" title="Services in Nairobi" tone="mist">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {families.map((f) => <NotchCard key={f.slug} href={serviceHref(f.slug)} title={f.name} text={f.short} />)}
+          {b.liveFamilies().map((f) => <NotchCard key={f.slug} href={serviceHref(f.slug)} title={f.name} text={f.short} />)}
         </div>
       </Section>
       <Section id="city" title="Cleaning for how Nairobi lives" intro="Nairobi's seasons, water and building boom shape what a good clean looks like. Our checklists are written for them.">

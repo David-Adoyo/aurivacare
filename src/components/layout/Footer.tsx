@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { families, serviceHref } from "@/config/services";
+import { serviceHref } from "@/config/services";
 import { getBusiness } from "@/server/business";
 import { T } from "@/components/ui/T";
 import { Wordmark } from "@/components/ui/Wordmark";
@@ -92,7 +92,7 @@ export async function Footer() {
             <nav aria-label="Services">
               <h2 className="label text-lime">Services</h2>
               <ul className="mt-4 grid gap-0.5 text-[0.9rem]">
-                {families.map((f) => (
+                {b.liveFamilies().map((f) => (
                   <li key={f.slug}>
                     <Link href={serviceHref(f.slug)} className="inline-flex min-h-8 items-center text-white/80 transition-colors hover:text-lime">
                       {f.name}
