@@ -101,7 +101,7 @@ export const legalDocs: LegalDoc[] = [
       {
         h: "10. Our staff and non-solicitation",
         p: [
-          "We invest in recruiting, vetting, training and insuring our team. While you use our services, and for 12 months after your last visit, you agree not to hire, engage or pay any AUVIRA cleaner or partner team member directly for cleaning or domestic work, or ask them to work for you outside AUVIRA. If you do, you agree to pay AUVIRA a placement fee equal to three months of the gross pay offered to that person, or KES 60,000, whichever is higher.",
+          "We invest in recruiting, vetting and training our team. While you use our services, and for 12 months after your last visit, you agree not to hire, engage or pay any AUVIRA cleaner or partner team member directly for cleaning or domestic work, or ask them to work for you outside AUVIRA. If you do, you agree to pay AUVIRA a placement fee equal to three months of the gross pay offered to that person, or KES 60,000, whichever is higher.",
           "Please do not pay tips, extra charges or any money directly to team members for additional work; arrange extra work through us so it is covered by these terms.",
         ],
       },

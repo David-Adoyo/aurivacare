@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { CtaBand, PageHero, Section, Checklist, Steps } from "@/components/site/blocks";
-import { getBusiness } from "@/server/business";
 
 export const metadata: Metadata = {
   title: "Trust and safety: vetted cleaners",
@@ -8,9 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/trust-and-safety" },
 };
 
-export default async function Trust() {
-  const b = await getBusiness();
-  const insurance = b.str("INSURANCE_COVER");
+export default function Trust() {
   return (
     <>
       <PageHero eyebrow="Trust and safety" title="Who comes into your space matters." lead="These are the checks and rules every AUVIRA job runs on. We describe what we do; we do not publish claims we cannot evidence." crumbs={[{ href: "/trust-and-safety", label: "Trust and safety" }]} image="about" />
@@ -22,9 +19,6 @@ export default async function Trust() {
       </Section>
       <Section id="data" title="Your data and payments">
         <Checklist items={["Payments run through M-Pesa; we never see or store your PIN", "A payment is marked paid only after M-Pesa confirms the exact amount", "Addresses and phone numbers are masked from staff who do not need them", "Every access to personal data by staff is logged", "Download or delete your data from your account settings", "Processing follows Kenya's Data Protection Act, 2019"]} />
-      </Section>
-      <Section id="cover" title="Insurance" tone="mist">
-        <p className="max-w-[60ch] text-[1.05rem]">{insurance ?? "Details of our insurance cover will be published here once confirmed. We do not advertise cover we cannot evidence."}</p>
       </Section>
       <CtaBand title="Something not right?" text="Report an incident from your booking page or contact our team directly." primary={{ href: "/contact", label: "Contact us" }} secondary={{ href: "/help", label: "Help centre" }} />
     </>

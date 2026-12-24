@@ -70,9 +70,13 @@ describe("partner marketplace", () => {
     await db.insert(schema.completionEvidence).values({ workOrderId: wo.id, kind: "after", attachmentId: "test" });
     await submitCompletion(p1u, wo.id);
     await expect(checkIn(p2u, wo.id)).rejects.toThrow(/not found/);
+    // Commission comes from Admin → Settings → Partner commission (%).
+    await db.insert(schema.businessSettings).values({ key: "COMMISSION_PERCENT", value: 15 }).onConflictDoUpdate({ target: schema.businessSettings.key, set: { value: 15 } });
     await signOff(ops, wo.id);
     const [payout] = await db.select().from(schema.payouts).where(eq(schema.payouts.workOrderId, wo.id));
     expect(payout.grossCents).toBe(4500000);
+    expect(payout.commissionCents).toBe(675000);
+    expect(payout.netCents).toBe(3825000);
     expect(payout.status).toBe("pending");
   });
 });

@@ -412,6 +412,10 @@ export async function adminBusiness(_: ActionState, fd: FormData): Promise<Actio
       errors[f.key] = "Enter the two-digit branch ID, e.g. 00.";
     } else if (f.key === "ETIMS_ITEM_CLASS" && raw && !/^\d{6,10}$/.test(raw)) {
       errors[f.key] = "Enter the numeric code from KRA's item classification list.";
+    } else if (f.kind === "number" && raw && f.key === "COMMISSION_PERCENT") {
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 0 || n > 50) errors[f.key] = "Enter a whole percentage from 0 to 50.";
+      else v = n;
     } else if (f.kind === "number" && raw && f.key === "DEPOSIT_PERCENT") {
       const n = Number(raw);
       if (!Number.isInteger(n) || n < 0 || n > 100) errors[f.key] = "Enter a whole percentage from 0 to 100.";

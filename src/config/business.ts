@@ -31,8 +31,8 @@ export type TokenKey =
   | "CANCELLATION_POLICY"
   | "DEPOSIT_POLICY"
   | "DEPOSIT_PERCENT"
+  | "COMMISSION_PERCENT"
   | "SUPPLIES_POLICY"
-  | "INSURANCE_COVER"
   | "ROUTING_MODEL"
   | "COMMISSION_MODEL"
   | "PAYBILL_OR_TILL"
@@ -72,9 +72,9 @@ export const businessDefaults: BusinessValues = {
   DEPOSIT_POLICY: "Once you accept the agreed price, a 40% deposit by M-Pesa secures your date. For standard bookings the balance is paid before the visit; for projects and quotations it is due within 7 days of completion.",
   DEPOSIT_PERCENT: 40,
   SUPPLIES_POLICY: "Our teams bring professional cleaning products and standard equipment. Tell us if you would like us to use your own products, or if any surface needs special care.",
-  INSURANCE_COVER: null, // hide insurance claims until set
   ROUTING_MODEL: "admin-mediated",
   COMMISSION_MODEL: null,
+  COMMISSION_PERCENT: null, // % kept from each partner job at sign-off
   PAYBILL_OR_TILL: null, // sandbox 174379 in development only, via env
   CARD_PROVIDER: null, // not enabled at launch
   LEAD_TIME_DAYS: null,
@@ -208,9 +208,9 @@ export const BUSINESS_FIELDS: { group: string; fields: BusinessField[] }[] = [
       { key: "SUPPLIES_POLICY", label: "Supplies policy", kind: "textarea", hint: "Who brings the cleaning products and equipment." },
       { key: "RECLEAN_PROMISE", label: "Re-clean promise", kind: "textarea", hint: "Optional. The /our-promise page and its links stay hidden until this is set." },
       { key: "RECLEAN_PROMISE_SHORT", label: "Re-clean promise (short)", kind: "text", hint: "One line for the homepage trust strip." },
-      { key: "INSURANCE_COVER", label: "Insurance cover", kind: "textarea", hint: "Optional. Insurance claims stay off the site until this is set." },
       { key: "RATE_CARD", label: "Pricing note", kind: "textarea", hint: "Optional text for the pricing page. Per-service prices are set in the rate card below." },
-      { key: "COMMISSION_MODEL", label: "Partner commission", kind: "text", hint: "Internal. How partner payouts are calculated." },
+      { key: "COMMISSION_PERCENT", label: "Partner commission (%)", kind: "number", hint: "Kept from each partner job's agreed price when operations signs it off; the rest is the partner's payout. 0 = no commission. Applies to jobs signed off from now on." },
+      { key: "COMMISSION_MODEL", label: "Partner commission terms", kind: "text", hint: "Internal. The commission terms in words, shown on Partner payouts." },
     ],
   },
 ];
@@ -263,6 +263,11 @@ export function makeBusiness(v: BusinessValues) {
     /** VAT-registered sellers charge 16% VAT; the env switch is kept for older setups. */
     vatRegistered(): boolean {
       return v.VAT_STATUS === "registered" || process.env.VAT_REGISTERED === "true";
+    },
+    /** Commission kept from partner jobs (0–50%). */
+    commissionPercent(): number {
+      const n = Number(v.COMMISSION_PERCENT);
+      return Number.isFinite(n) && n >= 0 ? Math.min(n, 50) : 0;
     },
     leadDays(): number {
       const n = Number(v.LEAD_TIME_DAYS);

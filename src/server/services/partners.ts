@@ -1,3 +1,4 @@
+import { getBusiness } from "@/server/business";
 import "server-only";
 import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { getDb, schema } from "../db";
@@ -405,8 +406,11 @@ export async function signOff(actor: Actor, woId: string) {
     const [award] = await db.select().from(schema.awards).where(eq(schema.awards.opportunityId, wo.opportunityId));
     const [q] = award ? await db.select().from(schema.partnerQuotations).where(eq(schema.partnerQuotations.id, award.quotationId)) : [];
     if (q) {
-      const rate = Number(process.env.COMMISSION_RATE ?? "0"); // {{COMMISSION_MODEL}}: 0 until decided
-      const commission = Math.round(q.priceCents * (Number.isFinite(rate) ? rate : 0));
+      // Admin → Settings → Partner commission (%); the old COMMISSION_RATE variable (a fraction) is the fallback.
+      const pct = (await getBusiness()).commissionPercent();
+      const envRate = Number(process.env.COMMISSION_RATE ?? "0");
+      const rate = pct > 0 ? pct / 100 : Number.isFinite(envRate) ? envRate : 0;
+      const commission = Math.round(q.priceCents * rate);
       await db
         .insert(schema.payouts)
         .values({ partnerId: wo.partnerId, workOrderId: wo.id, grossCents: q.priceCents, commissionCents: commission, netCents: q.priceCents - commission })
