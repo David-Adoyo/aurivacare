@@ -5,6 +5,7 @@ import Link from "next/link";
 import { requestCode, staffMfa, staffPassword, staffResetConfirm, staffResetRequest, verifyCode } from "@/server/actions/auth";
 import type { ActionState } from "@/lib/action";
 import { ArrowRight } from "@/components/ui/icons";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const input =
   "w-full rounded-[14px] border border-line bg-paper px-4 py-3.5 text-[1rem] text-ink placeholder:text-ink-soft/70 hover:border-ink/30 focus:border-navy aria-[invalid=true]:border-danger";
@@ -99,7 +100,11 @@ function Field({ id, label, type = "text", err, ...rest }: { id: string; label: 
   return (
     <div className="mt-4">
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">{label}</label>
-      <input id={id} name={id} type={type} aria-invalid={!!err} aria-describedby={err ? `${id}-error` : undefined} className={input} {...rest} />
+      {type === "password" ? (
+        <PasswordInput id={id} name={id} aria-invalid={!!err} aria-describedby={err ? `${id}-error` : undefined} className={input} {...rest} />
+      ) : (
+        <input id={id} name={id} type={type} aria-invalid={!!err} aria-describedby={err ? `${id}-error` : undefined} className={input} {...rest} />
+      )}
       {err && <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-danger">{err}</p>}
     </div>
   );
@@ -174,7 +179,7 @@ function StaffSignIn({ next, onForgot }: { next: string; onForgot: () => void })
       <label htmlFor="email" className="mb-1.5 block text-sm font-semibold">Work email</label>
       <input id="email" name="email" type="email" autoComplete="username" className={input} />
       <label htmlFor="password" className="mb-1.5 mt-4 block text-sm font-semibold">Password</label>
-      <input id="password" name="password" type="password" autoComplete="current-password" className={input} />
+      <PasswordInput id="password" name="password" autoComplete="current-password" className={input} />
       <button type="button" onClick={onForgot} className="mt-2 text-sm font-semibold underline underline-offset-4">Forgot password?</button>
       <button className="btn btn-ink mt-6 w-full justify-between" disabled={pending}>
         {pending ? "Checking…" : "Continue"} <ArrowRight width={18} height={18} />

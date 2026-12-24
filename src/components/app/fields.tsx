@@ -1,6 +1,7 @@
 "use client";
 
 import { FieldError, Invalid } from "./ActionForm";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const base =
   "w-full rounded-[14px] border border-line bg-paper px-4 py-3 text-[0.95rem] text-ink placeholder:text-ink-soft/70 transition-colors hover:border-ink/30 focus:border-navy aria-[invalid=true]:border-danger";
@@ -24,7 +25,15 @@ function Wrap({ name, label, hint, required, className = "", note, children }: C
 export function Input({ name, label, hint, required, className, note, ...rest }: Common & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <Wrap name={name} label={label} hint={hint} required={required} className={className} note={note}>
-      <Invalid name={name}>{(a) => <input id={name} name={name} required={required} className={base} {...a} {...rest} />}</Invalid>
+      <Invalid name={name}>
+        {(a) =>
+          rest.type === "password" ? (
+            <PasswordInput id={name} name={name} required={required} className={base} {...a} {...rest} />
+          ) : (
+            <input id={name} name={name} required={required} className={base} {...a} {...rest} />
+          )
+        }
+      </Invalid>
     </Wrap>
   );
 }
