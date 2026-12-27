@@ -22,7 +22,15 @@ async function open(): Promise<Db> {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");
-    const client = postgres(process.env.DATABASE_URL, { max: 5, prepare: false });
+    // Serverless: drop idle connections before the pooler or network does, so a
+    // request never waits on a dead socket; fail fast if a connection can't open.
+    const client = postgres(process.env.DATABASE_URL, {
+      max: 5,
+      prepare: false,
+      idle_timeout: 20,
+      connect_timeout: 10,
+      max_lifetime: 60 * 30,
+    });
     const db = drizzle(client, { schema });
     if (process.env.RUN_MIGRATIONS !== "false") await migrate(db, { migrationsFolder: MIGRATIONS });
     g.__auvira!.kind = "postgres";
