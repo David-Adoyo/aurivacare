@@ -11,7 +11,12 @@ import * as schema from "./schema";
  */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-type GlobalDb = { db?: Db; ready?: Promise<Db>; kind?: "postgres" | "pglite" };
+type GlobalDb = {
+  db?: Db;
+  ready?: Promise<Db>;
+  kind?: "postgres" | "pglite";
+  client?: import("postgres").Sql;
+};
 const g = globalThis as unknown as { __auvira?: GlobalDb };
 g.__auvira ??= {};
 
@@ -40,6 +45,56 @@ async function upToDate(client: import("postgres").Sql): Promise<boolean> {
   }
 }
 
+const QUERY_TIMEOUT_MS = 20_000;
+
+/**
+ * Serverless servers handle many requests at once over a small shared pool.
+ * If one connection dies silently mid-query, every request waiting on the pool
+ * hangs until the server is recycled. So: a query that hasn't answered in 20s
+ * fails, the whole pool is closed, and the next request opens a fresh one.
+ */
+function watchdog(client: import("postgres").Sql) {
+  const c = client as unknown as {
+    unsafe: (...a: unknown[]) => PromiseLike<unknown> & Record<string, unknown>;
+  };
+  const unsafe = c.unsafe.bind(client);
+  c.unsafe = (...args: unknown[]) => {
+    const q = unsafe(...args);
+    const then = q.then.bind(q) as PromiseLike<unknown>["then"];
+    q.then = ((
+      onOk?: (v: unknown) => unknown,
+      onErr?: (e: unknown) => unknown,
+    ) =>
+      new Promise((resolve, reject) => {
+        const t = setTimeout(() => {
+          console.error(
+            "Database query took over 20s; resetting the connection pool.",
+          );
+          reject(new Error("Database query timed out"));
+          if (g.__auvira!.client === client) {
+            g.__auvira!.ready = undefined;
+            g.__auvira!.db = undefined;
+            g.__auvira!.client = undefined;
+          }
+          // Close the pool's sockets within a second (a timeout of 0 means "wait forever").
+          void client.end({ timeout: 1 }).catch(() => {});
+        }, QUERY_TIMEOUT_MS);
+        then(
+          (v) => {
+            clearTimeout(t);
+            resolve(v);
+          },
+          (e) => {
+            clearTimeout(t);
+            reject(e);
+          },
+        );
+      }).then(onOk, onErr)) as PromiseLike<unknown>["then"];
+    return q;
+  };
+  g.__auvira!.client = client;
+}
+
 async function open(): Promise<Db> {
   if (process.env.DATABASE_URL) {
     const { default: postgres } = await import("postgres");
@@ -53,7 +108,9 @@ async function open(): Promise<Db> {
       idle_timeout: 20,
       connect_timeout: 10,
       max_lifetime: 60 * 30,
+      keep_alive: 10,
     });
+    watchdog(client);
     const db = drizzle(client, { schema });
     if (process.env.RUN_MIGRATIONS !== "false" && !(await upToDate(client))) {
       await migrate(db, { migrationsFolder: MIGRATIONS });
