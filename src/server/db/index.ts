@@ -17,6 +17,29 @@ g.__auvira ??= {};
 
 const MIGRATIONS = path.join(process.cwd(), "drizzle");
 
+/**
+ * One quick query instead of a full migration run on every cold start: when the
+ * newest migration in the repo is already recorded, there is nothing to do.
+ * Many servers starting at once then don't queue behind each other's DDL.
+ */
+async function upToDate(client: import("postgres").Sql): Promise<boolean> {
+  try {
+    const { readFileSync } = await import("node:fs");
+    const journal = JSON.parse(
+      readFileSync(path.join(MIGRATIONS, "meta", "_journal.json"), "utf8"),
+    ) as {
+      entries: { when: number }[];
+    };
+    const latest = Math.max(...journal.entries.map((e) => e.when));
+    const [row] = await client<
+      { m: string | null }[]
+    >`select max(created_at)::text as m from drizzle.__drizzle_migrations`;
+    return row?.m != null && Number(row.m) >= latest;
+  } catch {
+    return false; // No migrations table yet, or unreadable journal: run migrate.
+  }
+}
+
 async function open(): Promise<Db> {
   if (process.env.DATABASE_URL) {
     const { default: postgres } = await import("postgres");
@@ -32,8 +55,9 @@ async function open(): Promise<Db> {
       max_lifetime: 60 * 30,
     });
     const db = drizzle(client, { schema });
-    if (process.env.RUN_MIGRATIONS !== "false")
+    if (process.env.RUN_MIGRATIONS !== "false" && !(await upToDate(client))) {
       await migrate(db, { migrationsFolder: MIGRATIONS });
+    }
     g.__auvira!.kind = "postgres";
     return db as unknown as Db;
   }
