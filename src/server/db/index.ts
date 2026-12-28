@@ -109,6 +109,10 @@ async function open(): Promise<Db> {
       connect_timeout: 10,
       max_lifetime: 60 * 30,
       keep_alive: 10,
+      // Supabase's transaction pooler can lose replies to queries sent down one
+      // connection without waiting (pipelining); pages that run several queries
+      // at once then hang. One query at a time per connection.
+      max_pipeline: 1,
     });
     watchdog(client);
     const db = drizzle(client, { schema });
