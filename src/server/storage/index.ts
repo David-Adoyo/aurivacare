@@ -19,18 +19,37 @@ const ALLOWED: Record<string, number[][]> = {
 };
 export const MAX_BYTES = 8 * 1024 * 1024;
 
-const root = () => process.env.UPLOAD_DIR ?? (process.env.VERCEL ? "/tmp/auvira-uploads" : path.join(process.cwd(), ".data", "uploads"));
-const supabase = () => (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY, bucket: process.env.SUPABASE_BUCKET ?? "private" } : null);
+const root = () =>
+  process.env.UPLOAD_DIR ??
+  (process.env.VERCEL
+    ? "/tmp/auvira-uploads"
+    : path.join(process.cwd(), ".data", "uploads"));
+const supabase = () =>
+  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? {
+        url: process.env.SUPABASE_URL,
+        key: process.env.SUPABASE_SERVICE_ROLE_KEY,
+        bucket: process.env.SUPABASE_BUCKET ?? "private",
+      }
+    : null;
 
 export class UploadError extends Error {}
 
-export async function validateFile(file: File, maxBytes = MAX_BYTES): Promise<Buffer> {
-  if (!file || file.size === 0) throw new UploadError("Choose a file to upload.");
-  if (file.size > maxBytes) throw new UploadError(`Files must be ${Math.round(maxBytes / 1048576)} MB or smaller.`);
+export async function validateFile(
+  file: File,
+  maxBytes = MAX_BYTES,
+): Promise<Buffer> {
+  if (!file || file.size === 0)
+    throw new UploadError("Choose a file to upload.");
+  if (file.size > maxBytes)
+    throw new UploadError(
+      `Files must be ${Math.round(maxBytes / 1048576)} MB or smaller.`,
+    );
   const sigs = ALLOWED[file.type];
   if (!sigs) throw new UploadError("Upload a JPG, PNG, WebP or PDF file.");
   const buf = Buffer.from(await file.arrayBuffer());
-  if (!sigs.some((sig) => sig.every((b, i) => buf[i] === b))) throw new UploadError("That file's contents do not match its type.");
+  if (!sigs.some((sig) => sig.every((b, i) => buf[i] === b)))
+    throw new UploadError("That file's contents do not match its type.");
   // Malware scanning hook: plug a scanner here when available (OPEN-QUESTIONS.md).
   return buf;
 }
@@ -46,6 +65,7 @@ export async function saveUpload(
   const sb = supabase();
   if (sb) {
     const r = await fetch(`${sb.url}/storage/v1/object/${sb.bucket}/${key}`, {
+      signal: AbortSignal.timeout(15_000),
       method: "POST",
       headers: { Authorization: `Bearer ${sb.key}`, "Content-Type": file.type },
       body: new Uint8Array(buf),
@@ -59,7 +79,15 @@ export async function saveUpload(
   const db = await getDb();
   const [a] = await db
     .insert(schema.attachments)
-    .values({ ownerType: owner.type, ownerId: owner.id, filename: file.name.slice(0, 120), mime: file.type, size: file.size, storageKey: key, uploadedBy })
+    .values({
+      ownerType: owner.type,
+      ownerId: owner.id,
+      filename: file.name.slice(0, 120),
+      mime: file.type,
+      size: file.size,
+      storageKey: key,
+      uploadedBy,
+    })
     .returning();
   return a.id;
 }
@@ -67,7 +95,13 @@ export async function saveUpload(
 export async function readUpload(storageKey: string): Promise<Buffer> {
   const sb = supabase();
   if (sb) {
-    const r = await fetch(`${sb.url}/storage/v1/object/${sb.bucket}/${storageKey}`, { headers: { Authorization: `Bearer ${sb.key}` } });
+    const r = await fetch(
+      `${sb.url}/storage/v1/object/${sb.bucket}/${storageKey}`,
+      {
+        signal: AbortSignal.timeout(15_000),
+        headers: { Authorization: `Bearer ${sb.key}` },
+      },
+    );
     if (!r.ok) throw new Error("not found");
     return Buffer.from(await r.arrayBuffer());
   }
@@ -80,13 +114,20 @@ export function signedUrl(attachmentId: string, ttlSec = 300): string {
   return `/api/files/${attachmentId}?exp=${exp}&sig=${hmac(`${attachmentId}:${exp}`)}`;
 }
 
-export function verifySignature(attachmentId: string, exp: string, sig: string): boolean {
+export function verifySignature(
+  attachmentId: string,
+  exp: string,
+  sig: string,
+): boolean {
   if (!/^\d+$/.test(exp) || Number(exp) < Date.now() / 1000) return false;
   return safeEqual(hmac(`${attachmentId}:${exp}`), sig);
 }
 
 export async function getAttachment(id: string) {
   const db = await getDb();
-  const [a] = await db.select().from(schema.attachments).where(eq(schema.attachments.id, id));
+  const [a] = await db
+    .select()
+    .from(schema.attachments)
+    .where(eq(schema.attachments.id, id));
   return a ?? null;
 }

@@ -32,12 +32,15 @@ async function open(): Promise<Db> {
       max_lifetime: 60 * 30,
     });
     const db = drizzle(client, { schema });
-    if (process.env.RUN_MIGRATIONS !== "false") await migrate(db, { migrationsFolder: MIGRATIONS });
+    if (process.env.RUN_MIGRATIONS !== "false")
+      await migrate(db, { migrationsFolder: MIGRATIONS });
     g.__auvira!.kind = "postgres";
     return db as unknown as Db;
   }
   if (process.env.APP_ENV === "production") {
-    throw new Error("DATABASE_URL is required in production. PGlite is for local and preview only.");
+    throw new Error(
+      "DATABASE_URL is required in production. PGlite is for local and preview only.",
+    );
   }
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
@@ -46,8 +49,13 @@ async function open(): Promise<Db> {
   const building = process.env.NEXT_PHASE === "phase-production-build";
   const dataDir =
     process.env.PGLITE_DIR ??
-    (building ? "memory" : process.env.VERCEL ? "/tmp/auvira-pglite" : path.join(process.cwd(), ".data", "pglite"));
-  if (dataDir !== "memory") (await import("node:fs")).mkdirSync(dataDir, { recursive: true });
+    (building
+      ? "memory"
+      : process.env.VERCEL
+        ? "/tmp/auvira-pglite"
+        : path.join(process.cwd(), ".data", "pglite"));
+  if (dataDir !== "memory")
+    (await import("node:fs")).mkdirSync(dataDir, { recursive: true });
   const client = dataDir === "memory" ? new PGlite() : new PGlite(dataDir);
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS });
@@ -55,12 +63,31 @@ async function open(): Promise<Db> {
   return db as unknown as Db;
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, msg: string): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => {
+      t = setTimeout(() => reject(new Error(msg)), ms);
+    }),
+  ]).finally(() => clearTimeout(t));
+}
+
 /** Returns a ready database (migrated and, outside production, demo-seeded). */
 export function getDb(): Promise<Db> {
   if (!g.__auvira!.ready) {
     g.__auvira!.ready = (async () => {
-      const db = await open();
-      if (process.env.APP_ENV !== "production" && process.env.SEED_DEMO !== "false") {
+      // A stuck connection or migration must not freeze every request on this
+      // server instance: give up after 15s, and the next request starts afresh.
+      const db = await withTimeout(
+        open(),
+        15_000,
+        "Database connection timed out",
+      );
+      if (
+        process.env.APP_ENV !== "production" &&
+        process.env.SEED_DEMO !== "false"
+      ) {
         const { seedIfEmpty } = await import("./seed");
         await seedIfEmpty(db);
       }

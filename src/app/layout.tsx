@@ -26,6 +26,10 @@ const manrope = Manrope({
 
 const domain = String(businessDefaults.DOMAIN ?? "auvira.co.ke");
 
+// Any request still running after 30s is stopped, so a fault shows an error
+// quickly instead of a page that loads for five minutes.
+export const maxDuration = 30;
+
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${domain}`),
   title: {
@@ -38,7 +42,9 @@ export const metadata: Metadata = {
   // Search engine ownership tags, set from env so verification needs no code change.
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
-    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+    other: process.env.BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
+      : undefined,
   },
   openGraph: {
     type: "website",
@@ -48,7 +54,9 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   // Previews are never indexed; production only when switched on (see searchIndexing).
-  robots: searchIndexing() ? { index: true, follow: true } : { index: false, follow: false },
+  robots: searchIndexing()
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
@@ -57,19 +65,36 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const b = await getBusiness();
   return (
-    <html lang="en-GB" className={`${interTight.variable} ${manrope.variable} antialiased`}>
+    <html
+      lang="en-GB"
+      className={`${interTight.variable} ${manrope.variable} antialiased`}
+    >
       <body className="min-h-screen">
-        <Header whatsapp={b.whatsappHref()} phone={b.phoneHref()} fams={b.liveFamilies()} />
+        <Header
+          whatsapp={b.whatsappHref()}
+          phone={b.phoneHref()}
+          fams={b.liveFamilies()}
+        />
         <main id="main">{children}</main>
         <Footer />
         <StickyBar whatsapp={b.whatsappHref()} />
-        <WhatsAppFab href={b.whatsappHref("Hello AUVIRA, I have a question about a clean.")} />
+        <WhatsAppFab
+          href={b.whatsappHref(
+            "Hello AUVIRA, I have a question about a clean.",
+          )}
+        />
         <RevealObserver />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(b.values, `https://${domain}`)).replace(/</g, "\\u003c") }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(
+              localBusinessJsonLd(b.values, `https://${domain}`),
+            ).replace(/</g, "\\u003c"),
+          }}
+        />
       </body>
     </html>
   );
