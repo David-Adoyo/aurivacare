@@ -116,6 +116,22 @@ export const notifications = pgTable("notifications", {
   createdAt: createdAt(),
 });
 
+/** Official emails staff send from company addresses (Admin → Send email). */
+export const staffEmails = pgTable("staff_emails", {
+  id: id(),
+  senderUserId: text("sender_user_id").notNull(),
+  senderName: text("sender_name").notNull(),
+  fromAddress: text("from_address").notNull(),
+  toAddresses: text("to_addresses").notNull(),
+  ccAddresses: text("cc_addresses"),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  attachmentNames: text("attachment_names"),
+  status: text("status").notNull(), // sent | failed | simulated
+  providerRef: text("provider_ref"),
+  createdAt: createdAt(),
+});
+
 /* ───────────────────────── Settings, CMS, SEO ───────────────────────── */
 
 export const serviceSettings = pgTable("service_settings", {

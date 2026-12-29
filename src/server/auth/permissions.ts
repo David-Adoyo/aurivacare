@@ -70,7 +70,8 @@ export type Resource =
   | "users"
   | "letters"
   | "contracts"
-  | "scheduling"; // shifts, the scheduler and employee hours
+  | "scheduling" // shifts, the scheduler and employee hours
+  | "email"; // official email from company addresses
 
 export type Action = "read" | "write" | "approve" | "reveal" | "export";
 
@@ -81,7 +82,7 @@ const RW: Action[] = ["read", "write"];
 export const MATRIX: Record<StaffRole, Matrix> = {
   super_admin: Object.fromEntries(
     (
-      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters", "contracts", "scheduling"] as Resource[]
+      ["dashboard", "bookings", "customer_contact", "quotes", "opportunities", "work_orders", "partners", "payments", "invoices", "payouts", "recruitment", "vacancies", "training", "reviews", "complaints", "support", "settings", "seo", "flags", "audit", "users", "letters", "contracts", "scheduling", "email"] as Resource[]
     ).map((r) => [r, ["read", "write", "approve", "reveal", "export"] as Action[]]),
   ),
   operations: {
@@ -101,6 +102,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     letters: RW,
     contracts: RW,
     scheduling: RW,
+    email: RW,
   },
   partner_manager: {
     dashboard: R,
@@ -140,6 +142,7 @@ export const MATRIX: Record<StaffRole, Matrix> = {
     letters: R,
     contracts: R,
     scheduling: ["read", "export"],
+    email: RW,
   },
   seo_editor: {
     seo: RW,
@@ -195,6 +198,7 @@ export const ADMIN_NAV: { href: string; label: string; resource: Resource; group
   { href: "/admin/reviews", label: "Reviews", resource: "reviews", group: "Customers" },
   { href: "/admin/complaints", label: "Complaints", resource: "complaints", group: "Customers" },
   { href: "/admin/support", label: "Support inbox", resource: "support", group: "Customers" },
+  { href: "/admin/email", label: "Send email", resource: "email", group: "Customers" },
   { href: "/admin/letters", label: "Letter templates", resource: "letters", group: "System" },
   { href: "/admin/pricing", label: "Pricing", resource: "settings", group: "System" },
   { href: "/admin/settings", label: "Settings", resource: "settings", group: "System" },

@@ -23,12 +23,28 @@ import { billContractMonth, offerContract, scheduleVisits, setContractStatus } f
 import { canUseLetters } from "../letters";
 import { autoAssign, releaseShifts } from "../services/dispatch";
 import { onBookingCompleted } from "../services/jobflow";
+import { sendStaffEmail } from "../services/staff-email";
 
 const ok = (message: string, path?: string): ActionState => {
   if (path) revalidatePath(path);
   return { ok: true, message };
 };
 const cents = (fd: FormData, k: string) => (str(fd, k) ? kesToCents(str(fd, k)) : null);
+
+/* Official email */
+export async function adminSendEmail(_: ActionState, fd: FormData): Promise<ActionState> {
+  const u = await requireStaff("email", "write");
+  try {
+    const r = await sendStaffEmail(u, {
+      from: str(fd, "from"), to: str(fd, "to"), cc: str(fd, "cc"), subject: str(fd, "subject"),
+      body: typeof fd.get("body") === "string" ? (fd.get("body") as string) : "",
+      files: fd.getAll("files").filter((f): f is File => f instanceof File),
+    });
+    return ok(r.status === "sent" ? "Email sent." : "Email logged, but not sent: email sending isn't switched on.", "/admin/email");
+  } catch (e) {
+    return fail(e);
+  }
+}
 
 /* Bookings */
 export async function adminPriceBooking(_: ActionState, fd: FormData): Promise<ActionState> {
